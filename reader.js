@@ -124,10 +124,14 @@
     if (!cur) return;
     const r = cur.rendition;
     const fam = FAMILIES[pref.family] && FAMILIES[pref.family].css;
+    // text alignment (Play Books' Default / Left / Justify): "book" keeps whatever the EPUB asks for
+    const al = pref.align === "left" || pref.align === "justify" ? pref.align : "";
+    const alignCss = al ? { "text-align": al + " !important" } : {};
     r.themes.default({
       html: { background: t.bg + " !important" },
       body: { background: t.bg + " !important", color: t.fg + " !important", "line-height": pref.spacing + " !important", ...(fam ? { "font-family": fam + " !important" } : {}) },
       "p, li, blockquote, span, div": { color: "inherit !important", "line-height": "inherit !important", ...(fam ? { "font-family": "inherit !important" } : {}) },
+      "p, li, blockquote, dd": { ...alignCss },
       a: { color: "inherit !important" },
       img: { "max-width": "100% !important" },
     });
@@ -179,11 +183,13 @@
       <div class="rdRow"><span>Text size</span><button class="rdChip" data-s="-">A−</button><b>${pref.size}%</b><button class="rdChip" data-s="+">A+</button></div>
       <div class="rdRow"><span>Font</span>${Object.entries(FAMILIES).map(([k, f]) => `<button class="rdChip" data-f="${k}" aria-pressed="${pref.family === k}">${f.label}</button>`).join("")}</div>
       <div class="rdRow"><span>Spacing</span>${[1.3, 1.5, 1.8].map((v, i) => `<button class="rdChip" data-l="${v}" aria-pressed="${pref.spacing === v}">${["Tight", "Normal", "Airy"][i]}</button>`).join("")}</div>
+      <div class="rdRow"><span>Align</span>${[["book", "Default"], ["left", "Left"], ["justify", "Justify"]].map(([k, l]) => `<button class="rdChip" data-al="${k}" aria-pressed="${(pref.align || "book") === k}">${l}</button>`).join("")}</div>
       <div class="rdRow rdThemes">${[["look", { ...lookPage(), label: "Match look" }], ...Object.entries(THEMES)].map(([k, t]) => `<button class="rdTheme" data-t="${k}" aria-pressed="${k === "look" ? usingLook() : !usingLook() && pref.theme === k}" style="background:${t.bg};color:${t.fg}">${t.label}</button>`).join("")}</div>
     </div>`));
     p.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => { pref.size = Math.max(70, Math.min(200, pref.size + (b.dataset.s === "+" ? 10 : -10))); savePref(); applyLook(); drawAa(); }));
     p.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { pref.family = b.dataset.f; savePref(); applyLook(); drawAa(); }));
     p.querySelectorAll("[data-l]").forEach((b) => (b.onclick = () => { pref.spacing = +b.dataset.l; savePref(); applyLook(); drawAa(); }));
+    p.querySelectorAll("[data-al]").forEach((b) => (b.onclick = () => { pref.align = b.dataset.al; savePref(); applyLook(); drawAa(); }));
     p.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { pref.theme = b.dataset.t; pref.chosenFor = b.dataset.t === "look" ? "" : currentLook(); savePref(); applyLook(); drawAa(); }));
   }
 
