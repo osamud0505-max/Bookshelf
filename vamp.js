@@ -778,6 +778,7 @@
     el.innerHTML = `<div class="vIn">`
       + `<div class="vDrop" style="left:${f1(cx - P.ax * pw)}px;top:0;width:${f1(pw)}px;height:${f1(chain + ph + 40)}px;transform-origin:${f1(P.ax * 100)}% 0">`
       + `<i class="wxHalo" style="left:${f1(gx)}px;top:${f1(gy)}px;width:${f1(gr * 7)}px;height:${f1(gr * 7)}px"></i>`
+      + `<div class="wxSh" aria-hidden="true"><i class="vChain" style="left:${f1(P.ax * pw - bw / 2)}px;top:0;width:${f1(bw)}px;height:${f1(chain + 3)}px;background-size:${f1(bw)}px ${f1(bp)}px"></i><img src="obj/winx-pend-${name}.webp" alt="" draggable="false" decoding="async" style="top:${f1(top)}px;height:${ph}px"></div>`
       + `<i class="vChain" style="left:${f1(P.ax * pw - bw / 2)}px;top:0;width:${f1(bw)}px;height:${f1(chain + 3)}px;background-size:${f1(bw)}px ${f1(bp)}px"></i>`
       + `<img class="tOff" src="obj/winx-pend-${name}.webp" alt="" draggable="false" decoding="async" style="top:${f1(top)}px;height:${ph}px">`
       + `<img class="tOn" src="obj/winx-pend-${name}-lit.webp" alt="" draggable="false" decoding="async" style="top:${f1(top)}px;height:${ph}px">`
