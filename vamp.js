@@ -753,12 +753,12 @@
   // down while it's on). Swipe: it sways on its chain and settles slowly.
   D.LIGHT_STYLES.winxPend = "Fairy pendant";
   const WXP = { // w x 560 picture; ax = where the chain is; g = the glass's light (centre x, y, radius as fractions of width); cw/ch = chain tile
-    bloom: { w: 456, ax: 0.4996, g: [0.5, 0.62, 0.24], c: "168,212,255", cw: 13, ch: 9, metal: "silver" },
-    stella: { w: 498, ax: 0.4993, g: [0.5, 0.54, 0.2], c: "255,208,143", cw: 13, ch: 15, metal: "gold" },
-    flora: { w: 458, ax: 0.4876, g: [0.45, 0.55, 0.21], c: "255,174,212", cw: 9, ch: 7, metal: "gold" },
-    musa: { w: 354, ax: 0.5005, g: [0.44, 0.47, 0.25], c: "255,156,207", cw: 10, ch: 7, metal: "silver" },
-    tecna: { w: 420, ax: 0.5002, g: [0.455, 0.52, 0.25], c: "214,173,255", cw: 10, ch: 14, metal: "silver" },
-    aisha: { w: 383, ax: 0.5054, g: [0.5, 0.563, 0.23], c: "159,255,240", cw: 11, ch: 16, metal: "gold" },
+    bloom: { w: 456, ax: 0.4989, st: 35, g: [0.5, 0.62, 0.24], c: "168,212,255", cw: 13, ch: 9, metal: "silver" },
+    stella: { w: 498, ax: 0.498, st: 36, g: [0.5, 0.54, 0.2], c: "255,208,143", cw: 13, ch: 15, metal: "gold" },
+    flora: { w: 458, ax: 0.4749, st: 48, g: [0.45, 0.55, 0.21], c: "255,174,212", cw: 9, ch: 7, metal: "gold" },
+    musa: { w: 354, ax: 0.5, st: 34, g: [0.44, 0.47, 0.25], c: "255,156,207", cw: 10, ch: 7, metal: "silver" },
+    tecna: { w: 420, ax: 0.4988, st: 43, g: [0.455, 0.52, 0.25], c: "214,173,255", cw: 10, ch: 14, metal: "silver" },
+    aisha: { w: 383, ax: 0.5052, st: 44, g: [0.5, 0.563, 0.23], c: "159,255,240", cw: 11, ch: 16, metal: "gold" },
   };
   // where the sparkles twinkle round the glass (fractions of the glass radius) and the fairy dust's paths
   const WXS = [[-0.9, -0.5, 0.9], [0.85, -0.75, 0.7], [1.05, 0.35, 1], [-1.1, 0.55, 0.75], [0.1, -1.15, 0.6], [-0.35, 1.2, 0.85], [0.55, 1.05, 0.65]];
@@ -766,8 +766,8 @@
     const bdk = document.documentElement.dataset.bdk || "", name = (bdk.startsWith("winx") ? bdk.slice(4).toLowerCase() : "") || "bloom";
     const P = WXP[name] || WXP.bloom;
     const phone = w < 600, ph = phone ? 132 : 158, pw = ph * P.w / 560, k = ph / 560, chain = phone ? 26 : 32;
-    const cx = Math.round(w / 2);
-    const gx = P.g[0] * pw, gy = chain + P.g[1] * ph, gr = P.g[2] * pw;
+    const cx = Math.round(w / 2), bw = phone ? 3 : 3.4, bp = bw * 1.32, top = chain - P.st * k; // the painted body starts where the chain ends
+    const gx = P.g[0] * pw, gy = chain - P.st * ph / 560 + P.g[1] * ph, gr = P.g[2] * pw;
     const drop = { cx, top: chain, dh: ph, hw: pw * 0.5, len: chain + ph * 0.55, th: 0, om: 0, els: [] };
     const sparks = WXS.map(([x, y, s], j) => `<i class="wxSp" style="left:${f1(gx + x * gr * 1.25)}px;top:${f1(gy + y * gr * 1.25)}px;--s:${s};--j:${j}"></i>`).join("");
     const dust = Array.from({ length: 9 }, (_, j) => `<i class="wxDust" style="left:${f1(gx + ((j * 37) % 19 - 9) / 9 * gr * 1.1)}px;top:${f1(chain + ph * 0.82)}px;--j:${j};--x:${((j * 53) % 23) - 11}px"></i>`).join("");
@@ -778,9 +778,9 @@
     el.innerHTML = `<div class="vIn">`
       + `<div class="vDrop" style="left:${f1(cx - P.ax * pw)}px;top:0;width:${f1(pw)}px;height:${f1(chain + ph + 40)}px;transform-origin:${f1(P.ax * 100)}% 0">`
       + `<i class="wxHalo" style="left:${f1(gx)}px;top:${f1(gy)}px;width:${f1(gr * 7)}px;height:${f1(gr * 7)}px"></i>`
-      + `<i class="vChain" style="left:${f1(P.ax * pw - P.cw * k / 2)}px;top:0;width:${f1(P.cw * k)}px;height:${f1(chain)}px;background:url(obj/winx-chain-${name}.png) 50% 100% / ${f1(P.cw * k)}px ${f1(P.ch * k)}px repeat-y"></i>`
-      + `<img class="tOff" src="obj/winx-pend-${name}.webp" alt="" draggable="false" decoding="async" style="top:${chain}px;height:${ph}px">`
-      + `<img class="tOn" src="obj/winx-pend-${name}-lit.webp" alt="" draggable="false" decoding="async" style="top:${chain}px;height:${ph}px">`
+      + `<i class="vChain" style="left:${f1(P.ax * pw - bw / 2)}px;top:0;width:${f1(bw)}px;height:${f1(chain + 3)}px;background-size:${f1(bw)}px ${f1(bp)}px"></i>`
+      + `<img class="tOff" src="obj/winx-pend-${name}.webp" alt="" draggable="false" decoding="async" style="top:${f1(top)}px;height:${ph}px">`
+      + `<img class="tOn" src="obj/winx-pend-${name}-lit.webp" alt="" draggable="false" decoding="async" style="top:${f1(top)}px;height:${ph}px">`
       + sparks + dust + `</div></div>`;
     drop.els.push(el.querySelector(".vDrop"));
     setTimeout(() => el.classList.add("tReady"), 1000);
