@@ -431,7 +431,8 @@
     cottage: [["bed", "Room", (R) => S.bed(R, "sounds/cottage/room.mp3", 0.6)], ["music", "Music", (R) => S.bed(R, "sounds/cottage/music.mp3", 0.42)]],
     vampire: [["bed", "Background", (R) => S.bed(R, "sounds/vampire/bg.mp3", 0.5)],
       ["voice", "Voice", (R) => S.voices(R, Array.from({ length: 12 }, (_, i) => `sounds/vampire/v${i + 1}.mp3?e=2`), 0.85, 22000, 50000)]],
-    victorian: [["clock", "Grandfather clock", (R) => S.clock(R, true, 0.8)]],
+    // v444: osamu's Victorian parlour: a heavy, muffled room and a slow melancholic piece a little way off
+    victorian: [["bed", "Room", (R) => S.bed(R, "sounds/victorian/room.mp3", 0.6)], ["music", "Music", (R) => S.bed(R, "sounds/victorian/music.mp3", 0.42)]],
     castle: [["wind", "Wind", (R) => S.bed(R, "sounds/castle/wind.mp3", 0.6)], ["crackle", "Crackling", (R) => S.bed(R, "sounds/castle/crackle.mp3", 0.55)], ["music", "Music", (R) => S.bed(R, "sounds/castle/music.mp3", 0.36)]],
     bordello: [["bed", "Room", (R) => S.bed(R, "sounds/bordello/room.mp3", 0.6)], ["music", "Music", (R) => S.bed(R, "sounds/bordello/music.mp3", 0.38)]],
     forest: [["bed", "Night", (R) => S.bed(R, "sounds/forest/night.mp3", 0.6)], ["music", "Music", (R) => S.bed(R, "sounds/forest/music.mp3", 0.35)], ["sparkle", "Magic", (R) => S.bed(R, "sounds/forest/magic.mp3", 0.7)]],
@@ -456,7 +457,7 @@
   }
 
   // evens out how loud the rooms are against each other
-  const ROOM_GAIN = { nook: 3, cottage: 1, starry: 1, forest: 1, castle: 1, library: 1, candle: 1, vampire: 1, victorian: 1.8, bordello: 1, academia: 1, loft: 1, teahouse: 0.8, closet: 1 };
+  const ROOM_GAIN = { nook: 3, cottage: 1, starry: 1, forest: 1, castle: 1, library: 1, candle: 1, vampire: 1, victorian: 1, bordello: 1, academia: 1, loft: 1, teahouse: 0.8, closet: 1 };
   // ------------------------------------------------------------------ playing the right room
   const look = () => { try { return (window.Shelf && window.Shelf.lookKey && window.Shelf.lookKey()) || ""; } catch (e) { return ""; } };
   const level = () => (pref.on && !reading ? pref.vol * (ducked ? 0.3 : 1) : 0);
