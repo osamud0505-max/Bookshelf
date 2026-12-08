@@ -721,6 +721,7 @@
     abril: ["Fat serif", "'Abril Fatface', Georgia, serif"],
     gothic: ["Gothic", "'Pirata One', 'Cinzel', serif"],
     fell: ["Victorian", "'IM Fell English', Georgia, serif"],
+    fredoka: ["Bubbly", "'Fredoka', 'Bricolage Grotesque', system-ui, sans-serif"],
   };
 
   // ------------------------------------------------------------------ cozy palettes and ready-made looks

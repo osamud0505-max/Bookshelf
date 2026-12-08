@@ -23,7 +23,7 @@
     D.MATERIALS[K] = { sheen: 1, label: label + " lacquer", base: frame, tex: () => ["linear-gradient(180deg, transparent 4.8px, rgba(255,255,255,.45) 5.3px, rgba(255,255,255,.1) 6.6px, transparent 9px)", "linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.2) 30%, rgba(255,255,255,0) 50%, rgba(255,255,255,.12) 78%, rgba(255,255,255,0))"] };
     // [bg, fg, surface, popup, muted, mutedFg, border, hover, starEmpty, scheme]
     D.PALETTES[K] = { label, t: [wall, ink, mix(wall, "#ffffff", 0.35), mix(wall, "#ffffff", 0.6), mix(wall, ink, 0.1), mix(ink, wall, 0.3), mix(wall, ink, 0.25), mix(wall, ink, 0.14), mix(wall, ink, 0.3), "light"] };
-    D.LOOKS[K] = { label, set: { theme: K, accent, shelfMat: K, backdrop: K, lights: { style: "none", colour: "warm", on: false }, headFont: "bricolage" } };
+    D.LOOKS[K] = { label, set: { theme: K, accent, shelfMat: K, backdrop: K, lights: { style: "none", colour: "warm", on: false }, headFont: "fredoka", tileInk: "#ffffff" } };
     if (D.READER_PAGES) D.READER_PAGES[K] = { bg: mix(wall, "#ffffff", 0.5), fg: ink };
   }
   // a flag on <html> while a Winx room is up, for the text halo in style.css
