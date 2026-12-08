@@ -2828,3 +2828,10 @@ html[data-bdk="cabinNight"] .shelf.is3d .track::before { background: linear-grad
 html[data-bdk="cabinNight"] .stage::before { content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none;
   bottom: calc(var(--top-d) * -.5); height: var(--top-d); background: url(obj/cabin-snowedge-top4.webp) 0 0 / 352.33px 100% repeat-x; }
 html[data-bdk="cabinNight"] .shelf.is3d .stage::before { bottom: calc(var(--b3off, 0px) * -1); height: var(--top-d); }
+
+/* v447: the Winx rooms (winx.js) have pale, busy pattern walls; the words on them get a soft halo in the wall colour,
+   and the small grey lines (stats, "Only this shelf", counts) a little frosted pill, so they read over the pattern */
+html[data-winx] .title, html[data-winx] .sectionTitle { text-shadow: 0 0 2px var(--background), 0 0 6px var(--background), 0 0 12px var(--background), 0 0 20px var(--background); }
+html[data-winx] .subtitle, html[data-winx] .sectionHead .linkBtn { display: inline-block; width: fit-content; padding: 2px 9px; border-radius: 10px; color: var(--foreground);
+  background: color-mix(in srgb, var(--background) 78%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+html[data-winx] .sectionTitle .count { color: var(--foreground); opacity: .75; }
