@@ -1215,7 +1215,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
     const shOff = () => (sh3 ? { x: sh3.x, y: sh3.y } : { x: H * 0.025, y: 0 }); // v280: osamu's picture: wide, soft, to the right, starting at the book's foot
     root.dataset.key = key;
     addLights(root);
-    const count = books.length + (opts.onAdd ? 1 : 0);
+    const count = books.length; // v446 (osamu): no "+" add slot at the end of a shelf; books are added with the + button
     let H = 246, STEP = 103, viewW = 0, PAD = 16, front = -1, raf = 0;
     // one step of empty scroll before the first book and after the last: swiping past either end turns that book back, spine out
     // panX: how far two fingers have slid the row by hand, without turning any book
@@ -1242,10 +1242,6 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       slot.onclick = () => (i === front || b.pose === "lie" ? openBook(b.id) : is3dMode ? pick3(i) : goTo(i));
       stage.append(slot); slots.push(slot);
     });
-    if (opts.onAdd) {
-      const add = h(`<button type="button" class="slot addSlot" tabindex="-1" aria-label="Add a book">+</button>`);
-      add.onclick = opts.onAdd; stage.append(add); slots.push(add);
-    }
 
     function build() {
       viewW = scroller.clientWidth;
@@ -1263,7 +1259,6 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
         slots[i].style.height = dims(b, H).h + "px";
         slots[i].setAttribute("aria-label", b.title);
       });
-      if (opts.onAdd) slots[books.length].style.height = Math.round(H * 0.86) + "px";
       wsIn.querySelectorAll(".wsB").forEach((n) => n.remove()); bookSh.length = 0;
       books.forEach((b, i) => { const s = h(`<span class="wsB"></span>`); wsIn.append(s); bookSh[i] = s; });
       const plank = root.querySelector(".plank");
@@ -1603,7 +1598,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
         } else {
           // v280 (osamu's reference): not every book is pushed in to the same depth. A book set further back stands a little higher
           // on the floor (seen from above) and sits in the shade of its neighbours
-          const rec = [0, 0, 1, 0, 2, 0, 1][hash((+books[i].id || i) * 7 + 3) % 7] * (1 - open);
+          const rec = [0, 0, 1, 0, 2, 0, 1][hash((+(books[i] && books[i].id) || i) * 7 + 3) % 7] * (1 - open);
           slot.style.setProperty("--rec", (rec / 2).toFixed(2));
           slot.style.transformOrigin = "";
           slot.style.transform = `translate3d(${left}px,0,0)`; // v282: every foot on the same line, as in osamu's picture
@@ -1915,7 +1910,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       }
     } else {
       if (!shelves().some((x) => x[0] === state.shelf)) state.shelf = "all";
-      section(state.shelf, shelfLabel(state.shelf), books.filter((b) => b.status === state.shelf), { onAdd: () => openAdd(""), empty: "Nothing here yet." });
+      section(state.shelf, shelfLabel(state.shelf), books.filter((b) => b.status === state.shelf), { empty: "Nothing here yet." });
     }
   }
 
