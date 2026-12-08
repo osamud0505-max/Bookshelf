@@ -745,8 +745,59 @@
     return el;
   }
 
+  // ------------------------------------------------------------------ the Winx rooms: one jewelled pendant per shelf
+  // osamu's idea (2026-12-08): each Winx room has its own fairy pendant light (osamu's Gemini paintings, cut out of their
+  // chroma backgrounds; the lit twins are made in code: light glowing up inside the glass). ONE medium pendant hangs from
+  // the middle of every shelf on a fine chain (a tile cut from the painting's own chain) from a small polished canopy
+  // fixed under the shelf. Tap the pendant: the light switches (a bloom of light, a burst of sparkles, fairy dust drifting
+  // down while it's on). Swipe: it sways on its chain and settles slowly.
+  D.LIGHT_STYLES.winxPend = "Fairy pendant";
+  const WXP = { // w x 560 picture; ax = where the chain is; g = the glass's light (centre x, y, radius as fractions of width); cw/ch = chain tile
+    bloom: { w: 456, ax: 0.4996, g: [0.5, 0.62, 0.24], c: "168,212,255", cw: 13, ch: 9, metal: "silver" },
+    stella: { w: 498, ax: 0.4993, g: [0.5, 0.54, 0.2], c: "255,208,143", cw: 13, ch: 15, metal: "gold" },
+    flora: { w: 458, ax: 0.4876, g: [0.45, 0.55, 0.21], c: "255,174,212", cw: 9, ch: 7, metal: "gold" },
+    musa: { w: 354, ax: 0.5005, g: [0.44, 0.47, 0.25], c: "255,156,207", cw: 10, ch: 7, metal: "silver" },
+    tecna: { w: 420, ax: 0.5002, g: [0.455, 0.52, 0.25], c: "214,173,255", cw: 10, ch: 14, metal: "silver" },
+    aisha: { w: 383, ax: 0.5054, g: [0.5, 0.563, 0.23], c: "159,255,240", cw: 11, ch: 16, metal: "gold" },
+  };
+  // where the sparkles twinkle round the glass (fractions of the glass radius) and the fairy dust's paths
+  const WXS = [[-0.9, -0.5, 0.9], [0.85, -0.75, 0.7], [1.05, 0.35, 1], [-1.1, 0.55, 0.75], [0.1, -1.15, 0.6], [-0.35, 1.2, 0.85], [0.55, 1.05, 0.65]];
+  function winxEl(w, cfg) {
+    const bdk = document.documentElement.dataset.bdk || "", name = (bdk.startsWith("winx") ? bdk.slice(4).toLowerCase() : "") || "bloom";
+    const P = WXP[name] || WXP.bloom;
+    const phone = w < 600, ph = phone ? 132 : 158, pw = ph * P.w / 560, k = ph / 560, chain = phone ? 26 : 32;
+    const cx = Math.round(w / 2), capW = phone ? 26 : 30;
+    const gx = P.g[0] * pw, gy = chain + P.g[1] * ph, gr = P.g[2] * pw;
+    const drop = { cx, top: chain, dh: ph, hw: pw * 0.5, len: chain + ph * 0.55, th: 0, om: 0, els: [] };
+    const sparks = WXS.map(([x, y, s], j) => `<i class="wxSp" style="left:${f1(gx + x * gr * 1.25)}px;top:${f1(gy + y * gr * 1.25)}px;--s:${s};--j:${j}"></i>`).join("");
+    const dust = Array.from({ length: 9 }, (_, j) => `<i class="wxDust" style="left:${f1(gx + ((j * 37) % 19 - 9) / 9 * gr * 1.1)}px;top:${f1(chain + ph * 0.82)}px;--j:${j};--x:${((j * 53) % 23) - 11}px"></i>`).join("");
+    const el = document.createElement("div");
+    el.className = `lights winxPend wx-${P.metal}` + (cfg.on ? " on" : "");
+    el.style.setProperty("--wxc", P.c);
+    el.style.height = Math.ceil(chain + ph + 10) + "px";
+    el.innerHTML = `<div class="vIn">`
+      + `<i class="wxCap" style="left:${f1(cx - capW / 2)}px;width:${capW}px"></i>`
+      + `<div class="vDrop" style="left:${f1(cx - P.ax * pw)}px;top:0;width:${f1(pw)}px;height:${f1(chain + ph + 40)}px;transform-origin:${f1(P.ax * 100)}% 3px">`
+      + `<i class="wxHalo" style="left:${f1(gx)}px;top:${f1(gy)}px;width:${f1(gr * 7)}px;height:${f1(gr * 7)}px"></i>`
+      + `<i class="vChain" style="left:${f1(P.ax * pw - P.cw * k / 2)}px;top:3px;width:${f1(P.cw * k)}px;height:${f1(chain)}px;background:url(obj/winx-chain-${name}.png) 50% 100% / ${f1(P.cw * k)}px ${f1(P.ch * k)}px repeat-y"></i>`
+      + `<img class="tOff" src="obj/winx-pend-${name}.webp" alt="" draggable="false" decoding="async" style="top:${chain}px;height:${ph}px">`
+      + `<img class="tOn" src="obj/winx-pend-${name}-lit.webp" alt="" draggable="false" decoding="async" style="top:${chain}px;height:${ph}px">`
+      + sparks + dust + `</div></div>`;
+    drop.els.push(el.querySelector(".vDrop"));
+    setTimeout(() => el.classList.add("tReady"), 1000);
+    touch(el, [drop], [], { quiet: true });
+    // a soft rising chime as the light blooms
+    let was = el.classList.contains("on");
+    new MutationObserver(() => {
+      const on = el.classList.contains("on"); if (on === was) return; was = on;
+      if (!on || !el.isConnected || !window.ShelfSfx || !window.ShelfSfx.clink) return;
+      [2093, 2637, 3136, 4186].forEach((f, j) => setTimeout(() => { try { window.ShelfSfx.clink(f, 0.32 - j * 0.04, 0); } catch (e) { /* no sound */ } }, 120 + j * 110));
+    }).observe(el, { attributes: true, attributeFilter: ["class"] });
+    return el;
+  }
+
   const baseLights = D.lightsEl;
-  D.lightsEl = (w, cfg) => (cfg && cfg.style === "vampDrapes" ? drapesEl(w, cfg) : cfg && cfg.style === "cottageLotus" ? lotusEl(w, cfg) : cfg && cfg.style === "forestCatchers" ? forestEl(w, cfg) : cfg && cfg.style === "forestDust" ? dustEl(w, cfg) : cfg && cfg.style === "starCurtain" ? curtainEl(w, cfg) : cfg && cfg.style === "loftCages" ? loftEl(w, cfg) : cfg && cfg.style === "loftSpider" ? spiderEl(w, cfg) : cfg && cfg.style === "cabinSwags" ? cabinEl(w, cfg) : cfg && cfg.style === "teaBeads" ? teaEl(w, cfg) : cfg && cfg.style === "witchWeb" ? witchEl(w, cfg) : baseLights(w, cfg));
+  D.lightsEl = (w, cfg) => (cfg && cfg.style === "vampDrapes" ? drapesEl(w, cfg) : cfg && cfg.style === "cottageLotus" ? lotusEl(w, cfg) : cfg && cfg.style === "forestCatchers" ? forestEl(w, cfg) : cfg && cfg.style === "forestDust" ? dustEl(w, cfg) : cfg && cfg.style === "starCurtain" ? curtainEl(w, cfg) : cfg && cfg.style === "loftCages" ? loftEl(w, cfg) : cfg && cfg.style === "loftSpider" ? spiderEl(w, cfg) : cfg && cfg.style === "cabinSwags" ? cabinEl(w, cfg) : cfg && cfg.style === "teaBeads" ? teaEl(w, cfg) : cfg && cfg.style === "witchWeb" ? witchEl(w, cfg) : cfg && cfg.style === "winxPend" ? winxEl(w, cfg) : baseLights(w, cfg));
   if (D.LOOKS && D.LOOKS.teahouse) D.LOOKS.teahouse.set.lights = { style: "teaBeads", colour: "warm", on: true };
   if (D.LOOKS && D.LOOKS.witch) D.LOOKS.witch.set.lights = { style: "witchWeb", colour: "warm", on: true };
   // the vampire room hangs them under every shelf, lit
