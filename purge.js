@@ -37,3 +37,14 @@
   D.bookmarkKind = (kind) => (D.BOOKMARKS[kind] ? kind : lookBm());
   D.bookmarkSvg = (kind, w = 28) => `<svg viewBox="0 -3 28 87" width="${w}" height="${(w * 87) / 28}" aria-hidden="true" overflow="visible">${D.BOOKMARKS[D.bookmarkKind(kind)].draw()}</svg>`;
 })();
+
+/* v445 (osamu, 2026-12-08: "the shelf would look way better and simpler with no lights at all... remove them from the
+   menu so we can't put them back"): the cabin's hanging glass ornaments ("Baubles & swags") are gone. They leave the ✦
+   menu and the cabin look, and a save that had them shows nothing in their place (shelfLights drops unknown styles).
+   The snowy shelf edge they used to carry is now part of the cabin room itself (style.css, html[data-bdk="cabinNight"]). */
+(() => {
+  const D = window.Decor; if (!D) return;
+  delete D.LIGHT_STYLES.cabinSwags;
+  if (D.LIGHT_SWAP) delete D.LIGHT_SWAP.cabin;
+  if (D.LOOKS && D.LOOKS.cabin) D.LOOKS.cabin.set.lights = { style: "none", colour: "warm", on: true };
+})();

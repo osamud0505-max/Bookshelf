@@ -2816,3 +2816,20 @@ html[data-bdk="closet"] .track::before { display: none; }
 .o2Wg.on { opacity: 1; }
 .o2Wg.flick.on { animation: o2WgFlick 3.1s ease-in-out infinite alternate; }
 @keyframes o2WgFlick { 0% { opacity: .82; } 30% { opacity: 1; } 55% { opacity: .88; } 80% { opacity: .97; } 100% { opacity: .9; } }
+
+/* v445 (osamu, 2026-12-08: "no lights at all", the hanging glass ornaments are gone from the cabin and from the ✦ menu).
+   The snowy shelf used to ride on that light style, so it now belongs to the cabin room itself, drawn exactly as before:
+   the snow top on the stage, the snow face on the plank, and the icicle lip (with the soft band hiding the seam where
+   the top meets the lip) on .plank::after. */
+html[data-bdk="cabinNight"] .shelf .plank { background: url(obj/cabin-snow-tex.webp) 0 0 / 220px 220px; box-shadow: none; }
+html[data-bdk="cabinNight"] .plank::after { display: block; content: ""; position: absolute; left: 0; right: 0; top: 0; height: 96.33px; z-index: 1;
+  opacity: 1; mix-blend-mode: normal; pointer-events: none; background: url(obj/cabin-snowedge-bot2.webp) 0 0 / 352.33px 96.33px repeat-x;
+  clip-path: inset(0 -20px -40px -20px); filter: drop-shadow(0 10px 12px rgba(0,0,0,.45)); }
+html[data-bdk="cabinNight"] .plank::before { display: block; content: ""; position: absolute; left: 0; right: 0; top: -11px; height: 22px; z-index: 2; pointer-events: none;
+  background: linear-gradient(rgba(246,248,252,0), rgba(246,248,252,.95) 50%, rgba(249,251,254,0)); }
+html[data-bdk="cabinNight"] .caption { padding-top: 86px; }
+html[data-bdk="cabinNight"] .track::before { background: linear-gradient(0deg, rgba(255,255,255,.35) 0, rgba(255,255,255,.12) 3px, rgba(255,255,255,0) 40%, rgba(90,110,140,.12) 80%, rgba(60,75,100,.28) 100%), url(obj/cabin-snow-tex.webp) 0 0 / 220px 220px; }
+html[data-bdk="cabinNight"] .shelf.is3d .track::before { background: linear-gradient(0deg, rgba(255,255,255,.35) 0, rgba(255,255,255,.12) 3px, rgba(255,255,255,0) 40%), url(obj/cabin-snow-tex.webp) 0 0 / 220px 220px; }
+html[data-bdk="cabinNight"] .stage::before { content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none;
+  bottom: calc(var(--top-d) * -.5); height: var(--top-d); background: url(obj/cabin-snowedge-top4.webp) 0 0 / 352.33px 100% repeat-x; }
+html[data-bdk="cabinNight"] .shelf.is3d .stage::before { bottom: calc(var(--b3off, 0px) * -1); height: var(--top-d); }
