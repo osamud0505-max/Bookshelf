@@ -158,11 +158,6 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   background: radial-gradient(ellipse at center, rgba(0,0,0,.5), transparent 70%); z-index: -1; pointer-events: none;
 }
 .slot.front { z-index: 2; }
-.addSlot {
-  width: 26px; border: 1px dashed var(--muted-fg); border-bottom: none; border-radius: 3px 3px 0 0;
-  color: var(--muted-fg); align-items: center; font-size: 18px;
-}
-.addSlot::after { display: none; }
 .plank {
   position: relative; z-index: 3; height: 16px; margin: 0 calc(-1 * var(--gutter));
   background: var(--plank-bg);
