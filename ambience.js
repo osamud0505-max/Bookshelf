@@ -417,7 +417,12 @@
     loft: [["bed", "Background", (R) => { S.bed(R, "sounds/loft/bgA.mp3", 0.6); S.bed(R, "sounds/loft/bgB.mp3", 0.45); }],
       ["voice", "Voices", (R) => S.voices(R, Array.from({ length: 8 }, (_, i) => `sounds/loft/v${i + 1}.mp3`), 0.7, 18000, 45000, 0.65)],
       ["jazz", "Jazz", (R) => S.bed(R, "sounds/loft/jazz.mp3", 0.3)]],
-    academia: [["rain", "Rain", (R) => S.rain(R.far(1000, 0.5), 0.8)], ["clock", "Clock", (R) => S.clock(R, false, 0.5)], ["quill", "Quill on paper", (R) => S.quill(R)]],
+    // v443: osamu's dark academia recordings: heavy rain on the window (the steady part, looped) with its rolling thunder
+    // now and then, a faint warm lamp hum, and a slow melancholic solo played through to its end, a pause, then again
+    academia: [["rain", "Rain", (R) => S.bed(R, "sounds/academia/rain.mp3", 0.65)],
+      ["thunder", "Thunder", (R) => S.voices(R, ["sounds/academia/thunder.mp3"], 0.55, 90000, 200000, 0.3)],
+      ["hum", "Lamp hum", (R) => S.bed(R, "sounds/academia/hum.mp3", 0.5)],
+      ["music", "Music", (R) => S.voices(R, ["sounds/academia/music.mp3"], 0.42, 4000, 9000, 0)]],
     // v442: osamu's old library: a deep, quiet antique reading room, baroque music further off in the stacks,
     // and now and then someone typing at a desk across the room (three takes, long quiet stretches between)
     library: [["bed", "Room", (R) => S.bed(R, "sounds/library/room.mp3", 0.6)], ["music", "Music", (R) => S.bed(R, "sounds/library/music.mp3", 0.4)],
@@ -451,7 +456,7 @@
   }
 
   // evens out how loud the rooms are against each other
-  const ROOM_GAIN = { nook: 3, cottage: 1, starry: 1, forest: 1, castle: 1, library: 1, candle: 1, vampire: 1, victorian: 1.8, bordello: 1, academia: 1.4, loft: 1, teahouse: 0.8, closet: 1 };
+  const ROOM_GAIN = { nook: 3, cottage: 1, starry: 1, forest: 1, castle: 1, library: 1, candle: 1, vampire: 1, victorian: 1.8, bordello: 1, academia: 1, loft: 1, teahouse: 0.8, closet: 1 };
   // ------------------------------------------------------------------ playing the right room
   const look = () => { try { return (window.Shelf && window.Shelf.lookKey && window.Shelf.lookKey()) || ""; } catch (e) { return ""; } };
   const level = () => (pref.on && !reading ? pref.vol * (ducked ? 0.3 : 1) : 0);
