@@ -764,7 +764,8 @@
   const WXS = [[-0.9, -0.5, 0.9], [0.85, -0.75, 0.7], [1.05, 0.35, 1], [-1.1, 0.55, 0.75], [0.1, -1.15, 0.6], [-0.35, 1.2, 0.85], [0.55, 1.05, 0.65]];
   function winxEl(w, cfg) {
     // v455 (osamu): no chain at all: the pendant floats by itself under the shelf, bobbing and drifting like a fairy's
-    // light; switching on = a spark lights in the glass, a ring of light opens, sparkles fly out and circle it
+    // light; v456: the light is the whole glass glowing (no spark dot, osamu: it didn't look part of the lantern):
+    // switching on = the glass flares bright and settles, rings of light open, sparkles fly out and circle it
     const bdk = document.documentElement.dataset.bdk || "", name = (bdk.startsWith("winx") ? bdk.slice(4).toLowerCase() : "") || "bloom";
     const P = WXP[name] || WXP.bloom;
     const phone = w < 600, ph = phone ? 132 : 158, pw = ph * P.w / 560, k = ph / 560, gap = phone ? 24 : 30;
@@ -784,11 +785,10 @@
       + `<div class="wxF1" style="animation-delay:${ph1.toFixed(2)}s"><div class="wxF2" style="animation-delay:${ph2.toFixed(2)}s;transform-origin:${f1(P.ax * 100)}% 35%">`
       + `<div class="wxSh" aria-hidden="true">${img("", `obj/winx-pend-${name}.webp`)}</div>`
       + `<i class="wxHalo" style="left:${f1(gx)}px;top:${f1(gy)}px;width:${f1(gr * 6.5)}px;height:${f1(gr * 6.5)}px"></i>`
-      + img("tOff", `obj/winx-pend-${name}.webp`) + img("tOn", `obj/winx-pend-${name}-lit.webp`)
+      + img("tOff", `obj/winx-pend-${name}.webp`) + img("tOn", `obj/winx-pend-${name}-lit.webp?v=2`) + img("tFl", `obj/winx-pend-${name}-lit.webp?v=2`)
       // the shelf's shadow over the pendant's top: the gradient starts at the shelf, masked to the painting
       + `<i class="wxPS" style="top:${f1(-top)}px;height:${f1(top + ph)}px;-webkit-mask-position:0 ${f1(top)}px;mask-position:0 ${f1(top)}px;-webkit-mask-size:100% ${ph}px;mask-size:100% ${ph}px;-webkit-mask-image:url(obj/winx-pend-${name}.webp);mask-image:url(obj/winx-pend-${name}.webp)"></i>`
       + `<i class="wxRing" style="left:${f1(gx)}px;top:${f1(gy)}px;width:${f1(gr * 3.2)}px;height:${f1(gr * 3.2)}px"></i><i class="wxRing r2" style="left:${f1(gx)}px;top:${f1(gy)}px;width:${f1(gr * 3.2)}px;height:${f1(gr * 3.2)}px"></i>`
-      + `<i class="wxCore" style="left:${f1(gx)}px;top:${f1(gy)}px;width:${f1(gr * 1.5)}px;height:${f1(gr * 1.5)}px"></i>`
       + `<div class="wxOrbit" style="left:${f1(gx)}px;top:${f1(gy)}px">${sparks}</div>`
       + `</div></div></div>` + dust + `</div>`;
     setTimeout(() => el.classList.add("tReady"), 1000);

@@ -2872,19 +2872,16 @@ html[data-winx] .sectionTitle .count { color: var(--foreground); opacity: .75; }
 .lights.winxPend.on .wxHalo { opacity: 1; transform: translate(-50%, -50%) scale(1); transition: opacity 1.2s ease .1s, transform 1.4s cubic-bezier(.2,.8,.3,1) .1s;
   animation: wxBreathe 4.6s ease-in-out infinite 1.6s; }
 @keyframes wxBreathe { 0%, 100% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 50% { opacity: .75; transform: translate(-50%, -50%) scale(.93); } }
-/* the spark in the glass: a four-pointed star that ignites, then pulses gently while lit */
-.lights.winxPend .wxCore, .lights.winxPend .wxSp { position: absolute; pointer-events: none; opacity: 0;
+/* switching on: the glass itself flares bright, then settles to its glow */
+.lights.winxPend .wxF2 > img.tFl { opacity: 0; filter: brightness(1.3) saturate(1.15); }
+.lights.winxPend.on.wxIn .wxF2 > img.tFl { animation: wxFlare 1.3s ease-out both .1s; }
+@keyframes wxFlare { 0% { opacity: 0; } 30% { opacity: .9; } 100% { opacity: 0; } }
+/* sparkles: four-pointed glints */
+.lights.winxPend .wxSp { position: absolute; pointer-events: none; opacity: 0;
   background: radial-gradient(circle, #fff 0 9%, rgba(255,255,255,.85) 14%, rgba(var(--wxc), .7) 24%, rgba(var(--wxc), 0) 46%),
     linear-gradient(90deg, transparent 45%, rgba(255,255,255,.95) 50%, transparent 55%),
     linear-gradient(0deg, transparent 45%, rgba(255,255,255,.95) 50%, transparent 55%);
   -webkit-mask: radial-gradient(circle, #000 22%, rgba(0,0,0,.55) 42%, transparent 70%); mask: radial-gradient(circle, #000 22%, rgba(0,0,0,.55) 42%, transparent 70%); }
-.lights.winxPend .wxCore { transform: translate(-50%, -50%) scale(0); }
-.lights.winxPend.on .wxCore { opacity: .85; transform: translate(-50%, -50%) scale(1); animation: wxPulse 3.4s ease-in-out infinite; }
-.lights.winxPend.on.wxIn .wxCore { animation: wxIgnite .75s cubic-bezier(.2,.9,.3,1) both, wxPulse 3.4s ease-in-out infinite .75s; }
-.lights.winxPend.wxOut .wxCore { animation: wxDouse .7s ease-in both; }
-@keyframes wxPulse { 0%, 100% { opacity: .85; transform: translate(-50%, -50%) scale(1) rotate(0deg); } 50% { opacity: .55; transform: translate(-50%, -50%) scale(.8) rotate(12deg); } }
-@keyframes wxIgnite { 0% { opacity: 0; transform: translate(-50%, -50%) scale(0) rotate(-60deg); } 40% { opacity: 1; transform: translate(-50%, -50%) scale(1.9) rotate(0deg); } 100% { opacity: .85; transform: translate(-50%, -50%) scale(1) rotate(0deg); } }
-@keyframes wxDouse { 0% { opacity: .85; transform: translate(-50%, -50%) scale(1); } 30% { opacity: 1; transform: translate(-50%, -50%) scale(1.25) rotate(10deg); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(0) rotate(45deg); } }
 /* rings of light opening out from the spark as it lights */
 .lights.winxPend .wxRing { position: absolute; border-radius: 50%; pointer-events: none; opacity: 0; transform: translate(-50%, -50%) scale(.2);
   background: radial-gradient(circle, transparent 52%, rgba(255,255,255,.85) 60%, rgba(var(--wxc), .55) 66%, transparent 74%); }
@@ -2908,4 +2905,4 @@ html[data-winx] .sectionTitle .count { color: var(--foreground); opacity: .75; }
 @keyframes wxDust { 0% { opacity: 0; transform: translate(0, 0) scale(.6); } 10% { opacity: 1; transform: translate(calc(var(--x) * .3), 4px) scale(1); }
   35% { opacity: .5; transform: translate(calc(var(--x) * -.4), 14px) scale(.9); } 50% { opacity: 1; } 65% { opacity: .4; transform: translate(calc(var(--x) * .6), 26px) scale(.8); }
   100% { opacity: 0; transform: translate(var(--x), 40px) scale(.4); } }
-@media (prefers-reduced-motion: reduce) { .lights.winxPend .wxF1, .lights.winxPend .wxF2, .lights.winxPend .wxOrbit, .lights.winxPend .wxSp, .lights.winxPend .wxDust, .lights.winxPend .wxHalo, .lights.winxPend .wxCore, .lights.winxPend .wxRing { animation: none !important; } .lights.winxPend .wxDust, .lights.winxPend .wxSp { display: none; } }
+@media (prefers-reduced-motion: reduce) { .lights.winxPend .wxF1, .lights.winxPend .wxF2, .lights.winxPend .wxOrbit, .lights.winxPend .wxSp, .lights.winxPend .wxDust, .lights.winxPend .wxHalo, .lights.winxPend .wxRing, .lights.winxPend .tFl { animation: none !important; } .lights.winxPend .wxDust, .lights.winxPend .wxSp { display: none; } }
