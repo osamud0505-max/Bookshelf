@@ -782,6 +782,9 @@
       + `<i class="vChain" style="left:${f1(P.ax * pw - bw / 2)}px;top:0;width:${f1(bw)}px;height:${f1(chain + 3)}px;background-size:${f1(bw)}px ${f1(bp)}px"></i>`
       + `<img class="tOff" src="obj/winx-pend-${name}.webp" alt="" draggable="false" decoding="async" style="top:${f1(top)}px;height:${ph}px">`
       + `<img class="tOn" src="obj/winx-pend-${name}-lit.webp" alt="" draggable="false" decoding="async" style="top:${f1(top)}px;height:${ph}px">`
+      // the shelf's shadow over the chain and the pendant's top (the gradient is measured from the shelf, masked to their shapes)
+      + `<i class="wxCS" style="left:${f1(P.ax * pw - bw / 2)}px;top:0;width:${f1(bw)}px;height:${f1(chain + 3)}px;-webkit-mask-size:${f1(bw)}px ${f1(bp)}px;mask-size:${f1(bw)}px ${f1(bp)}px"></i>`
+      + `<i class="wxPS" style="left:0;top:0;width:100%;height:${f1(top + ph)}px;-webkit-mask-image:url(obj/winx-pend-${name}.webp);mask-image:url(obj/winx-pend-${name}.webp);-webkit-mask-position:0 ${f1(top)}px;mask-position:0 ${f1(top)}px;-webkit-mask-size:100% ${ph}px;mask-size:100% ${ph}px"></i>`
       + sparks + dust + `</div></div>`;
     drop.els.push(el.querySelector(".vDrop"));
     setTimeout(() => el.classList.add("tReady"), 1000);
