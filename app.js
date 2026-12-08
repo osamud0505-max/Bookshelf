@@ -1093,7 +1093,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
   // which lights hang under a shelf: each shelf picks its own in the ✦ menu (kept per look); until then it shows the look's.
   // several can be on at once, e.g. wisteria with fireflies drifting around it
   const NO_SWITCH = ["fireflies", "closetRod", "witchWeb", "forestDust"]; // v398 osamu: witch's tower webs always lit, no switch // always alive, no cord needed
-  const TALLEST = ["closetRod", "vampDrapes", "cottageLotus", "forestCatchers", "forestDust", "starCurtain", "loftCages", "loftSpider", "cabinSwags", "teaBeads", "witchWeb", "wisteria", "chinese", "candles", "lanterns", "globe", "stars", "fairy", "fireflies"];
+  const TALLEST = ["closetRod", "vampDrapes", "cottageLotus", "forestCatchers", "forestDust", "starCurtain", "loftCages", "loftSpider", "cabinSwags", "teaBeads", "witchWeb", "winxPend", "wisteria", "chinese", "candles", "lanterns", "globe", "stars", "fairy", "fireflies"];
   // the look's own lights; a save made before a look got its lights (cottage, vampire) still says "none"
   function lookLights() {
     const s = state.settings.lights || {}, L = D.LOOKS[lookId()], def = L && L.set && L.set.lights;
@@ -1868,7 +1868,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
               setShelfLights(key, { styles }); keepOpen(); render();
             }));
             menu.append(lc);
-            if (L.styles.some((k) => !["wisteria", "chinese", "closetRod", "vampDrapes", "cottageLotus", "forestCatchers", "starCurtain", "loftCages", "loftSpider", "cabinSwags", "teaBeads", "witchWeb", "forestDust"].includes(k))) {
+            if (L.styles.some((k) => !["wisteria", "chinese", "closetRod", "vampDrapes", "cottageLotus", "forestCatchers", "starCurtain", "loftCages", "loftSpider", "cabinSwags", "teaBeads", "witchWeb", "forestDust", "winxPend"].includes(k))) {
               const cc = h(`<div class="colors small">${Object.entries(D.LIGHT_COLOURS).map(([k, [l, c]]) => `<button class="colorItem" data-v="${k}" aria-pressed="${L.colour === k}"><span class="dot ${L.colour === k ? "on" : ""}" style="background:${c || "conic-gradient(#ff6b6b,#ffd166,#5be3a5,#5cc8f5,#c792ff,#ff6b6b)"};box-shadow:0 0 10px ${c || "#ffd166"}88"></span>${esc(l)}</button>`).join("")}</div>`);
               cc.querySelectorAll("button").forEach((b) => (b.onclick = () => { setShelfLights(key, { colour: b.dataset.v }); keepOpen(); render(); }));
               menu.append(cc);
@@ -2397,7 +2397,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
         const bd = D.BACKDROPS[set_.backdrop] || D.BACKDROPS.none, mat = D.MATERIALS[set_.shelfMat] || D.MATERIALS.paint;
         const plank = mat.base ? [...mat.tex(), mat.base].join(",") : (set_.shelf || "#34343f");
         const lit = set_.lights && set_.lights.style !== "none" && set_.lights.style !== "closetRod" && set_.lights.on;
-        return h(`<span class="lookArt" style="background:${bd.tone ? bd.css() : t[0]}"><i class="lookPlank" style="background:${plank}"></i>${lit ? `<i class="lookLights" style="--c:${(D.LIGHT_COLOURS[set_.lights.colour] || D.LIGHT_COLOURS.warm)[1] || "#ffd166"}"></i>` : ""}<b style="color:${bd.tone === "dark" || (!bd.tone && t[9] === "dark") ? "#f3ede4" : "#221c16"};font-family:${(D.HEAD_FONTS[set_.headFont] || D.HEAD_FONTS.bricolage)[1]};background:${set_.accent || "#f2c76b"}33">${esc(label)}</b></span>`);
+        return h(`<span class="lookArt" style="background:${bd.tone ? bd.css() : t[0]}"><i class="lookPlank" style="background:${plank}"></i>${lit ? `<i class="lookLights" style="--c:${(D.LIGHT_COLOURS[set_.lights.colour] || D.LIGHT_COLOURS.warm)[1] || "#ffd166"}"></i>` : ""}<b style="color:${set_.tileInk || (bd.tone === "dark" || (!bd.tone && t[9] === "dark") ? "#f3ede4" : "#221c16")};${set_.tileInk ? "text-shadow:0 1px 3px rgba(0,0,0,.55),0 0 10px rgba(0,0,0,.35);" : ""}font-family:${(D.HEAD_FONTS[set_.headFont] || D.HEAD_FONTS.bricolage)[1]};background:${set_.accent || "#f2c76b"}33">${esc(label)}</b></span>`);
       };
 
       // ready-made looks and your own
