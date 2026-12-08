@@ -763,41 +763,88 @@
   // where the sparkles twinkle round the glass (fractions of the glass radius) and the fairy dust's paths
   const WXS = [[-0.9, -0.5, 0.9], [0.85, -0.75, 0.7], [1.05, 0.35, 1], [-1.1, 0.55, 0.75], [0.1, -1.15, 0.6], [-0.35, 1.2, 0.85], [0.55, 1.05, 0.65]];
   function winxEl(w, cfg) {
+    // v455 (osamu): no chain at all: the pendant floats by itself under the shelf, bobbing and drifting like a fairy's
+    // light; switching on = a spark lights in the glass, a ring of light opens, sparkles fly out and circle it
     const bdk = document.documentElement.dataset.bdk || "", name = (bdk.startsWith("winx") ? bdk.slice(4).toLowerCase() : "") || "bloom";
     const P = WXP[name] || WXP.bloom;
-    const phone = w < 600, ph = phone ? 132 : 158, pw = ph * P.w / 560, k = ph / 560, chain = phone ? 26 : 32;
-    const cx = Math.round(w / 2), bw = phone ? 3 : 3.4, bp = bw * 1.32, top = chain - P.st * k; // the painted body starts where the chain ends
-    const gx = P.g[0] * pw, gy = chain - P.st * ph / 560 + P.g[1] * ph, gr = P.g[2] * pw;
-    const drop = { cx, top: chain, dh: ph, hw: pw * 0.5, len: chain + ph * 0.55, th: 0, om: 0, els: [] };
-    const sparks = WXS.map(([x, y, s], j) => `<i class="wxSp" style="left:${f1(gx + x * gr * 1.25)}px;top:${f1(gy + y * gr * 1.25)}px;--s:${s};--j:${j}"></i>`).join("");
-    const dust = Array.from({ length: 9 }, (_, j) => `<i class="wxDust" style="left:${f1(gx + ((j * 37) % 19 - 9) / 9 * gr * 1.1)}px;top:${f1(chain + ph * 0.82)}px;--j:${j};--x:${((j * 53) % 23) - 11}px"></i>`).join("");
+    const phone = w < 600, ph = phone ? 132 : 158, pw = ph * P.w / 560, k = ph / 560, gap = phone ? 24 : 30;
+    const cx = Math.round(w / 2), top = gap - P.st * k, left = cx - P.ax * pw; // the painting's box; its body starts `gap` below the shelf
+    const gx = P.g[0] * pw, gy = P.g[1] * ph, gr = P.g[2] * pw;
+    let hsh = 0; for (const ch of String(cfg.seed || "")) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
+    const ph1 = -((hsh % 997) / 997) * 5.2, ph2 = -(((hsh >> 4) % 991) / 991) * 8.3; // each shelf's pendant floats out of step
+    const sparks = WXS.concat([[0.0, 1.05, 0.7]]).map(([x, y, s], j) => { const dx = x * gr * 1.35, dy = y * gr * 1.35; return `<i class="wxSp" style="left:${f1(dx)}px;top:${f1(dy)}px;--s:${s};--j:${j};--dx:${f1(dx)}px;--dy:${f1(dy)}px"></i>`; }).join("");
+    const dust = Array.from({ length: 10 }, (_, j) => `<i class="wxDust" style="left:${f1(cx + ((j * 37) % 19 - 9) / 9 * gr * 0.9)}px;top:${f1(gap + ph * 0.78)}px;--j:${j};--x:${((j * 53) % 23) - 11}px"></i>`).join("");
+    const img = (cls, src) => `<img class="${cls}" src="${src}" alt="" draggable="false" decoding="async">`;
     const el = document.createElement("div");
-    el.className = `lights winxPend wx-${P.metal}` + (cfg.on ? " on" : "");
+    el.className = `lights winxPend` + (cfg.on ? " on" : "");
     el.style.setProperty("--wxc", P.c);
-    el.style.height = Math.ceil(chain + ph + 10) + "px";
+    el.style.height = Math.ceil(gap + ph + 30) + "px";
     el.innerHTML = `<div class="vIn">`
-      + `<div class="vDrop" style="left:${f1(cx - P.ax * pw)}px;top:0;width:${f1(pw)}px;height:${f1(chain + ph + 40)}px;transform-origin:${f1(P.ax * 100)}% 0">`
-      + `<i class="wxHalo" style="left:${f1(gx)}px;top:${f1(gy)}px;width:${f1(gr * 7)}px;height:${f1(gr * 7)}px"></i>`
-      + `<div class="wxSh" aria-hidden="true"><i class="vChain" style="left:${f1(P.ax * pw - bw / 2)}px;top:0;width:${f1(bw)}px;height:${f1(chain + 3)}px;background-size:${f1(bw)}px ${f1(bp)}px"></i><img src="obj/winx-pend-${name}.webp" alt="" draggable="false" decoding="async" style="top:${f1(top)}px;height:${ph}px"></div>`
-      + `<i class="vChain" style="left:${f1(P.ax * pw - bw / 2)}px;top:0;width:${f1(bw)}px;height:${f1(chain + 3)}px;background-size:${f1(bw)}px ${f1(bp)}px"></i>`
-      + `<img class="tOff" src="obj/winx-pend-${name}.webp" alt="" draggable="false" decoding="async" style="top:${f1(top)}px;height:${ph}px">`
-      + `<img class="tOn" src="obj/winx-pend-${name}-lit.webp" alt="" draggable="false" decoding="async" style="top:${f1(top)}px;height:${ph}px">`
-      // the shelf's shadow over the chain and the pendant's top (the gradient is measured from the shelf, masked to their shapes)
-      + `<i class="wxCS" style="left:${f1(P.ax * pw - bw / 2)}px;top:0;width:${f1(bw)}px;height:${f1(chain + 3)}px;-webkit-mask-size:${f1(bw)}px ${f1(bp)}px;mask-size:${f1(bw)}px ${f1(bp)}px"></i>`
-      + `<i class="wxPS" style="left:0;top:0;width:100%;height:${f1(top + ph)}px;-webkit-mask-image:url(obj/winx-pend-${name}.webp);mask-image:url(obj/winx-pend-${name}.webp);-webkit-mask-position:0 ${f1(top)}px;mask-position:0 ${f1(top)}px;-webkit-mask-size:100% ${ph}px;mask-size:100% ${ph}px"></i>`
-      + sparks + dust + `</div></div>`;
-    drop.els.push(el.querySelector(".vDrop"));
+      + `<div class="wxF" style="left:${f1(left)}px;top:${f1(top)}px;width:${f1(pw)}px;height:${ph}px">`
+      + `<div class="wxF1" style="animation-delay:${ph1.toFixed(2)}s"><div class="wxF2" style="animation-delay:${ph2.toFixed(2)}s;transform-origin:${f1(P.ax * 100)}% 35%">`
+      + `<div class="wxSh" aria-hidden="true">${img("", `obj/winx-pend-${name}.webp`)}</div>`
+      + `<i class="wxHalo" style="left:${f1(gx)}px;top:${f1(gy)}px;width:${f1(gr * 6.5)}px;height:${f1(gr * 6.5)}px"></i>`
+      + img("tOff", `obj/winx-pend-${name}.webp`) + img("tOn", `obj/winx-pend-${name}-lit.webp`)
+      // the shelf's shadow over the pendant's top: the gradient starts at the shelf, masked to the painting
+      + `<i class="wxPS" style="top:${f1(-top)}px;height:${f1(top + ph)}px;-webkit-mask-position:0 ${f1(top)}px;mask-position:0 ${f1(top)}px;-webkit-mask-size:100% ${ph}px;mask-size:100% ${ph}px;-webkit-mask-image:url(obj/winx-pend-${name}.webp);mask-image:url(obj/winx-pend-${name}.webp)"></i>`
+      + `<i class="wxRing" style="left:${f1(gx)}px;top:${f1(gy)}px;width:${f1(gr * 3.2)}px;height:${f1(gr * 3.2)}px"></i><i class="wxRing r2" style="left:${f1(gx)}px;top:${f1(gy)}px;width:${f1(gr * 3.2)}px;height:${f1(gr * 3.2)}px"></i>`
+      + `<i class="wxCore" style="left:${f1(gx)}px;top:${f1(gy)}px;width:${f1(gr * 1.5)}px;height:${f1(gr * 1.5)}px"></i>`
+      + `<div class="wxOrbit" style="left:${f1(gx)}px;top:${f1(gy)}px">${sparks}</div>`
+      + `</div></div></div>` + dust + `</div>`;
     setTimeout(() => el.classList.add("tReady"), 1000);
-    touch(el, [drop], [], { quiet: true });
+    // touch: a tap is the light switch and nudges it like a hand brushing past; a swipe pushes it aside and it drifts back
+    el.style.pointerEvents = "auto"; el.style.touchAction = "pan-y";
+    const F = el.querySelector(".wxF"), st = { x: 0, y: 0, r: 0, vx: 0, vy: 0, vr: 0 };
+    let raf = 0, last = 0, down = null;
+    const rm = reduce() ? 0.3 : 1;
+    const frame = (now) => {
+      raf = 0; let dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now;
+      while (dt > 0) {
+        const h = Math.min(1 / 120, dt); dt -= h;
+        // soft springs with little damping: it floats back slowly and overshoots a touch, like something in water
+        st.vx += (-14 * st.x - 2.4 * st.vx) * h; st.x += st.vx * h;
+        st.vy += (-18 * st.y - 3.2 * st.vy) * h; st.y += st.vy * h;
+        st.vr += (-16 * st.r - 2.6 * st.vr) * h; st.r += st.vr * h;
+      }
+      const live = Math.abs(st.x) + Math.abs(st.y) + Math.abs(st.r) > 0.02 || Math.abs(st.vx) + Math.abs(st.vy) + Math.abs(st.vr) > 0.2;
+      F.style.transform = live ? `translate(${st.x.toFixed(2)}px, ${st.y.toFixed(2)}px) rotate(${st.r.toFixed(2)}deg)` : "";
+      if (!live) { st.x = st.y = st.r = st.vx = st.vy = st.vr = 0; return; }
+      if (el.isConnected) raf = requestAnimationFrame(frame);
+    };
+    const kick = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+    const local = (ev) => { const r = el.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+    const onIt = (x, y) => Math.abs(x - cx) < pw * 0.45 && y > gap - 8 && y < gap + ph;
+    el.addEventListener("pointerdown", (ev) => { const [x, y] = local(ev); down = { x, y, lx: x, lt: performance.now(), moved: false }; });
+    el.addEventListener("pointermove", (ev) => {
+      if (!down) return;
+      const [x, y] = local(ev), now = performance.now(), v = (x - down.lx) / Math.max(8, now - down.lt);
+      if (Math.abs(x - down.x) > 6) down.moved = true;
+      if ((down.lx - cx) * (x - cx) <= 0 && down.lx !== x && y > gap - 10 && y < gap + ph + 10) {
+        const p = Math.max(-1.6, Math.min(1.6, v)) * rm;
+        st.vx += p * 55; st.vr += p * 9; st.vy -= Math.abs(p) * 14; kick();
+      }
+      down.lx = x; down.lt = now;
+    });
+    el.addEventListener("pointerup", (ev) => {
+      if (!down) return; const [x, y] = local(ev), d = down; down = null;
+      if (d.moved || !onIt(x, y)) return;
+      const cord = el.parentNode && el.parentNode.querySelector(".pullCord");
+      if (cord) cord.click();
+      st.vy += 34 * rm; st.vr += (x < cx ? 1 : -1) * 10 * rm; kick();
+    });
+    el.addEventListener("pointercancel", () => { down = null; });
     // a soft rising chime as the light blooms
     let was = el.classList.contains("on");
     new MutationObserver(() => {
       const on = el.classList.contains("on"); if (on === was) return; was = on;
+      // the switch-on / switch-off animations stay on until the next switch, so nothing restarts halfway
+      el.classList.remove("wxIn", "wxOut"); void el.offsetWidth; el.classList.add(on ? "wxIn" : "wxOut");
       if (!on || !el.isConnected || !window.ShelfSfx || !window.ShelfSfx.clink) return;
       [2093, 2637, 3136, 4186].forEach((f, j) => setTimeout(() => { try { window.ShelfSfx.clink(f, 0.32 - j * 0.04, 0); } catch (e) { /* no sound */ } }, 120 + j * 110));
     }).observe(el, { attributes: true, attributeFilter: ["class"] });
     return el;
   }
+
 
   const baseLights = D.lightsEl;
   D.lightsEl = (w, cfg) => (cfg && cfg.style === "vampDrapes" ? drapesEl(w, cfg) : cfg && cfg.style === "cottageLotus" ? lotusEl(w, cfg) : cfg && cfg.style === "forestCatchers" ? forestEl(w, cfg) : cfg && cfg.style === "forestDust" ? dustEl(w, cfg) : cfg && cfg.style === "starCurtain" ? curtainEl(w, cfg) : cfg && cfg.style === "loftCages" ? loftEl(w, cfg) : cfg && cfg.style === "loftSpider" ? spiderEl(w, cfg) : cfg && cfg.style === "cabinSwags" ? cabinEl(w, cfg) : cfg && cfg.style === "teaBeads" ? teaEl(w, cfg) : cfg && cfg.style === "witchWeb" ? witchEl(w, cfg) : cfg && cfg.style === "winxPend" ? winxEl(w, cfg) : baseLights(w, cfg));
