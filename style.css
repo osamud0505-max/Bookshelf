@@ -2906,3 +2906,43 @@ html[data-winx] .sectionTitle .count { color: var(--foreground); opacity: .75; }
   35% { opacity: .5; transform: translate(calc(var(--x) * -.4), 14px) scale(.9); } 50% { opacity: 1; } 65% { opacity: .4; transform: translate(calc(var(--x) * .6), 26px) scale(.8); }
   100% { opacity: 0; transform: translate(var(--x), 40px) scale(.4); } }
 @media (prefers-reduced-motion: reduce) { .lights.winxPend .wxF1, .lights.winxPend .wxF2, .lights.winxPend .wxOrbit, .lights.winxPend .wxSp, .lights.winxPend .wxDust, .lights.winxPend .wxHalo, .lights.winxPend .wxRing, .lights.winxPend .tFl { animation: none !important; } .lights.winxPend .wxDust, .lights.winxPend .wxSp { display: none; } }
+
+/* v457 (osamu: the buttons "don't feel fairy or Winx coded"): in the Winx rooms the header buttons, search bar, shelf
+   pills and small labels become glossy candy "jelly" pieces like 2000s magical-girl menus: a pearly or coloured body,
+   a bright gloss across the top, a pastel rainbow rim, a soft coloured glow, bubbly lettering and a twinkling star on
+   the chosen pill. Colours per room come from winx.js (--wxJ1 light, --wxJ2 deep). */
+html[data-winx] .iconBtn, html[data-winx] .tab, html[data-winx] .searchBox .input, html[data-winx] .subtitle, html[data-winx] .sectionHead .linkBtn, html[data-winx] .fabShelf {
+  border: 1.5px solid transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background: linear-gradient(180deg, rgba(255,255,255,.97) 0%, rgba(255,255,255,.9) 45%, color-mix(in srgb, var(--wxJ1) 30%, #fff) 55%, color-mix(in srgb, var(--wxJ1) 55%, #fff) 100%) padding-box,
+    conic-gradient(from 200deg, #ffd1f0, #c9b8ff, #a8e6ff, #c6ffe0, #fff3b0, #ffc8e4, #ffd1f0) border-box !important;
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.95), inset 0 -3px 6px rgba(var(--wxJr), .16), 0 2px 7px rgba(var(--wxJr), .28), 0 0 0 .5px rgba(255,255,255,.6) !important;
+  color: var(--wxJ2) !important; font-family: 'Fredoka', 'Bricolage Grotesque', system-ui, sans-serif; font-weight: 600; letter-spacing: .01em; }
+html[data-winx] .tab .count { color: var(--wxJ2); opacity: .7; }
+/* the chosen pill and the icon buttons: coloured jelly with white lettering */
+html[data-winx] .tab[aria-pressed="true"], html[data-winx] .iconBtn, html[data-winx] .fab, html[data-winx] .decorBtn {
+  position: relative; color: #fff !important; text-shadow: 0 1px 1.5px rgba(var(--wxJr), .6);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--wxJ1) 55%, #fff) 0%, var(--wxJ1) 38%, var(--wxJ2) 62%, color-mix(in srgb, var(--wxJ2) 80%, #000) 100%) padding-box,
+    conic-gradient(from 200deg, #ffd1f0, #c9b8ff, #a8e6ff, #c6ffe0, #fff3b0, #ffc8e4, #ffd1f0) border-box !important;
+  box-shadow: inset 0 1.5px 0 rgba(255,255,255,.75), inset 0 -4px 7px rgba(0,0,0,.14), 0 3px 9px rgba(var(--wxJr), .42) !important; }
+html[data-winx] .tab[aria-pressed="true"] .count { color: #fff; opacity: .85; }
+html[data-winx] .iconBtn svg { filter: drop-shadow(0 1px 1px rgba(var(--wxJr), .7)); }
+html[data-winx] .iconBtn:disabled, html[data-winx] .iconBtn[disabled] { opacity: .5; }
+/* gloss: a bright bubble across the top half of every piece */
+html[data-winx] .tab::before, html[data-winx] .iconBtn::before, html[data-winx] .decorBtn::before {
+  content: ""; position: absolute; left: 12%; right: 12%; top: 2px; height: 42%; border-radius: 999px; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255,255,255,.85), rgba(255,255,255,.08)); }
+html[data-winx] .tab { position: relative; height: 36px; }
+html[data-winx] .iconBtn, html[data-winx] .decorBtn { position: relative; }
+html[data-winx] .decorBtn { border: 1.5px solid transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* a little star twinkles on the chosen pill */
+html[data-winx] .tab[aria-pressed="true"]::after {
+  content: ""; position: absolute; right: 5px; top: -4px; width: 12px; height: 12px; pointer-events: none;
+  background: radial-gradient(circle, #fff 0 1.3px, transparent 2.4px), linear-gradient(90deg, transparent 44%, #fff 50%, transparent 56%), linear-gradient(0deg, transparent 44%, #fff 50%, transparent 56%);
+  -webkit-mask: radial-gradient(circle, #000 30%, transparent 70%); mask: radial-gradient(circle, #000 30%, transparent 70%);
+  filter: drop-shadow(0 0 2px var(--wxJ1)); animation: wxTabStar 2.8s ease-in-out infinite; }
+@keyframes wxTabStar { 0%, 100% { opacity: .25; transform: scale(.55) rotate(0deg); } 45% { opacity: 1; transform: scale(1.1) rotate(45deg); } }
+html[data-winx] .searchBox .input { height: 46px; font-weight: 500; }
+html[data-winx] .searchBox .input::placeholder { color: color-mix(in srgb, var(--wxJ2) 70%, #fff); }
+html[data-winx] .searchIcon { color: var(--wxJ2); }
+html[data-winx] .subtitle, html[data-winx] .sectionHead .linkBtn { border-radius: 14px; padding: 3px 11px; }
+@media (prefers-reduced-motion: reduce) { html[data-winx] .tab[aria-pressed="true"]::after { animation: none; opacity: .9; } }

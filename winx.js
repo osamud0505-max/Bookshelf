@@ -27,6 +27,16 @@
     if (D.READER_PAGES) D.READER_PAGES[K] = { bg: mix(wall, "#ffffff", 0.5), fg: ink };
   }
   // a flag on <html> while a Winx room is up, for the text halo in style.css
-  const flag = () => { const k = document.documentElement.dataset.bdk || ""; if (keys.has(k)) document.documentElement.dataset.winx = "1"; else delete document.documentElement.dataset.winx; };
+  // v457: each room's candy "jelly" colours for its buttons, pills and search bar (light, deep, deep as r,g,b)
+  const JELLY = { winxBloom: ["#8fd0ff", "#2f86d6"], winxStella: ["#ffe07a", "#f0941c"], winxFlora: ["#ffa9cf", "#e2508f"],
+    winxMusa: ["#7fb0ff", "#2a4fb8"], winxTecna: ["#d2adff", "#7b3fd1"], winxAisha: ["#86f2d6", "#16a892"] };
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)).join(",");
+  const flag = () => {
+    const r = document.documentElement, k = r.dataset.bdk || "";
+    if (keys.has(k)) {
+      r.dataset.winx = "1"; const [a, b] = JELLY[k];
+      r.style.setProperty("--wxJ1", a); r.style.setProperty("--wxJ2", b); r.style.setProperty("--wxJr", rgb(b));
+    } else { delete r.dataset.winx; ["--wxJ1", "--wxJ2", "--wxJr"].forEach((v) => r.style.removeProperty(v)); }
+  };
   new MutationObserver(flag).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bdk"] });
 })();
