@@ -766,7 +766,7 @@
     const bdk = document.documentElement.dataset.bdk || "", name = (bdk.startsWith("winx") ? bdk.slice(4).toLowerCase() : "") || "bloom";
     const P = WXP[name] || WXP.bloom;
     const phone = w < 600, ph = phone ? 132 : 158, pw = ph * P.w / 560, k = ph / 560, chain = phone ? 26 : 32;
-    const cx = Math.round(w / 2), capW = phone ? 26 : 30;
+    const cx = Math.round(w / 2);
     const gx = P.g[0] * pw, gy = chain + P.g[1] * ph, gr = P.g[2] * pw;
     const drop = { cx, top: chain, dh: ph, hw: pw * 0.5, len: chain + ph * 0.55, th: 0, om: 0, els: [] };
     const sparks = WXS.map(([x, y, s], j) => `<i class="wxSp" style="left:${f1(gx + x * gr * 1.25)}px;top:${f1(gy + y * gr * 1.25)}px;--s:${s};--j:${j}"></i>`).join("");
@@ -776,10 +776,9 @@
     el.style.setProperty("--wxc", P.c);
     el.style.height = Math.ceil(chain + ph + 10) + "px";
     el.innerHTML = `<div class="vIn">`
-      + `<i class="wxCap" style="left:${f1(cx - capW / 2)}px;width:${capW}px"></i>`
-      + `<div class="vDrop" style="left:${f1(cx - P.ax * pw)}px;top:0;width:${f1(pw)}px;height:${f1(chain + ph + 40)}px;transform-origin:${f1(P.ax * 100)}% 3px">`
+      + `<div class="vDrop" style="left:${f1(cx - P.ax * pw)}px;top:0;width:${f1(pw)}px;height:${f1(chain + ph + 40)}px;transform-origin:${f1(P.ax * 100)}% 0">`
       + `<i class="wxHalo" style="left:${f1(gx)}px;top:${f1(gy)}px;width:${f1(gr * 7)}px;height:${f1(gr * 7)}px"></i>`
-      + `<i class="vChain" style="left:${f1(P.ax * pw - P.cw * k / 2)}px;top:3px;width:${f1(P.cw * k)}px;height:${f1(chain)}px;background:url(obj/winx-chain-${name}.png) 50% 100% / ${f1(P.cw * k)}px ${f1(P.ch * k)}px repeat-y"></i>`
+      + `<i class="vChain" style="left:${f1(P.ax * pw - P.cw * k / 2)}px;top:0;width:${f1(P.cw * k)}px;height:${f1(chain)}px;background:url(obj/winx-chain-${name}.png) 50% 100% / ${f1(P.cw * k)}px ${f1(P.ch * k)}px repeat-y"></i>`
       + `<img class="tOff" src="obj/winx-pend-${name}.webp" alt="" draggable="false" decoding="async" style="top:${chain}px;height:${ph}px">`
       + `<img class="tOn" src="obj/winx-pend-${name}-lit.webp" alt="" draggable="false" decoding="async" style="top:${chain}px;height:${ph}px">`
       + sparks + dust + `</div></div>`;
