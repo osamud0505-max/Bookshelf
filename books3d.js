@@ -186,8 +186,27 @@
       const cov = coverBack(o, g, W, H, () => { paint(); o.onTex && o.onTex(); });
       if (!cov) { g.fillStyle = o.color || "#555"; g.fillRect(0, 0, W, H); }
       for (const [x, y, hh, a] of noise) { g.fillStyle = `rgba(0,0,0,${a})`; g.fillRect(x, y, 1, hh); }
-      const dir = o.design.dir;
+      // v466: the printed ornaments of the automatic spines (rules, bands, panels, frames, little emblems), in css px of the book
+      g.setTransform(kx, 0, 0, ky, 0, 0); g.shadowColor = "transparent";
+      for (const x of o.design.deco || []) {
+        const D = o.d, Hh = o.h, cx = D / 2;
+        g.fillStyle = g.strokeStyle = x.c || "#ddd";
+        if (x.t === "rule") { const i = (x.inset || 0) * D; g.fillRect(i, x.y * Hh - x.w / 2, D - 2 * i, x.w); if (x.dbl) g.fillRect(i, x.y * Hh + x.dbl - x.w * 0.3, D - 2 * i, x.w * 0.6); }
+        else if (x.t === "band") g.fillRect(0, x.y0 * Hh, D, (x.y1 - x.y0) * Hh);
+        else if (x.t === "panel") {
+          const i = x.inset * D, y = x.y0 * Hh, w = D - 2 * i, hh = (x.y1 - x.y0) * Hh, r = (x.r || 0) * D;
+          g.beginPath(); if (g.roundRect) g.roundRect(i, y, w, hh, r); else g.rect(i, y, w, hh);
+          if (x.line) { g.lineWidth = x.line; g.stroke(); } else g.fill();
+        }
+        else if (x.t === "frame") { g.lineWidth = x.w; const i = x.inset * D; g.strokeRect(i, x.y0 * Hh, D - 2 * i, (x.y1 - x.y0) * Hh); }
+        else if (x.t === "dot" || x.t === "circle") { g.beginPath(); g.arc(cx, x.y * Hh, x.r, 0, Math.PI * 2); g.fill(); }
+        else if (x.t === "emblem") { g.lineWidth = Math.max(0.5, x.r * 0.18); g.beginPath(); g.arc(cx, x.y * Hh, x.r, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(cx, x.y * Hh, x.r * 0.38, 0, Math.PI * 2); g.fill(); }
+        else if (x.t === "diamond") { const y = x.y * Hh, r = x.r; g.beginPath(); g.moveTo(cx, y - r); g.lineTo(cx + r * 0.62, y); g.lineTo(cx, y + r); g.lineTo(cx - r * 0.62, y); g.closePath(); g.fill(); }
+        else if (x.t === "star") { const y = x.y * Hh, r = x.r; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? r * 0.42 : r; g[k ? "lineTo" : "moveTo"](cx + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
+      }
+      const dir0 = o.design.dir;
       for (const p of o.design.parts) {
+        const dir = p.dir || dir0;
         g.setTransform(kx, 0, 0, ky, 0, 0);
         if (cov) inkHalo(g, p.color, 6); else g.shadowColor = "transparent";
         g.font = `${p.weight} ${p.size}px ${p.family}`;
