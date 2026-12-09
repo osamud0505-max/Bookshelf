@@ -819,8 +819,8 @@ vec2 gLayer(vec3 p, float d, float sz) {
             const yaw = LIFT_YAW, zT = H * 0.2, zFoot = zT + (it.w / 2) * Math.sin(yaw) + (it.d / 2) * Math.cos(yaw), want = H * 0.08;
             const yT = eyeY - (eyeY - want) * (Dc - zFoot) / Dc;
             rec.liftFrom = { p: p0, q: q0 };
-            // held no bigger than it stands on the shelf: nearer to you, but not looming over the heading above
-            rec.liftTo = { x: viewW / 2, y: Math.max(H * 0.04, yT), z: zT, H, s: 0.94 * (Dc - zT) / Dc };
+            // held at exactly its size on the shelf (osamu): nearer to you, the perspective growth taken back out
+            rec.liftTo = { x: viewW / 2, y: Math.max(H * 0.04, yT), z: zT, H, s: (Dc - zT) / Dc };
             applyLift(rec, performance.now());
             rec.box = null; // no contact shadow at its foot once it is off the floor; the light still throws its real shadow
           } else rec.liftFrom = null;
