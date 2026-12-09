@@ -729,7 +729,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
      differ, and leaning to ones that suit its kind of book. Sizes are units on a book 230 tall; deco positions are
      fractions (y along the spine from the top, x across). Colours are words: ink (the cover's lettering colour),
      soft (ink faded towards the spine), spine, deep (spine darker), gold. */
-  const SPINE_LAYOUTS = ["rules", "authorFirst", "inline", "panel", "bands", "columns", "acrossTop", "modern", "frame", "stack"];
+  const SPINE_LAYOUTS = ["rules", "authorFirst", "inline", "panel", "bands", "columns", "acrossTop", "modern", "frame"];
   function spineLayout(b, d, hh, fontKey, upper) {
     const f = FONTS[fontKey], k = 230 / hh;
     const title = (b.title || "").replace(/\s+/g, " ").trim(), full = (b.author || "").split(",")[0].trim(), surname = full.split(" ").pop() || "";
@@ -745,74 +745,60 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
     // which layouts suit this kind of book
     const prefer = { gothic: ["rules", "panel", "frame", "bands", "acrossTop"], roman: ["rules", "frame", "panel", "acrossTop", "bands"], fell: ["rules", "frame", "acrossTop", "panel"],
       baskerville: ["rules", "panel", "frame", "authorFirst", "acrossTop"], garamond: ["rules", "inline", "frame", "acrossTop"], display: ["inline", "panel", "rules", "authorFirst", "frame"],
-      classic: ["rules", "panel", "inline", "authorFirst", "acrossTop", "frame"], bold: ["modern", "bands", "authorFirst", "columns", "stack"], geometric: ["modern", "bands", "inline", "columns", "stack"],
-      condensed: ["authorFirst", "bands", "modern", "stack", "columns"], modern: ["authorFirst", "inline", "modern", "bands", "stack"], fat: ["inline", "bands", "modern", "panel"] }[fontKey] || SPINE_LAYOUTS;
+      classic: ["rules", "panel", "inline", "authorFirst", "acrossTop", "frame"], bold: ["modern", "bands", "authorFirst", "columns"], geometric: ["modern", "bands", "inline", "columns"],
+      condensed: ["authorFirst", "bands", "modern", "columns"], modern: ["authorFirst", "inline", "modern", "bands"], fat: ["inline", "bands", "modern", "panel"] }[fontKey] || SPINE_LAYOUTS;
     const nWords = title.split(" ").length;
-    let pool = prefer.filter((l) => !(thin && (l === "columns" || l === "stack" || l === "acrossTop")) && !(l === "columns" && !thick) && !(l === "stack" && (nWords < 4 || d < 22)));
+    let pool = prefer.filter((l) => !(thin && (l === "columns" || l === "stack" || l === "acrossTop")) && !(l === "columns" && !thick));
     if (!pool.length) pool = ["rules", "inline"];
     const name = b.spineLayout && SPINE_LAYOUTS.includes(b.spineLayout) ? b.spineLayout : pool[g % pool.length];
-    const W = d * 0.62, deco = [];
-    let t, a, x = null;
+    const deco = [];
+    let t, a, chain = null;
+    // every text has a slot (from, to along the spine) and a share of the width; books3d measures it with the real font,
+    // shrinks it to fit and centres it there. Ornaments sit only in the gaps between slots, so nothing can touch.
+    const T = (slot, o = {}) => P(title, { size: S(fit(title, slot[1] - slot[0], d * (o.maxW || 0.62), maxT)), slot, maxW: 0.62, ...o });
+    const Au = (text, slot, o = {}) => A(text, { size: S(Math.min(10, d * 0.3)), slot, maxW: 0.32, ...o });
     switch (name) {
-      case "rules": { // double rules near head and tail, title in the middle, author between the tail rules
-        const ts = fit(title, 0.6, W, maxT); t = P(title, { size: S(ts), pos: surname ? 44 : 50 });
-        a = A(surname, { size: S(fit(surname, 0.14, d * 0.32, 9, acw)), pos: 86 });
-        deco.push({ t: "rule", y: 0.06, w: 1.2, c: "soft", dbl: 2.6 }, { t: "rule", y: 0.94, w: 1.2, c: "soft", dbl: -2.6 }, { t: "rule", y: 0.77, w: 0.8, c: "soft", inset: 0.25 });
-        break; }
-      case "authorFirst": { // AUTHOR at the head, a small ornament, then the title
-        a = A(full.length < 22 ? full : surname, { size: S(fit(full.length < 22 ? full : surname, 0.26, d * 0.42, 11, acw)), pos: 18, soft: false, color: "soft" });
-        const ts = fit(title, 0.52, W, maxT); t = P(title, { size: S(ts), pos: 64 });
+      case "rules": // double rules near head and tail, title in the middle, author between the tail rules
+        t = T([0.11, 0.74]); a = Au(surname, [0.8, 0.9]);
+        deco.push({ t: "rule", y: 0.055, w: 1.2, c: "soft", dbl: 2.6 }, { t: "rule", y: 0.945, w: 1.2, c: "soft", dbl: -2.6 }, { t: "rule", y: 0.77, w: 0.8, c: "soft", inset: 0.25 });
+        break;
+      case "authorFirst": // AUTHOR at the head, a small ornament, then the title
+        a = Au(full.length < 22 ? full : surname, [0.05, 0.29], { maxW: 0.42, soft: false, color: "soft" }); t = T([0.38, 0.95]);
         deco.push({ t: "diamond", y: 0.335, r: Math.min(3, d * 0.09), c: "soft" });
-        break; }
-      case "inline": { // "Title · Author" on one line down the spine
-        const ts = fit(title + surname + "   ", 0.82, W, maxT * 0.92), as = ts * 0.62;
-        const tl = (title.length * cw * ts) / hh, al = (surname.length * acw * as) / hh, gap = 0.05, tot = tl + (surname ? gap + al : 0), y0 = 0.5 - tot / 2;
-        t = P(title, { size: S(ts), pos: +((y0 + tl / 2) * 100).toFixed(1) });
-        a = A(surname, { size: S(as), pos: +((y0 + tl + gap + al / 2) * 100).toFixed(1) });
-        if (surname) deco.push({ t: "dot", y: y0 + tl + gap / 2, r: Math.min(1.8, d * 0.06), c: "soft" });
+        break;
+      case "inline": // "Title · Author" as one line down the spine
+        t = T([0.06, 0.86], { maxW: 0.58 }); a = Au(surname, [0.06, 0.86], { size: t.size * 0.62, maxW: 0.36 });
+        delete t.slot; delete a.slot; chain = { y0: 0.06, y1: 0.86, gap: 0.05, parts: [0, 1], dot: "soft" };
         deco.push({ t: "emblem", y: 0.93, r: Math.min(4.5, d * 0.16), c: "soft" });
-        break; }
-      case "panel": { // a label panel in the lettering colour, the title printed in the spine colour on it
-        const ts = fit(title, 0.5, d * 0.52, maxT * 0.95); t = P(title, { size: S(ts), pos: 47, color: "spine" });
-        a = A(surname, { size: S(fit(surname, 0.12, d * 0.3, 8.5, acw)), pos: 89 });
-        deco.push({ t: "panel", y0: 0.17, y1: 0.77, inset: 0.13, c: "ink", r: 0.06 }, { t: "panel", y0: 0.185, y1: 0.755, inset: 0.19, c: "spine", line: 0.6 }, { t: "rule", y: 0.05, w: 1, c: "soft", inset: 0.2 });
-        break; }
-      case "bands": { // solid bands at head and tail; the author reversed out of the tail band
-        const ts = fit(title, 0.6, W, maxT); t = P(title, { size: S(ts), pos: 44 });
-        a = A(surname, { size: S(fit(surname, 0.11, d * 0.3, 8.5, acw)), pos: 91.5, color: "spine", soft: false });
+        break;
+      case "panel": // a label panel in the lettering colour, the title printed in the spine colour on it
+        t = T([0.21, 0.73], { maxW: 0.5, color: "spine" }); a = Au(surname, [0.81, 0.94]);
+        deco.push({ t: "panel", y0: 0.17, y1: 0.77, inset: 0.13, c: "ink", r: 0.06 }, { t: "panel", y0: 0.185, y1: 0.755, inset: 0.19, c: "spine", line: 0.6 }, { t: "rule", y: 0.07, w: 1, c: "soft", inset: 0.2 });
+        break;
+      case "bands": // solid bands at head and tail; the author reversed out of the tail band
+        t = T([0.13, 0.8]); a = Au(surname, [0.87, 0.98], { color: "spine", soft: false });
         deco.push({ t: "band", y0: 0, y1: 0.07, c: "ink" }, { t: "band", y0: 0.85, y1: 1, c: "ink" }, { t: "rule", y: 0.09, w: 0.7, c: "ink" }, { t: "rule", y: 0.83, w: 0.7, c: "ink" });
-        break; }
-      case "columns": { // thick books: big title and the author's name side by side
-        const ts = fit(title, 0.74, d * 0.4, maxT * 1.1); t = P(title, { size: S(ts), pos: 50, shift: -13 });
-        a = A(full, { size: S(Math.min(ts * 0.5, d * 0.19, fit(full, 0.6, d * 0.19, 10, acw))), pos: 50, shift: 28 });
-        deco.push({ t: "rule", y: 0.08, w: 1, c: "soft", inset: 0.15 }, { t: "rule", y: 0.92, w: 1, c: "soft", inset: 0.15 });
-        break; }
-      case "acrossTop": { // the author's name printed across the head, the title running down
-        a = A(surname, { size: S(Math.min(8, (d * 0.8) / (Math.max(surname.length, 1) * acw))), pos: 7, dir: "across" });
-        const ts = fit(title, 0.62, W, maxT); t = P(title, { size: S(ts), pos: 52 });
-        deco.push({ t: "rule", y: 0.13, w: 0.9, c: "soft", inset: 0.18 }, { t: "star", y: 0.92, r: Math.min(4, d * 0.14), c: "soft" });
-        break; }
-      case "modern": { // big bold title filling the spine, small author at the head, a dot at the tail
-        const ts = fit(title, 0.7, d * 0.7, maxT * 1.12); t = P(title, { size: S(ts), pos: 56, bold: fontKey !== "bold" && fontKey !== "fat" });
-        a = A(surname, { size: S(fit(surname, 0.13, d * 0.3, 8, acw)), pos: 9 });
+        break;
+      case "columns": // thick books: big title and the author's full name side by side
+        t = T([0.1, 0.9], { maxW: 0.4, shift: -13 }); a = Au(full, [0.2, 0.8], { maxW: 0.17, shift: 27 });
+        deco.push({ t: "rule", y: 0.055, w: 1, c: "soft", inset: 0.15 }, { t: "rule", y: 0.945, w: 1, c: "soft", inset: 0.15 });
+        break;
+      case "acrossTop": // the author's name printed across the head, the title running down
+        a = Au(surname, [0.03, 0.11], { dir: "across", maxW: 0.8 }); t = T([0.17, 0.86]);
+        deco.push({ t: "rule", y: 0.135, w: 0.9, c: "soft", inset: 0.18 }, { t: "star", y: 0.925, r: Math.min(4, d * 0.14), c: "soft" });
+        break;
+      case "modern": // big bold title, small author at the head, a dot at the tail
+        a = Au(surname, [0.04, 0.16]); t = T([0.21, 0.88], { maxW: 0.7, bold: fontKey !== "bold" && fontKey !== "fat" });
         deco.push({ t: "circle", y: 0.94, r: Math.min(3.2, d * 0.12), c: "ink" });
-        break; }
-      case "frame": { // a thin frame round the whole spine, ornaments at both ends
-        const ts = fit(title, 0.56, W * 0.9, maxT * 0.95); t = P(title, { size: S(ts), pos: 45 });
-        a = A(surname, { size: S(fit(surname, 0.12, d * 0.28, 8, acw)), pos: 84 });
-        deco.push({ t: "frame", inset: 0.12, y0: 0.03, y1: 0.97, w: 0.8, c: "soft" }, { t: "diamond", y: 0.1, r: Math.min(2.6, d * 0.08), c: "soft" }, { t: "diamond", y: 0.93, r: Math.min(2.6, d * 0.08), c: "soft" });
-        break; }
-      case "stack": { // title on two lines (columns) when it has several words, author below a rule
-        const words = title.split(" "), half = Math.ceil(words.length / 2), two = words.length > 2 ? words.slice(0, half).join(" ") + "\n" + words.slice(half).join(" ") : title;
-        const longest = Math.max(...two.split("\n").map((l) => l.length));
-        const ts = Math.max(6, Math.min(maxT, (d * 0.7) / two.split("\n").length, (0.62 * hh) / (longest * cw))); t = P(two, { size: S(ts), pos: 42 });
-        a = A(surname, { size: S(fit(surname, 0.14, d * 0.32, 9, acw)), pos: 87 });
-        deco.push({ t: "rule", y: 0.78, w: 1.4, c: "ink", inset: 0.2 });
-        break; }
+        break;
+      default: // "frame": a thin frame round the whole spine, ornaments at both ends
+        t = T([0.14, 0.76], { maxW: 0.56 }); a = Au(surname, [0.8, 0.875], { maxW: 0.28 });
+        deco.push({ t: "frame", inset: 0.12, y0: 0.03, y1: 0.97, w: 0.8, c: "soft" }, { t: "diamond", y: 0.09, r: Math.min(2.6, d * 0.08), c: "soft" }, { t: "diamond", y: 0.915, r: Math.min(2.6, d * 0.08), c: "soft" });
     }
     if (!surname || d < 14) a.show = false;
-    x = { show: false, text: "", font: "sans", size: 7, pos: 8, shift: 0, spacing: 20, tcase: "upper", bold: false, color: null, soft: true };
-    return { dir: "down", layout: name, title: t, author: a, extra: x, deco };
+    const x = { show: false, text: "", font: "sans", size: 7, pos: 8, shift: 0, spacing: 20, tcase: "upper", bold: false, color: null, soft: true };
+    if (!a.show && chain) { chain = null; t.slot = [0.08, 0.86]; }
+    return { dir: "down", layout: name, title: t, author: a, extra: x, deco, chain };
   }
   function autoDesign(b) {
     const { h: hh, d } = dims(b, 230);
@@ -851,9 +837,12 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       const f = FONTS[part.font] || FONTS.classic;
       parts.push({ text: part.tcase === "upper" ? part.text.toUpperCase() : part.tcase === "lower" ? part.text.toLowerCase() : part.text,
         family: f.family, weight: part.bold ? 800 : f.weight, size: +(part.size * scale).toFixed(2), spacing: (part.spacing || 0) / 100,
-        pos: part.pos, shift: part.shift || 0, dir: part.dir || null, color: col(part.color) || mix(ink, b.spineColor, part.soft ? 0.22 : 0.04) });
+        pos: part.pos, shift: part.shift || 0, dir: part.dir || null, slot: part.slot || null, maxW: part.maxW || null, key,
+        color: col(part.color) || mix(ink, b.spineColor, part.soft ? 0.22 : 0.04) });
     }
-    return { dir: dsn.dir, parts, deco: (dsn.deco || []).map((x) => ({ ...x, c: col(x.c), w: (x.w || 1) * scale, dbl: x.dbl ? x.dbl * scale : 0, r: x.r ? x.r * scale : 0, line: x.line ? x.line * scale : 0 })) };
+    const keyIdx = (k) => parts.findIndex((p) => p.key === k);
+    const chain = dsn.chain ? { ...dsn.chain, dot: col(dsn.chain.dot), parts: ["title", "author"].map(keyIdx).filter((i) => i >= 0) } : null;
+    return { dir: dsn.dir, parts, chain, deco: (dsn.deco || []).map((x) => ({ ...x, c: col(x.c), w: (x.w || 1) * scale, dbl: x.dbl ? x.dbl * scale : 0, r: x.r ? x.r * scale : 0, line: x.line ? x.line * scale : 0 })) };
   }
 
   // one book's 3D description at a given size, for the book page and the spine preview
