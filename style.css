@@ -2691,8 +2691,8 @@ html[data-bdk="cabinNight"] .shelf.is3d .stage::before { bottom: calc(var(--b3of
 html[data-winx] .title, html[data-winx] .sectionTitle { text-shadow: none; color: var(--wxJ2);
   background: linear-gradient(180deg, color-mix(in srgb, var(--wxJ1) 55%, #fff) 0%, var(--wxJ1) 40%, color-mix(in srgb, var(--wxJ1) 50%, #fff) 52%, var(--wxJ2) 60%, color-mix(in srgb, var(--wxJ2) 75%, #000) 100%);
   -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  filter: drop-shadow(1.6px 0 0 #fff) drop-shadow(-1.6px 0 0 #fff) drop-shadow(0 1.6px 0 #fff) drop-shadow(0 -1.6px 0 #fff) drop-shadow(0 3px 4px rgba(var(--wxJr), .45)); }
-html[data-winx] .sectionTitle { filter: drop-shadow(1.2px 0 0 #fff) drop-shadow(-1.2px 0 0 #fff) drop-shadow(0 1.2px 0 #fff) drop-shadow(0 -1.2px 0 #fff) drop-shadow(0 2px 3px rgba(var(--wxJr), .4)); }
+  --tRim: #fff; --tStroke: 3.4px; --tSh: 0 3px 4px rgba(var(--wxJr), .45); }
+html[data-winx] .sectionTitle { --tStroke: 2.6px; --tSh: 0 2px 3px rgba(var(--wxJr), .4); }
 html[data-winx] .header .title { letter-spacing: 0; }
 
 html[data-winx] .subtitle, html[data-winx] .sectionHead .linkBtn { display: inline-block; width: fit-content; padding: 2px 9px; border-radius: 10px; color: var(--foreground);
@@ -2825,7 +2825,7 @@ html[data-bdk="vampireMirror"] {
 /* titles: gold leaf, with a dark-blood edge and a faint red glow behind */
 html[data-bdk="vampireMirror"] .title, html[data-bdk="vampireMirror"] .sectionTitle {
   text-shadow: none; color: #e9c675; background: var(--vGoldV); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 1.5px 0 #2a0006) drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 0 12px rgba(200,30,55,.35)); }
+  --tRim: #2a0006; --tStroke: 2px; --tSh: 0 1.5px 0 #2a0006, 0 0 12px rgba(200,30,55,.35); }
 html[data-bdk="vampireMirror"] .header .title { letter-spacing: .01em; }
 html[data-bdk="vampireMirror"] .sectionTitle .count { -webkit-text-fill-color: var(--vInkDim); color: var(--vInkDim); font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 600; font-size: 1.05rem; }
 html[data-bdk="vampireMirror"] .subtitle, html[data-bdk="vampireMirror"] .sectionHead .linkBtn {
@@ -2887,7 +2887,7 @@ html[data-ui] {
   --uOnSh: inset 0 1px 0 rgba(255,255,255,.3), inset 0 -5px 9px rgba(0,0,0,.35), 0 3px 9px rgba(0,0,0,.55), 0 0 12px var(--uGlow, transparent);
   --uBtnSh: inset 0 0 0 1px rgba(0,0,0,.55), inset 0 -5px 9px rgba(0,0,0,.45), 0 0 0 1px rgba(0,0,0,.6), 0 3px 8px rgba(0,0,0,.6), 0 0 14px var(--uGlow, transparent);
   --uSearchSh: var(--uPillSh);
-  --uTitleFx: drop-shadow(0 1.5px 0 rgba(0,0,0,.8)) drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 0 10px var(--uGlow, transparent));
+  --tRim: rgba(0,0,0,.85); --tStroke: 2px; --tSh: 0 1.5px 0 rgba(0,0,0,.8), 0 0 10px var(--uGlow, transparent);
   --uSmallFont: 'Cormorant Garamond', Georgia, serif; --uSmallStyle: italic; --uSmallW: 600; --uSmallFs: 1.02rem;
   --uFont: 'Cormorant Garamond', Georgia, serif; --uW: 700; --uFs: 1.04rem; --uLs: .02em; --uCase: none;
   --uSmallSh: 0 1px 2px #000, 0 0 8px rgba(0,0,0,.8);
@@ -2902,8 +2902,8 @@ html[data-ui] {
 
 /* titles */
 html[data-ui] .title, html[data-ui] .sectionTitle { text-shadow: none; color: var(--uInk); background: var(--uTitle); -webkit-background-clip: text; background-clip: text;
-  -webkit-text-fill-color: transparent; filter: var(--uTitleFx); }
-html[data-ui] .sectionTitle .count { -webkit-text-fill-color: var(--uSmall); color: var(--uSmall); font-family: var(--uSmallFont); font-style: var(--uSmallStyle); font-weight: 600; font-size: 1.02rem; opacity: .95; }
+  -webkit-text-fill-color: transparent; }
+html[data-ui] .sectionTitle .count { -webkit-text-fill-color: var(--uSmall); color: var(--uSmall); text-shadow: var(--uCountSh, 0 1px 2px rgba(0,0,0,.7)); font-family: var(--uSmallFont); font-style: var(--uSmallStyle); font-weight: 600; font-size: 1.02rem; opacity: .95; }
 html[data-ui] .subtitle, html[data-ui] .sectionHead .linkBtn { color: var(--uSmall); font-family: var(--uSmallFont); font-style: var(--uSmallStyle); font-weight: var(--uSmallW);
   font-size: var(--uSmallFs); letter-spacing: .01em; text-shadow: var(--uSmallSh); }
 /* buttons */
@@ -2966,7 +2966,7 @@ html[data-bdk="castleIvy"] {
   --uHi: linear-gradient(180deg, rgba(255,255,255,.14), transparent 45%, rgba(0,0,0,.4)) padding-box;
   --uIconFx: drop-shadow(0 0 3px rgba(185,167,255,.95)) drop-shadow(0 1px 1px #000); --uIconSh: 0 0 4px #b9a7ff;
   --uTitle: linear-gradient(180deg, #f4f6fb 0%, #c4cbda 45%, #7d879c 60%, #dfe4ee 80%, #8a93a8 100%); --uSmall: #d4d9e6;
-  --uTitleFx: drop-shadow(0 1.5px 0 #0c0f18) drop-shadow(0 0 1px #000) drop-shadow(0 0 10px rgba(185,167,255,.45));
+  --tRim: #0c0f18; --tStroke: 2px; --tSh: 0 1.5px 0 #0c0f18, 0 0 10px rgba(185,167,255,.45);
   --uFont: 'Cinzel', Georgia, serif; --uW: 600; --uFs: .8rem; --uLs: .07em; --uSearchR: 6px; }
 /* ---- Witch's tower: weathered planks bound with rusty iron, the chosen pill and the buttons green potion glass, a bubble rising */
 html[data-bdk="witchTower"] {
@@ -3001,7 +3001,7 @@ html[data-bdk="loftDusk"] {
   --uBtn: url(obj/loft-steel.webp) 0 0 / 160px padding-box, linear-gradient(#2a2a2c, #2a2a2c) padding-box; --uBtnInk: #ffc66a;
   --uHi: linear-gradient(180deg, rgba(255,255,255,.16), transparent 45%, rgba(0,0,0,.4)) padding-box;
   --uIconFx: drop-shadow(0 0 3px rgba(255,170,60,.9)); --uIconSh: 0 0 4px #ffaa3c;
-  --uTitle: linear-gradient(180deg, #fff3d6 0%, #ffd58a 40%, #f2a53a 70%, #c6741a 100%); --uTitleFx: drop-shadow(0 1.5px 0 #1a0d02) drop-shadow(0 0 10px rgba(255,170,60,.45));
+  --uTitle: linear-gradient(180deg, #fff3d6 0%, #ffd58a 40%, #f2a53a 70%, #c6741a 100%); --tRim: #1a0d02; --tStroke: 1.6px; --tSh: 0 1.5px 0 #1a0d02, 0 0 10px rgba(255,170,60,.45);
   --uSmall: #e3d3b8; --uSmallFont: 'Oswald', 'Inter Tight', sans-serif; --uSmallStyle: normal; --uSmallW: 400; --uSmallFs: .88rem;
   --uFont: 'Oswald', 'Inter Tight', sans-serif; --uW: 500; --uFs: .82rem; --uLs: .09em; --uCase: uppercase; --uSearchR: 4px; }
 html[data-bdk="loftDusk"] .tab .count { font-style: normal; }
@@ -3013,7 +3013,7 @@ html[data-bdk="cabinNight"] {
   --uOnInk: #fff6e6; --uOnInkSh: 0 1px 2px rgba(0,0,0,.85); --uGlow: rgba(255,150,80,.3);
   --uBtn: url(obj/lib-woodtop.webp) 0 0 / 160px padding-box, linear-gradient(#6a3f20, #6a3f20) padding-box; --uBtnInk: #fff1dc;
   --uHi: linear-gradient(180deg, rgba(255,220,170,.18), transparent 45%, rgba(0,0,0,.4)) padding-box;
-  --uTitle: linear-gradient(180deg, #ffffff 0%, #fff3e0 40%, #f0c890 70%, #d89a5a 100%); --uSmall: #f3e4cc; --uTitleFx: drop-shadow(0 1.5px 0 #2a1408) drop-shadow(0 0 10px rgba(255,160,80,.35)); }
+  --uTitle: linear-gradient(180deg, #ffffff 0%, #fff3e0 40%, #f0c890 70%, #d89a5a 100%); --uSmall: #f3e4cc; --tRim: #2a1408; --tStroke: 1.6px; --tSh: 0 1.5px 0 #2a1408, 0 0 10px rgba(255,160,80,.35); }
 html[data-bdk="cabinNight"] .iconBtn::before, html[data-bdk="cabinNight"] .decorBtn::before {
   content: ""; position: absolute; left: -2px; right: -2px; top: -4px; height: 11px; pointer-events: none; border-radius: 50% 50% 40% 40% / 90% 90% 30% 30%;
   background: radial-gradient(70% 100% at 50% 0%, #fff, #eef4fb 60%, #d6e2f0); box-shadow: 0 1px 1px rgba(40,60,90,.35); }
@@ -3028,7 +3028,7 @@ html[data-bdk="cottageRoses"] {
   --uBtn: radial-gradient(circle at 50% 55%, #f3c3d0 0%, #d78ea4 50%, #a8566f 100%) padding-box; --uBtnInk: #fff; --uBtnRim: linear-gradient(180deg, #c7d6b5, #7f9669) border-box;
   --uBtnSh: inset 0 -4px 7px rgba(90,20,40,.25), 0 2px 6px rgba(120,60,70,.35); --uIconFx: drop-shadow(0 1px 1px rgba(110,30,60,.6)); --uIconSh: 0 1px 1px rgba(110,30,60,.6);
   --uTitle: linear-gradient(180deg, #e7a0b5 0%, #c26a88 50%, #8a3a58 100%);
-  --uTitleFx: drop-shadow(1.3px 0 0 #fffaf2) drop-shadow(-1.3px 0 0 #fffaf2) drop-shadow(0 1.3px 0 #fffaf2) drop-shadow(0 -1.3px 0 #fffaf2) drop-shadow(0 2px 3px rgba(120,60,70,.35));
+  --tRim: #fffaf2; --tStroke: 3px; --tSh: 0 2px 3px rgba(120,60,70,.35); --uCountSh: 0 0 3px #fff8ee, 0 0 6px #fff8ee;
   --uPh: #8a6a6e; --uSmall: #5a3a40; --uSmallSh: 0 0 4px #fff8ee, 0 0 8px #fff8ee; --uFont: 'IM Fell English', Georgia, serif; --uW: 400; --uFs: .98rem;
   --uSmallFont: 'IM Fell English', Georgia, serif; --uSmallW: 400; --uSmallFs: .95rem; }
 /* ---- Candlelit: carved gilt like the painting's frame, dark walnut pills, the chosen pill warm as a candle flame */
@@ -3038,7 +3038,7 @@ html[data-bdk="galleryWall"] {
   --uBtn: radial-gradient(circle at 50% 55%, #f4d382 0%, #c8973e 40%, #8a6424 75%, #4e330d 100%) padding-box; --uBtnInk: #3a2406; --uBtnRim: var(--mGold);
   --uBtnSh: inset 0 0 0 2px rgba(80,50,10,.5), inset 0 0 0 3px rgba(255,235,180,.35), inset 0 -5px 9px rgba(0,0,0,.35), 0 3px 8px rgba(0,0,0,.6), 0 0 12px rgba(255,190,90,.25);
   --uIconFx: drop-shadow(0 1px 0 rgba(255,240,200,.6)); --uIconSh: 0 1px 0 rgba(255,240,200,.6);
-  --uTitle: var(--gGold); --uSmall: #ecd3a0; --uTitleFx: drop-shadow(0 1.5px 0 #1e0e02) drop-shadow(0 0 12px rgba(255,180,80,.4)); }
+  --uTitle: var(--gGold); --uSmall: #ecd3a0; --tRim: #1e0e02; --tStroke: 1.6px; --tSh: 0 1.5px 0 #1e0e02, 0 0 12px rgba(255,180,80,.4); }
 html[data-bdk="galleryWall"] .tab[aria-pressed="true"] { animation: uCandle 3.2s ease-in-out infinite alternate; }
 @keyframes uCandle { 0% { filter: brightness(1); } 35% { filter: brightness(1.07); } 60% { filter: brightness(.96); } 100% { filter: brightness(1.04); } }
 /* ---- Gothic romance: black cast iron and black satin, the chosen pill crimson silk */
@@ -3062,7 +3062,7 @@ html[data-bdk="enchanted"] {
   --uIconFx: drop-shadow(0 1px 0 rgba(255,255,255,.6)); --uIconSh: 0 1px 0 rgba(255,255,255,.6);
   --uBtnSh: inset 0 -5px 9px rgba(0,40,40,.35), 0 3px 8px rgba(0,0,0,.55), 0 0 14px rgba(150,240,225,.35);
   --uTitle: linear-gradient(180deg, #ffffff 0%, #dff8f2 40%, #9fd8cc 65%, #e6f6ff 85%, #8fb8c8 100%); --uSmall: #e2efea;
-  --uTitleFx: drop-shadow(0 1.5px 0 #06121a) drop-shadow(0 0 10px rgba(150,240,225,.5)); }
+  --tRim: #06121a; --tStroke: 1.6px; --tSh: 0 1.5px 0 #06121a, 0 0 10px rgba(150,240,225,.5); }
 html[data-bdk="enchanted"] .tab[aria-pressed="true"]::after { content: ""; right: 7px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
   background: radial-gradient(circle, #fffbe0 0 1.2px, rgba(230,255,120,.75) 2px, rgba(200,255,90,.25) 3.5px, transparent 5px); animation: fflyBlinkUi 3.6s ease-in-out infinite; }
 @keyframes fflyBlinkUi { 0%, 45%, 100% { opacity: 0; transform: translate(0, 0); } 60% { opacity: 1; transform: translate(-3px, -2px); } 80% { opacity: .9; transform: translate(-6px, 1px); } }
@@ -3075,7 +3075,7 @@ html[data-bdk="closet"] {
   --uBtn: radial-gradient(circle at 50% 60%, #ff8cc8 0%, #f0359a 45%, #b0105f 100%) padding-box; --uBtnInk: #fff;
   --uIconFx: drop-shadow(0 1px 1px rgba(120,0,60,.6)); --uIconSh: 0 1px 1px rgba(120,0,60,.6);
   --uTitle: linear-gradient(180deg, #ffd0e8 0%, #ff7cc0 40%, #ffb3da 52%, #e0248a 62%, #a80c5c 100%);
-  --uTitleFx: drop-shadow(1.4px 0 0 #fff) drop-shadow(-1.4px 0 0 #fff) drop-shadow(0 1.4px 0 #fff) drop-shadow(0 -1.4px 0 #fff) drop-shadow(0 3px 4px rgba(120,0,60,.45));
+  --tRim: #fff; --tStroke: 3px; --tSh: 0 3px 4px rgba(120,0,60,.45); --uCountSh: 0 1px 2px rgba(120,0,60,.7), 0 0 6px rgba(120,0,60,.45);
   --uPh: #c8488c; --uSmall: #ffe6f3; --uSmallFont: 'Playfair Display', Georgia, serif; --uSmallW: 600; --uSmallFs: .92rem;
   --uFont: 'Playfair Display', Georgia, serif; --uW: 600; --uFs: .9rem; --uLs: .01em; }
 @media (prefers-reduced-motion: reduce) { html[data-ui] .tab[aria-pressed="true"], html[data-ui] .tab[aria-pressed="true"]::after { animation: none !important; } }
@@ -3090,3 +3090,19 @@ html[data-bdk="closet"] {
    spread well past their slot, over their neighbours, so a tap could land on the wrong book. In 3D only the slot itself, which
    lines up with the 3D book, takes the touch */
 .shelf.is3d .slot > * { pointer-events: none !important; }
+
+/* v471 (osamu: the outlined titles looked glitchy and jagged): the outline and shadow of the room titles used to be CSS
+   filter drop-shadows stacked round gradient-clipped text, which phones rasterise blurry, offset and stepped (and they
+   smeared the counts). Now the outline is a real text stroke on a copy of the words (data-text) drawn just behind the
+   gradient letters: crisp at any size, and the count keeps its own clean shadow. */
+html[data-ui] :is(.title, .sectionTitle), html[data-winx] :is(.title, .sectionTitle), html[data-bdk="vampireMirror"] :is(.title, .sectionTitle) {
+  filter: none !important; position: relative;
+  /* the gradient only paints inside the box, and line-height 1 cuts the tails of g, y, p: room below and above for them */
+  padding-block: .1em .24em; margin-block: -.1em -.24em; }
+html[data-ui] :is(.title, .sectionTitle)[data-text]::before, html[data-winx] :is(.title, .sectionTitle)[data-text]::before,
+html[data-bdk="vampireMirror"] :is(.title, .sectionTitle)[data-text]::before {
+  content: attr(data-text); position: absolute; inset: 0; padding: inherit; box-sizing: border-box; z-index: -1; pointer-events: none; background: none;
+  color: var(--tRim); -webkit-text-fill-color: var(--tRim); -webkit-text-stroke: var(--tStroke, 2px) var(--tRim);
+  paint-order: stroke fill; text-shadow: var(--tSh, none); }
+html[data-winx] .sectionTitle .count { text-shadow: 0 0 3px #fff, 0 0 6px #fff; }
+html[data-bdk="vampireMirror"] .sectionTitle .count { text-shadow: 0 1px 2px #000; }

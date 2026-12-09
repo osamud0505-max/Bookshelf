@@ -125,7 +125,7 @@
     // v459 (osamu): the header shows the look's name ("Shelf" on Minimal)
     const lk = s.lookKey || (Object.entries(D.LOOKS).find(([, L]) => L.set.backdrop === s.backdrop && L.set.theme === s.theme) || ["minimal"])[0];
     const ttl = document.querySelector(".header .title, h1.title"), name = lk !== "minimal" && D.LOOKS[lk] ? D.LOOKS[lk].label : "Shelf";
-    if (ttl && ttl.textContent !== name) { ttl.textContent = name; ttl.classList.toggle("long", name.length > 11); }
+    if (ttl && ttl.textContent !== name) { ttl.textContent = name; ttl.dataset.text = name; ttl.classList.toggle("long", name.length > 11); }
     // moving pieces of the backdrop (falling stars, floating lights); only rebuilt when they change, so they never restart
     const bdEl = document.getElementById("backdrop"), fx = bd.fx || "";
     if (bdEl && bdEl.dataset.fx !== fx) { bdEl.dataset.fx = fx; bdEl.innerHTML = fx ? D.backdropFx(fx) : ""; }
@@ -2037,7 +2037,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
     main.replaceChildren();
     let shelfN = 0;
     const section = (key, title, list, opts = {}) => {
-      const sec = h(`<section><div class="sectionHead"><h2 class="sectionTitle">${esc(title)}<span class="count">${list.length}</span></h2></div></section>`);
+      const sec = h(`<section><div class="sectionHead"><h2 class="sectionTitle" data-text="${esc(title)}">${esc(title)}<span class="count">${list.length}</span></h2></div></section>`);
       if (opts.more) { const m = h(`<button class="linkBtn">Only this shelf</button>`); m.onclick = opts.more; sec.firstElementChild.append(m); }
       const sIdx = shelfN;
       {
