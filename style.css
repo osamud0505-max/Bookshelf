@@ -49,6 +49,13 @@ button { font: inherit; color: inherit; }
   margin: 0; font-family: var(--font-display); font-weight: 700;
   font-size: clamp(2.2rem, 7vw, 3.2rem); letter-spacing: -0.035em; line-height: 1;
 }
+.title.long { font-size: clamp(1.75rem, 7.4vw, 2.9rem); white-space: nowrap; }
+/* v459: the title (now the look's name) gets a row of its own, so a long name never pushes the buttons off the screen */
+.header { flex-wrap: wrap; row-gap: 10px; }
+.header > div:first-child { display: contents; }
+.header .title { flex: 0 0 100%; }
+.header .subtitle { margin: 0; align-self: center; min-width: 0; flex: 1 1 0; }
+.header .headerActions { flex: none; }
 .subtitle { margin: 8px 0 0; font-size: 0.9rem; color: var(--muted-fg); font-variant-numeric: tabular-nums; }
 .headerActions { display: flex; gap: 8px; align-items: center; }
 
@@ -2831,10 +2838,19 @@ html[data-bdk="cabinNight"] .shelf.is3d .stage::before { bottom: calc(var(--b3of
 
 /* v447: the Winx rooms (winx.js) have pale, busy pattern walls; the words on them get a soft halo in the wall colour,
    and the small grey lines (stats, "Only this shelf", counts) a little frosted pill, so they read over the pattern */
-html[data-winx] .title, html[data-winx] .sectionTitle { text-shadow: 0 0 2px var(--background), 0 0 6px var(--background), 0 0 12px var(--background), 0 0 20px var(--background); }
+/* v460 (osamu: the pale halo looked bad): Winx titles are candy lettering like the show's logo: a glossy gradient in the
+   room's jelly colours (bright top, deep bottom, a light band across the middle), a white outline and a soft coloured
+   shadow */
+html[data-winx] .title, html[data-winx] .sectionTitle { text-shadow: none; color: var(--wxJ2);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--wxJ1) 55%, #fff) 0%, var(--wxJ1) 40%, color-mix(in srgb, var(--wxJ1) 50%, #fff) 52%, var(--wxJ2) 60%, color-mix(in srgb, var(--wxJ2) 75%, #000) 100%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(1.6px 0 0 #fff) drop-shadow(-1.6px 0 0 #fff) drop-shadow(0 1.6px 0 #fff) drop-shadow(0 -1.6px 0 #fff) drop-shadow(0 3px 4px rgba(var(--wxJr), .45)); }
+html[data-winx] .sectionTitle { filter: drop-shadow(1.2px 0 0 #fff) drop-shadow(-1.2px 0 0 #fff) drop-shadow(0 1.2px 0 #fff) drop-shadow(0 -1.2px 0 #fff) drop-shadow(0 2px 3px rgba(var(--wxJr), .4)); }
+html[data-winx] .header .title { letter-spacing: 0; }
+
 html[data-winx] .subtitle, html[data-winx] .sectionHead .linkBtn { display: inline-block; width: fit-content; padding: 2px 9px; border-radius: 10px; color: var(--foreground);
   background: color-mix(in srgb, var(--background) 78%, transparent); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-html[data-winx] .sectionTitle .count { color: var(--foreground); opacity: .75; }
+html[data-winx] .sectionTitle .count { -webkit-text-fill-color: var(--wxJ2); color: var(--wxJ2); opacity: 1; font-family: inherit; font-size: .95rem; }
 
 /* v449: the Winx fairy pendants (vamp.js winxEl): one per shelf, on a chain from a small polished canopy under the shelf.
    On = the glass fills with light (lit twin fades in), a soft halo in the pendant's colour blooms and breathes, sparkles

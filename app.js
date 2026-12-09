@@ -91,6 +91,10 @@
     set("--backdrop", [...veil, ...vignette, bd.css()].join(","));
     document.documentElement.dataset.bd = bd.tone ? "1" : "";
     document.documentElement.dataset.bdk = s.backdrop || "";
+    // v459 (osamu): the header shows the look's name ("Shelf" on Minimal)
+    const lk = s.lookKey || (Object.entries(D.LOOKS).find(([, L]) => L.set.backdrop === s.backdrop && L.set.theme === s.theme) || ["minimal"])[0];
+    const ttl = document.querySelector(".header .title, h1.title"), name = lk !== "minimal" && D.LOOKS[lk] ? D.LOOKS[lk].label : "Shelf";
+    if (ttl && ttl.textContent !== name) { ttl.textContent = name; ttl.classList.toggle("long", name.length > 11); }
     // moving pieces of the backdrop (falling stars, floating lights); only rebuilt when they change, so they never restart
     const bdEl = document.getElementById("backdrop"), fx = bd.fx || "";
     if (bdEl && bdEl.dataset.fx !== fx) { bdEl.dataset.fx = fx; bdEl.innerHTML = fx ? D.backdropFx(fx) : ""; }
