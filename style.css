@@ -3117,3 +3117,7 @@ html[data-bdk="vampireMirror"] .sectionHead .linkBtn {
   border: 1.5px solid transparent !important; background: var(--vVelvet) padding-box, var(--vGold) border-box !important; color: var(--vInk) !important;
   box-shadow: inset 0 1px 0 rgba(255,220,160,.12), inset 0 -4px 8px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.6) !important;
   font-style: normal; font-weight: 700; font-size: .92rem; padding: 6px 13px; }
+
+/* v485: Bratz glitter stars (bratz.js bratzGlitter): one canvas of flashing glitter flecks over the picture's stars. */
+#backdrop .bzGlitter canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+@media (prefers-reduced-motion: reduce) { #backdrop .bzGlitter { display: none; } }
