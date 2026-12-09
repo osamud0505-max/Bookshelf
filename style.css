@@ -3185,3 +3185,21 @@ html[data-bdk="bratz"] .header .title::after { content: ""; position: absolute; 
   animation: bzHalo 4.2s cubic-bezier(.45,0,.55,1) infinite; will-change: transform; }
 @keyframes bzHalo { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-.06em) rotate(-2deg); } }
 @media (prefers-reduced-motion: reduce) { html[data-bdk="bratz"] .header .title::after { animation: none; transform: rotate(-5deg); } }
+
+/* ---- v482 Bratz shelves (osamu: the plain pink lacquer didn't match the Bratz vibe): the shelf front is the purple glitter
+   leopard (the chosen tab's print) between two thin chrome edges with a row of rhinestones along the top; the top is
+   glossy hot-pink lacquer with fine glitter. */
+html[data-bdk="bratz"] .shelf .plank { background: transparent; box-shadow: none; }
+html[data-bdk="bratz"] .plank::after { display: block; content: ""; position: absolute; left: 0; right: 0; top: 0; height: 30px; z-index: 1; pointer-events: none; opacity: 1; mix-blend-mode: normal;
+  box-shadow: 0 8px 16px rgba(20,0,30,.55); background:
+    radial-gradient(circle at 50% 50%, #fff 0 .9px, #ffd6f0 1.4px, rgba(255,120,200,.6) 2.3px, transparent 3px) 6px 3px / 20px 8px repeat-x,
+    radial-gradient(circle at 50% 50%, #fff 0 .9px, #ffd6f0 1.4px, rgba(255,120,200,.6) 2.3px, transparent 3px) 6px calc(100% - 3px) / 20px 8px repeat-x,
+    linear-gradient(to bottom, #f6f0ff 0, #b9a6cf 1px, #5b4a70 2px, transparent 2.5px, transparent calc(100% - 2.5px), #3a2850 calc(100% - 2px), #e6dcf5 calc(100% - 1px), #8a7aa0 100%),
+    linear-gradient(to bottom, rgba(255,255,255,.22), rgba(255,255,255,0) 40%, rgba(0,0,0,.3) 100%),
+    url(obj/bratz-leopard-purple.webp) 0 40% / 170px auto; }
+html[data-bdk="bratz"] .caption { padding-top: 36px; }
+html[data-bdk="bratz"] .track::before { display: none; }
+html[data-bdk="bratz"] .stage::before { content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none;
+  bottom: calc(var(--top-d) * -.5); height: var(--top-d);
+  background: url(obj/bratz-sparkle.png) 0 0 / 90px 90px, linear-gradient(to bottom, #8e0f4f 0%, #c8166e 30%, #ff4fa3 78%, #ffd0e8 96%, #ff7cbf 100%); }
+html[data-bdk="bratz"] .shelf.is3d .stage::before { bottom: calc(var(--b3off, 0px) * -1); }
