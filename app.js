@@ -622,6 +622,42 @@ Shape: the spine stands upright in the centre of the image and fills about 90% o
 Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no shadow, no gradient, no green reflections on the book. Portrait image, 9:16.`;
   }
 
+  // v464 (osamu chose "both"): one tap paints a spine with Gemini from inside the app. osamu pastes a Google AI Studio key
+  // once; it stays in this browser only (its own localStorage entry, never in backups). The app sends the same prompt as
+  // the copy-paste way, with the cover attached, and cuts the green away exactly like an uploaded picture.
+  const GEM_KEY = "shelf.gemini.v1";
+  const gemKey = () => { try { return (JSON.parse(localStorage.getItem(GEM_KEY) || "{}").key || "").trim(); } catch (e) { return ""; } };
+  const gemSetKey = (k) => { try { if (k) localStorage.setItem(GEM_KEY, JSON.stringify({ key: k.trim() })); else localStorage.removeItem(GEM_KEY); } catch (e) { /* storage full */ } };
+  // newest first; if Google has retired or renamed one, the next is tried
+  const GEM_MODELS = ["gemini-nano-banana-3", "gemini-3.1-flash-image", "gemini-2.5-flash-image"];
+  async function coverAsBase64(url) {
+    if (!url) return null;
+    try {
+      const r = await fetch(url, { referrerPolicy: "no-referrer" }); if (!r.ok) return null;
+      const blob = await r.blob(); const d = await blobToDataUrl(blob); if (!d) return null;
+      return { mime: blob.type || "image/jpeg", data: d.split(",")[1] };
+    } catch (e) { return null; }
+  }
+  async function geminiSpine(b) {
+    const key = gemKey(); if (!key) throw new Error("nokey");
+    const cover = await coverAsBase64(b.coverUrl);
+    const parts = [{ text: spinePrompt(b) + (cover ? "" : "\n\n(No cover is attached: choose colours and typefaces that suit this book's genre and era.)") }];
+    if (cover) parts.push({ inline_data: { mime_type: cover.mime, data: cover.data } });
+    const body = JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: "9:16" } } });
+    let last = "";
+    for (const m of GEM_MODELS) {
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body });
+      if (r.status === 404) { last = "model"; continue; }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { const msg = (j.error && j.error.message) || r.statusText; if (r.status === 400 && /api key/i.test(msg)) throw new Error("badkey"); if (r.status === 403) throw new Error("badkey"); if (r.status === 429) throw new Error("quota"); throw new Error(msg || "failed"); }
+      const ps = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+      const img = ps.filter((x) => !x.thought).map((x) => x.inlineData || x.inline_data).filter(Boolean).pop();
+      if (!img) throw new Error("noimage");
+      return dataUrlToBlob(`data:${img.mimeType || img.mime_type || "image/png"};base64,${img.data}`);
+    }
+    throw new Error(last || "failed");
+  }
+
   function dims(b, base) {
     const scale = (SIZES[b.size] || SIZES.regular)[1];
     const hh = Math.round(base * scale * (b.height ? b.height / 100 : 0.94 + (hash(b.id) % 4) * 0.02));
@@ -677,7 +713,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
   function book3dOpts(b, base) {
     const D_ = dims(b, base), fk = FONTS[b.spineFont] ? b.spineFont : FONTS[state.settings.spineFont] ? state.settings.spineFont : "classic";
     return { h: D_.h, w: D_.w, d: D_.d, color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor),
-      font: FONTS[fk], title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h) };
+      font: FONTS[fk], title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h), coverSpine: !b.spineDesign && !!b.coverUrl };
   }
   const can3d = () => !!(window.Books3D && window.Books3D.ready() && !window.Books3D.failed);
 
@@ -1692,7 +1728,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
             ox: base[i] * (isNaN(to[0]) ? 0.5 : to[0]), oy: D_.h * (isNaN(to[1]) ? 0.5 : to[1]),
             rec: parseFloat(slot.style.getPropertyValue("--rec") || 0) * 2, visible: slot.style.visibility !== "hidden",
             color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor), font: FONTS[fk],
-            title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h) });
+            title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h), coverSpine: !b.spineDesign && !!b.coverUrl });
         }
         try {
           // the objects standing on the shelf cast real shadows too: each one's silhouette, where it stands
@@ -2097,11 +2133,15 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       const look = h(`<div class="group"><div class="row"><h3 class="label" style="flex:1">How it looks on the shelf</h3>${b.spineDesign ? `<button class="linkBtn" id="d-reset">Reset to automatic</button>` : ""}</div>
         <div class="lookRow"><div class="lookPreview"></div><div class="lookControls">
           <div class="field paintSpine"><span class="hint">Spine picture</span>
-            <div class="row"><button type="button" class="btn small" id="s-gen" aria-expanded="${promptOpen}">Generate with Gemini</button><label class="btn small" for="s-up">${spineUrl(b) ? "Upload a new spine" : "Upload spine"}<input type="file" id="s-up" accept="image/*" hidden></label>${b.spineArt ? `<button type="button" class="linkBtn" id="s-del">Remove</button>` : ""}</div>
+            <div class="row"><button type="button" class="btn small primary" id="s-auto">${spineUrl(b) ? "Paint a new one for me" : "Paint it for me"}</button><button type="button" class="btn small" id="s-gen" aria-expanded="${promptOpen}">Prompt for Gemini</button><label class="btn small" for="s-up">${spineUrl(b) ? "Upload a new spine" : "Upload spine"}<input type="file" id="s-up" accept="image/*" hidden></label>${b.spineArt ? `<button type="button" class="linkBtn" id="s-del">Remove</button>` : ""}</div>
             <div id="s-prompt" ${promptOpen ? "" : "hidden"}>
               <p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture Gemini paints here. The green is cut away for you.</p>
               <textarea class="input" id="s-text" rows="7" readonly spellcheck="false"></textarea>
               <div class="row" style="margin-top:6px"><button type="button" class="btn small primary" id="s-copy">Copy prompt</button>${b.coverUrl ? `<a class="btn small" id="s-cover" href="${esc(b.coverUrl)}" target="_blank" rel="noopener" download="${esc((b.title || "cover").replace(/[^\w\- ]+/g, ""))}-cover.jpg">Open the cover to save it</a>` : ""}</div>
+            </div>
+            <div id="s-key" hidden>
+              <p class="hint">To paint spines here, the app needs your own Gemini key (it stays only on this phone). Get one free at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, tap Create API key, copy it, and paste it below. Painting pictures may need billing turned on there; each spine costs a few cents.</p>
+              <div class="row" style="flex-wrap:nowrap"><input class="input" id="s-keyIn" type="password" autocomplete="off" placeholder="Paste your key"><button type="button" class="btn small primary" id="s-keySave">Save</button></div>
             </div>
             <p class="hint" id="s-msg"></p>
           </div>
@@ -2135,8 +2175,8 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
         toast(ok ? "Prompt copied. Paste it into Gemini with the cover." : "Select the prompt and copy it");
       };
       look.querySelector(".ownDesign").ontoggle = (e) => { ownOpen = e.target.open; };
-      look.querySelector("#s-up").onchange = async (e) => {
-        const f = e.target.files && e.target.files[0]; if (!f) return;
+      look.querySelector("#s-up").onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) useSpine(f); };
+      const useSpine = async (f) => {
         sMsg.textContent = "Cutting out the spine…";
         const got = await spineFromPhoto(f);
         if (!got) { sMsg.textContent = "Couldn't find the spine in that picture. It needs to stand on a plain green background."; return; }
@@ -2147,6 +2187,22 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
         if (got.color && !view().spineManual) patch.spineColor = got.color;
         promptOpen = false; stage(patch); toast("Spine added. Tap Save to keep it.");
       };
+      // v464: one tap, Gemini paints it
+      const sKey = look.querySelector("#s-key"), sAuto = look.querySelector("#s-auto");
+      const paintNow = async () => {
+        sAuto.disabled = true; sMsg.textContent = "Gemini is painting the spine… (this can take up to a minute)";
+        try { await useSpine(new File([await geminiSpine(view())], "spine.png")); }
+        catch (err) {
+          const m = err && err.message;
+          if (m === "nokey" || m === "badkey") { sKey.hidden = false; sMsg.textContent = m === "badkey" ? "Google didn't accept that key. Paste it again." : ""; }
+          else if (m === "quota") sMsg.textContent = "Google says the key has run out of free pictures. Turn on billing for it at aistudio.google.com, or try again later.";
+          else if (m === "noimage") sMsg.textContent = "Gemini answered without a picture. Tap Paint it for me again.";
+          else sMsg.textContent = "Gemini couldn't paint it" + (m && m.length < 160 ? `: ${m}` : ".");
+        }
+        if (sAuto.isConnected) sAuto.disabled = false;
+      };
+      sAuto.onclick = () => { if (!gemKey()) { sKey.hidden = false; look.querySelector("#s-keyIn").focus(); return; } paintNow(); };
+      look.querySelector("#s-keySave").onclick = () => { const v = look.querySelector("#s-keyIn").value; if (!v.trim()) return; gemSetKey(v); sKey.hidden = true; paintNow(); };
       const sDel = look.querySelector("#s-del");
       if (sDel) sDel.onclick = () => stage({ spineArt: null });
       const preview = look.querySelector(".lookPreview");
