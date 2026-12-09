@@ -3084,3 +3084,10 @@ html[data-bdk="closet"] {
   --uPh: #c8488c; --uSmall: #ffe6f3; --uSmallFont: 'Playfair Display', Georgia, serif; --uSmallW: 600; --uSmallFs: .92rem;
   --uFont: 'Playfair Display', Georgia, serif; --uW: 600; --uFs: .9rem; --uLs: .01em; }
 @media (prefers-reduced-motion: reduce) { html[data-ui] .tab[aria-pressed="true"], html[data-ui] .tab[aria-pressed="true"]::after { animation: none !important; } }
+
+/* v469 (osamu): the book taken out of the row floats in front of the shelf; this invisible box over it takes the tap (its page),
+   the swipe down (back on the shelf) and the swipe sideways (the next book) */
+.liftHit { position: absolute; z-index: 5; padding: 0; border: none; background: none; cursor: pointer; touch-action: none;
+  -webkit-tap-highlight-color: transparent; }
+.liftHit[hidden] { display: none; }
+.shelf.is3d .slot.lifted { pointer-events: none; }

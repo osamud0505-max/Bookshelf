@@ -599,6 +599,9 @@ vec2 gLayer(vec3 p, float d, float sz) {
     sharedR = r; return r;
   }
 
+  // v469: how the taken-out book is held: turned a little so its page edges show on the right (osamu's picture), tipped a touch
+  const LIFT_YAW = 0.32, LIFT_ROLL = -0.035;
+
   // ---------- one shelf ----------
   function create(stage, opts = {}) {
     // every shelf draws through ONE shared WebGL renderer and copies the picture into its own plain canvas: phones only allow a
@@ -609,7 +612,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
     stage.prepend(cv);
     const pr = Math.min(3, window.devicePixelRatio || 1);
     let onScreen = true;
-    const io = new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; if (onScreen) inst.render(); }, { rootMargin: "200px" });
+    const io = new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; if (onScreen) { inst.render(); if ([...books.values()].some((r) => r.liftFrom && r.lift > 0.5)) liftTick(); } }, { rootMargin: "200px" });
     io.observe(cv);
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera();
@@ -671,6 +674,33 @@ vec2 gLayer(vec3 p, float d, float sz) {
         // the twinkle alone runs at about 30 frames a second and reuses the shadows already drawn
         if (moving || ts - lampLast > 32) { lampLast = ts; frameDirty = true; skipShadows = !moving; inst.render(); skipShadows = false; }
         if ((moving || twinkling) && onScreen) lampTick();
+      });
+    }
+    // v469: the taken-out book. L runs 0 -> 1 over the lift (and back over the return): first it slides straight out of the row,
+    // then it rises in a soft arc and turns its cover to you; once up it bobs very gently, as if held in the air
+    const _p = new THREE.Vector3(), _q = new THREE.Quaternion(), _qT = new THREE.Quaternion(), _e = new THREE.Euler(), _sc = new THREE.Vector3(1, 1, 1);
+    const clamp01 = (v) => Math.max(0, Math.min(1, v));
+    const easeOut = (t) => 1 - Math.pow(1 - t, 3), easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+    function applyLift(rec, now) {
+      const L = rec.lift, A = rec.liftFrom, T = rec.liftTo; if (!A) return;
+      const zK = easeOut(clamp01(L / 0.5)), mK = easeIO(clamp01((L - 0.12) / 0.88)), hold = mK * mK, t = now / 1000;
+      const bob = Math.sin(t * 1.9) * T.H * 0.012 * hold, sway = Math.sin(t * 1.3 + 0.7) * 0.035 * hold;
+      _p.set(A.p.x + (T.x - A.p.x) * mK, A.p.y + (T.y - A.p.y) * mK + Math.sin(Math.PI * mK) * T.H * 0.06 + bob, A.p.z + (T.z - A.p.z) * zK);
+      _qT.setFromEuler(_e.set(-0.05, -Math.PI / 2 - LIFT_YAW + sway, LIFT_ROLL, "XYZ"));
+      _q.copy(A.q).slerp(_qT, mK);
+      rec.outer.matrix.compose(_p, _q, _sc.setScalar(1 + (T.s - 1) * mK)); rec.outer.matrixWorldNeedsUpdate = true;
+      rec.node.position.set(0, 0, 0); rec.node.rotation.set(0, 0, 0);
+    }
+    let liftRaf = 0, liftLast = 0;
+    function liftTick() {
+      if (liftRaf || dead) return;
+      liftRaf = requestAnimationFrame((ts) => {
+        liftRaf = 0; const now = performance.now(); let any = false;
+        for (const rec of books.values()) if (rec.liftFrom && rec.lift > 0.5 && rec.outer.visible) { applyLift(rec, now); any = true; }
+        if (!any) return;
+        // about 30 frames a second, reusing the shadows already drawn (the bob is a couple of pixels)
+        if (ts - liftLast > 32) { liftLast = ts; frameDirty = true; skipShadows = true; inst.render(); skipShadows = false; }
+        if (onScreen) liftTick();
       });
     }
     let skipShadows = false;
@@ -778,10 +808,41 @@ vec2 gLayer(vec3 p, float d, float sz) {
             const lean = Math.abs(b) > 0.02 && Math.abs(b) < 0.98;
             rec.box = { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys), lean, foot: xs[ys.indexOf(Math.min(...ys))],
               depth: it.w * Math.sin(q) + it.d * Math.cos(q), zc: rec.node.position.z, lying: Math.abs(b) >= 0.98 }; }
+          // v469 (osamu): a tapped book is taken out of the row: it slides straight out towards you, then rises and turns its
+          // cover to you, floating a little in front of the shelf in the middle of the screen, while the row closes up behind it
+          rec.lift = it.lift || 0;
+          if (rec.lift > 0.001) {
+            rec.node.updateMatrix();
+            const rowW = new THREE.Matrix4().multiplyMatrices(rec.outer.matrix, rec.node.matrix), p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3();
+            rowW.decompose(p0, q0, s0); p0.x += it.gapDx || 0;
+            // where it floats: a short way out past the shelf's front edge, its foot held just above the floor line on screen
+            const yaw = LIFT_YAW, zT = H * 0.2, zFoot = zT + (it.w / 2) * Math.sin(yaw) + (it.d / 2) * Math.cos(yaw), want = H * 0.08;
+            const yT = eyeY - (eyeY - want) * (Dc - zFoot) / Dc;
+            rec.liftFrom = { p: p0, q: q0 };
+            // held at exactly its size on the shelf (osamu): nearer to you, the perspective growth taken back out
+            rec.liftTo = { x: viewW / 2, y: Math.max(H * 0.04, yT), z: zT, H, s: (Dc - zT) / Dc };
+            applyLift(rec, performance.now());
+            rec.box = null; // no contact shadow at its foot once it is off the floor; the light still throws its real shadow
+          } else rec.liftFrom = null;
           const cover = rec.node.userData.cover;
           // v426 (osamu: a leaning book showed a bare black side, "like there isn't a cover"): the front cover always shows, as on a real book
           if (cover) cover.visible = true;
         }
+        let liftBox = null;
+        { let best = null; for (const rec of books.values()) if (rec.outer.visible && rec.liftFrom && rec.lift > 0.55 && (!best || rec.lift > best.lift)) best = rec;
+          if (best) {
+            camera.updateMatrixWorld(); best.outer.updateMatrixWorld(true);
+            const bb = new THREE.Box3().setFromObject(best.node), v = new THREE.Vector3();
+            let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+            for (let k = 0; k < 8; k++) {
+              v.set(k & 1 ? bb.max.x : bb.min.x, k & 2 ? bb.max.y : bb.min.y, k & 4 ? bb.max.z : bb.min.z).project(camera);
+              const sx = ((v.x + 1) / 2) * W, sy = ((1 - v.y) / 2) * Hc - top;
+              x0 = Math.min(x0, sx); x1 = Math.max(x1, sx); y0 = Math.min(y0, sy); y1 = Math.max(y1, sy);
+            }
+            liftBox = { id: [...books.entries()].find((e) => e[1] === best)[0], x0, x1, y0, y1 };
+          }
+        }
+        if ([...books.values()].some((r) => r.liftFrom && r.lift > 0.5)) liftTick();
         // objects: an unseen cut-out of each one's silhouette, standing a little back from the front of the shelf. Only the light
         // sees it, so it throws the object's real shadow onto the floor and the wall alongside the books'
         { const live = new Set();
@@ -952,7 +1013,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
         inst.render();
         // where an object's shadow lands on the wall, flat on the screen: the same light, from the shelf front to the wall
         const L = new THREE.Vector3(-1.6, 3.6, 4.1), g = -zw, sc2 = Dc / (Dc + g);
-        return { below, depth, shX: ((-L.x / L.z) * g) * sc2, shY: ((L.y / L.z) * g) * sc2, lampBack };
+        return { below, depth, shX: ((-L.x / L.z) * g) * sc2, shY: ((L.y / L.z) * g) * sc2, lampBack, liftBox };
       },
       render() {
         if (dead || !frameDirty || !W || !onScreen) return;

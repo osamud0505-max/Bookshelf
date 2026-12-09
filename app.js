@@ -1333,6 +1333,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
 
   // ---------------------------------------------------------------- the turning shelf
   const scrollMemory = new Map(); // section key -> front index
+  const liftMemory = new Map(); // v469: section key -> id of the book taken out of that shelf
   const geom3 = new Map(); // section key -> the 3D floor's depth last time, so a rebuilt shelf starts at the right size
   function shelfEl(key, books, opts = {}) {
     const root = h(`<div class="shelf">
@@ -1358,15 +1359,22 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
     // device can't run 3D at all
     const is3dMode = !!(window.Books3D && !window.Books3D.failed);
     let pick = -1, anim3 = 0, follow3 = false;
-    const op3 = [];
+    const op3 = [], tw3 = [];
     if (is3dMode) root.classList.add("pick3d");
-    function step3() {
+    // v469 (osamu): a tap takes the book out of the row instead of turning it in place. op3[i] is how far along that is (0 in the
+    // row, 1 floating in front of the shelf), run on a clock so it takes the same time on every phone; books3d.js and layout()
+    // shape it into the slide out, the rise and turn, and the row closing up behind it
+    const LIFT_MS = 560, DROP_MS = 480;
+    function step3(now) {
       let moving = false;
       for (let i = 0; i < count; i++) {
         const target = i === pick ? 1 : 0, v = op3[i] || 0;
-        if (v === target) continue;
-        let nv = v + (target - v) * 0.14; if (Math.abs(target - nv) < 0.002) nv = target;
-        op3[i] = nv; moving = true;
+        if (v === target && !tw3[i]) continue;
+        let t = tw3[i];
+        if (!t || t.to !== target) t = tw3[i] = { from: v, to: target, t0: now, dur: (target ? LIFT_MS : DROP_MS) * Math.abs(target - v) };
+        const k = t.dur > 0 ? Math.min(1, (now - t.t0) / t.dur) : 1;
+        op3[i] = t.from + (t.to - t.from) * k;
+        if (k >= 1) { op3[i] = target; tw3[i] = null; } else moving = true;
       }
       layout();
       anim3 = moving ? requestAnimationFrame(step3) : 0;
@@ -1374,8 +1382,33 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
     }
     function pick3(i) {
       if (i >= count || (i >= 0 && !books[i]) || (i >= 0 && lyingAt(i))) return;
-      pick = i; userMoved = true; follow3 = true;
+      pick = i; userMoved = true; follow3 = false;
+      if (i >= 0) liftMemory.set(key, books[i].id); else liftMemory.delete(key);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) { for (let j = 0; j < count; j++) { op3[j] = j === pick ? 1 : 0; tw3[j] = null; } layout(); return; }
       if (!anim3) anim3 = requestAnimationFrame(step3);
+    }
+    const putBack = () => { if (pick >= 0) pick3(-1); };
+    // the floating book: tap it for its page, swipe it down (or tap the shelf beside it) to put it back, swipe it sideways for
+    // the next book. Its box comes back from the 3D frame, so the touch area matches the book wherever it is drawn
+    const liftHit = h(`<button type="button" class="liftHit" hidden aria-label="Open book"></button>`);
+    if (is3dMode) {
+      stage.append(liftHit);
+      let st = null;
+      liftHit.addEventListener("pointerdown", (e) => { st = { x: e.clientX, y: e.clientY, id: e.pointerId }; try { liftHit.setPointerCapture(e.pointerId); } catch (_) {} });
+      liftHit.addEventListener("pointercancel", () => (st = null));
+      liftHit.addEventListener("pointerup", (e) => {
+        if (!st || e.pointerId !== st.id) return;
+        const dx = e.clientX - st.x, dy = e.clientY - st.y; st = null;
+        if (dy > 34 && dy > Math.abs(dx)) putBack();
+        else if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) goTo(pick + (dx < 0 ? 1 : -1), false, dx < 0 ? 1 : -1);
+        else if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && books[pick]) openBook(books[pick].id);
+      });
+      liftHit.addEventListener("click", (e) => { if (e.detail === 0 && books[pick]) openBook(books[pick].id); }); // keyboard
+      // a tap on the shelf away from any book or object puts the floating one back
+      scroller.addEventListener("click", (e) => { if (pick >= 0 && !e.target.closest(".slot, .liftHit, .ornament, button")) putBack(); });
+      // the page was rebuilt (a save, a new look): the book that was out stays out, with no second lift
+      const was = liftMemory.get(key), wi = was ? books.findIndex((b) => b.id === was) : -1;
+      if (wi >= 0 && !lyingAt(wi)) { pick = wi; op3[wi] = 1; }
     }
     if (is3dMode) {
       // v424: the shelf is in 3D from its first frame (it used to show the flat books until the 3D ones were built, and its floor
@@ -1419,6 +1452,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       const slot = h(`<button type="button" class="slot" tabindex="-1"></button>`);
       // a lying book is never picked by swiping; a tap just opens it
       slot.onclick = () => (i === front || b.pose === "lie" ? openBook(b.id) : is3dMode ? pick3(i) : goTo(i));
+      // v469: in 3D the book's own place in the row is closed up while it floats; a tap on what is left of it opens its page
       stage.append(slot); slots.push(slot);
     });
 
@@ -1637,7 +1671,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
         const b = books[i];
         const o = Math.max(0, Math.min(1, 1 - Math.abs(i - g)));
         // a book lying in a pile stays lying when it is picked; only upright books turn to show their cover
-        const open = b && b.pose === "lie" ? 0 : is3dMode ? op3[i] || 0 : o * o * (3 - 2 * o);
+        const open = b && b.pose === "lie" ? 0 : is3dMode ? 0 /* v469: books no longer turn in the row; a picked one is lifted out */ : o * o * (3 - 2 * o);
         opens.push(open);
         if (!b) { base.push(30); poses.push("stand"); dm.push(null); continue; }
         const D_ = dims(b, H), a = ((1 - open) * Math.PI) / 2;
@@ -1700,6 +1734,10 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
         if (poses[i] === "lean") { const p = leanA(i) * (1 - opens[i]); feet[i] = leanFoot(i); widths.push(base[i] * Math.cos(p) + feet[i] + 1); continue; }
         widths.push(base[i]);
       }
+      // v469: the row closes up where a book has been taken out, starting just after it has slid clear of its neighbours
+      const gapK = (L) => { const t = Math.max(0, Math.min(1, (L - 0.2) / 0.8)); return t * t * (3 - 2 * t); };
+      const fullW = widths.slice();
+      if (is3dMode) for (let i = 0; i < count; i++) if (op3[i] > 0 && !groupOf.has(i)) widths[i] *= 1 - gapK(op3[i]);
       const ornW = (o) => (onPile.has(o) ? 0 : o.w);
       // the row stays put; it only slides when it is wider than the screen
       const fl = Math.floor(f);
@@ -1749,6 +1787,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
         if (sh) sh.style.visibility = slot.style.visibility;
         if (!vis && !groupOf.has(i)) continue;
         slot.style.width = base[i] + "px";
+        slot.classList.toggle("lifted", is3dMode && op3[i] > 0.3); // v469: its empty place in the row takes no taps
         const pose = poses[i], open = opens[i];
         if (groupOf.has(i)) {
           // in a pile: lying on the books below it; while it is chosen it stands up beside the pile and turns its cover to you
@@ -1862,7 +1901,8 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
           const fk = FONTS[b.spineFont] ? b.spineFont : FONTS[state.settings.spineFont] ? state.settings.spineFont : "classic";
           items.push({ id: b.id, h: D_.h, w: D_.w, d: D_.d, base: base[i], open: opens[i], A: [m.a, m.b, m.c, m.d, m.e, m.f],
             ox: base[i] * (isNaN(to[0]) ? 0.5 : to[0]), oy: D_.h * (isNaN(to[1]) ? 0.5 : to[1]),
-            rec: parseFloat(slot.style.getPropertyValue("--rec") || 0) * 2, visible: slot.style.visibility !== "hidden",
+            rec: parseFloat(slot.style.getPropertyValue("--rec") || 0) * 2, visible: slot.style.visibility !== "hidden" || op3[i] > 0,
+            lift: is3dMode ? op3[i] || 0 : 0, gapDx: (widths[i] - fullW[i]) / 2,
             color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor), font: FONTS[fk],
             title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h) });
         }
@@ -1884,6 +1924,12 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
               light: D.ORNAMENTS[kind] && D.ORNAMENTS[kind].light ? { ...D.ORNAMENTS[kind].light, vw: D.ORNAMENTS[kind].vw, on: o.el.classList.contains("lit") } : null });
           }
           const fl = b3d.sync(items, { stageH: stage.clientHeight, viewW, H, topD, objs });
+          // v469: the floating book's touch area follows where it is drawn
+          const lb = fl && fl.liftBox;
+          if (lb && pick >= 0 && books[pick] && lb.id === books[pick].id) {
+            liftHit.hidden = false; liftHit.setAttribute("aria-label", "Open " + books[pick].title);
+            liftHit.style.cssText = `left:${lb.x0.toFixed(1)}px;top:${lb.y0.toFixed(1)}px;width:${(lb.x1 - lb.x0).toFixed(1)}px;height:${(lb.y1 - lb.y0).toFixed(1)}px`;
+          } else liftHit.hidden = true;
           // the painted shelf floor is stretched to the 3D floor's depth, so the real shadows land on it in the right place
           // v429 (osamu): the lipstick lamp stands a little further back: drawn smaller and higher, as perspective from the eye would
           if (fl && fl.lampBack) {
@@ -1916,7 +1962,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
     function drawCaption() {
       const b = books[front];
       caption.replaceChildren();
-      if (!b && books.length) { caption.append(h(`<span class="hint">${is3dMode ? "Tap a book to turn it to you" : "Swipe to pick a book"}</span>`)); return; }
+      if (!b && books.length) { caption.append(h(`<span class="hint">${is3dMode ? "Tap a book to take it out" : "Swipe to pick a book"}</span>`)); return; }
       if (!b) { caption.append(h(`<span class="hint">${esc(opts.empty || "Add a book to start this shelf.")}</span>`)); return; }
       const main = h(`<button type="button" class="capMain"><span class="capTitle">${esc(b.title)}</span><span class="capMeta"><span>${esc(b.author)}</span></span></button>`);
       if (b.rating) main.querySelector(".capMeta").append(starsEl(b.rating, null, 12));
@@ -1969,6 +2015,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       if (e.key === "ArrowRight") { e.preventDefault(); goTo(at + 1, false, 1); }
       else if (e.key === "ArrowLeft") { e.preventDefault(); goTo(at - 1, false, -1); }
       else if (e.key === "Enter" && books[front]) openBook(books[front].id);
+      else if (e.key === "Escape" && pick >= 0) { e.preventDefault(); putBack(); }
     });
     const ro = new ResizeObserver(() => { if (is3dMode) { build(); layout(); return; } const keep = front < 0 ? scrollMemory.get(key) || 0 : front; build(); front = -1; goTo(keep, true); layout(); });
     ro.observe(scroller);
