@@ -34,7 +34,29 @@
     bold: { cw: 0.42, label: "Tall capitals", family: "'Bebas Neue', 'Inter Tight', sans-serif", weight: 400, upper: true },
     script: { cw: 0.4, label: "Handwritten", family: "'Caveat', cursive", weight: 600, upper: false },
     typewriter: { cw: 0.6, label: "Typewriter", family: "'Courier Prime', 'Courier New', monospace", weight: 700, upper: false },
+    fell: { cw: 0.5, label: "Old print", family: "'IM Fell English', Georgia, serif", weight: 400, upper: false },
+    gothic: { cw: 0.46, label: "Gothic", family: "'Pirata One', 'Cinzel', serif", weight: 400, upper: false },
   };
+  /* v465 (osamu: "as soon as I add a book the spine is done and matches it, the font as well"): the lettering is chosen from
+     what the book is. Open Library's subjects for the work are matched against these, first match wins; then the year. */
+  const GENRE_FONTS = [
+    [/horror|ghost|vampire|gothic|haunted|supernatural|occult|zombie|demon/i, "gothic", "none"],
+    [/fantasy|dragon|magic|wizard|fairy tale|fairies|mytholog|elves|sword/i, "roman", "upper"],
+    [/science fiction|sci-fi|space|dystopia|robot|cyberpunk|time travel|aliens/i, "geometric", "upper"],
+    [/thriller|suspense|crime|detective|mystery|murder|spy|espionage|serial killer|psycholog.*fiction/i, "bold", "upper"],
+    [/romance|love stor|romantic|love$/i, "display", "none"],
+    [/poetry|poems/i, "garamond", "none"],
+    [/humou?r|comic|funny|satire/i, "fat", "none"],
+    [/young adult|juvenile|teen|coming of age|high school/i, "modern", "none"],
+    [/biograph|memoir|history|self-help|business|psychology|philosophy|science|essays|nonfiction|non-fiction/i, "condensed", "upper"],
+    [/classic|literature|literary|victorian|19th century|18th century/i, "baskerville", "none"],
+  ];
+  function genreFont(subjects, year) {
+    const all = (subjects || []).join(" | ");
+    for (const [re, f, c] of GENRE_FONTS) if (re.test(all)) return { font: f, tcase: c };
+    if (year && year < 1940) return { font: "fell", tcase: "none" };
+    return { font: "classic", tcase: "none" };
+  }
   const SIZES = { small: ["Small", 0.86], regular: ["Regular", 1], large: ["Large", 1.1] };
   const BUILTIN_SHELVES = [["reading", "Reading"], ["to_read", "To read"], ["read", "Read"], ["did_not_finish", "Did not finish"]];
   /** Built-in shelves (they drive started/finished dates) plus the ones you make. Any shelf can be renamed. */
@@ -56,6 +78,9 @@
   };
   const inkOn = (hex) => (lum(hex) > 0.4 ? "#1b1508" : "#ffffff");
   // Pick whichever ink reads better on this spine (WCAG contrast), not a fixed brightness cut-off.
+  // v465: the lettering colour the cover itself uses (measured with the spine colour), if it still reads on the spine
+  const contrast = (a, b) => { const x = lum(a) + 0.05, y = lum(b) + 0.05; return x > y ? x / y : y / x; };
+  const coverInk = (b) => (b && !b.spineManual && b.titleInk && contrast(b.titleInk, b.spineColor) >= 4 ? b.titleInk : spineInk(b && b.spineColor));
   const spineInk = (hex) => { const L = lum(hex), dark = (L + 0.05) / (lum("#2a1d14") + 0.05), light = (lum("#f5ead8") + 0.05) / (L + 0.05); return dark >= light ? "#2a1d14" : "#f5ead8"; };
 
   /** A whole colour scheme worked out from one background colour (for "Your colour"). */
@@ -419,6 +444,16 @@
       pageCount: d.number_of_pages_median || null, year: d.first_publish_year || null,
     }));
   }
+  /** v465: what the book is (Open Library subjects of the work), for its spine lettering. */
+  async function findSubjects(book) {
+    try {
+      let key = book.olKey;
+      if (!key) { const r = await searchBooks(`${book.title} ${book.author}`); key = r[0] && r[0].olKey; }
+      if (!key) return [];
+      const j = await (await fetch(`${OL}${key}.json`)).json();
+      return (j.subjects || []).map(String).slice(0, 40);
+    } catch (e) { return null; }
+  }
   const cleanText = (t) => t.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").split(/\n-{3,}/)[0]
     .replace(/\(\[source\]\[\d+\]\)/gi, "").replace(/\r\n?/g, "\n").replace(/([^\n])\n(?!\n)/g, "$1 ")
     .replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 4000);
@@ -472,7 +507,24 @@
     }
     let best = null;
     for (const e of buckets.values()) if (!best || e.n > best.n) best = e;
-    return { color: "#" + [best.r, best.g, best.b].map((v) => Math.round(v / best.n).toString(16).padStart(2, "0")).join(""), inset: x0 / W };
+    const hx = (e) => "#" + [e.r, e.g, e.b].map((v) => Math.round(v / e.n).toString(16).padStart(2, "0")).join("");
+    const color = hx(best);
+    // v465: the cover's lettering colour. Over the whole cover, colours that cover a fair patch (lettering, not noise) and
+    // stand out from the spine colour; vivid and high-contrast ones win (titles are printed to be seen).
+    const all = g.getImageData(0, 0, W, H).data, cb = new Map();
+    for (let i = 0; i < all.length; i += 4) {
+      const k = (all[i] >> 5) * 64 + (all[i + 1] >> 5) * 8 + (all[i + 2] >> 5);
+      const e = cb.get(k) || { n: 0, r: 0, g: 0, b: 0 }; e.n++; e.r += all[i]; e.g += all[i + 1]; e.b += all[i + 2]; cb.set(k, e);
+    }
+    let ink = null, top = 0; const total = W * H;
+    for (const e of cb.values()) {
+      if (e.n < total * 0.006 || e.n > total * 0.35) continue;
+      const c = hx(e), cr = contrast(c, color); if (cr < 4) continue;
+      const r = e.r / e.n, gg = e.g / e.n, bb = e.b / e.n, sat = (Math.max(r, gg, bb) - Math.min(r, gg, bb)) / 255;
+      const sc = Math.min(cr, 8) * Math.sqrt(e.n / total) * (1 + sat * 0.8);
+      if (sc > top) { top = sc; ink = c; }
+    }
+    return { color, inset: x0 / W, ink };
   }
   function loadImg(url, cors) {
     return new Promise((resolve) => {
@@ -485,11 +537,11 @@
   }
   async function measureCover(url) {
     let img = await loadImg(url, true);
-    let color = null, inset = null;
-    if (img) { try { ({ color, inset } = sampleEdge(img)); } catch (e) { /* host refused colour reading */ } }
+    let color = null, inset = null, ink = null;
+    if (img) { try { ({ color, inset, ink } = sampleEdge(img)); } catch (e) { /* host refused colour reading */ } }
     else img = await loadImg(url, false); // host has no CORS: we still get the shape, not the colour
     if (!img) return { aspect: null, color: null };
-    return { aspect: Math.round((img.naturalWidth / img.naturalHeight) * 1000) / 1000, color, inset };
+    return { aspect: Math.round((img.naturalWidth / img.naturalHeight) * 1000) / 1000, color, inset, ink };
   }
 
   // ---------------------------------------------------------------- helpers
@@ -675,20 +727,21 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
   function autoDesign(b) {
     const { h: hh, d } = dims(b, 230);
     const k = 230 / hh;
-    const fontKey = FONTS[b.spineFont] ? b.spineFont : FONTS[state.settings.spineFont] ? state.settings.spineFont : "classic";
-    const font = FONTS[fontKey];
+    const auto = b.autoFont && FONTS[b.autoFont.font] ? b.autoFont : null;
+    const fontKey = FONTS[b.spineFont] ? b.spineFont : auto ? auto.font : FONTS[state.settings.spineFont] ? state.settings.spineFont : "classic";
+    const font = FONTS[fontKey], upper = font.upper || (!b.spineFont && auto && auto.tcase === "upper");
     const custom = (b.spineText || "").trim();
     const words = custom || b.title;
     const surname = (b.author.split(",")[0].trim().split(" ").pop()) || "";
     const longest = Math.max(...words.split("\n").map((l) => l.trim().length), 1);
     const lines = custom ? words.split("\n").length : 1;
     const withAuthor = !!surname && d >= 18 && !custom;
-    const fit = Math.min((d * 0.5) / lines, (hh * (withAuthor ? 0.6 : 0.78)) / (longest * font.cw));
+    const fit = Math.min((d * 0.5) / lines, (hh * (withAuthor ? 0.6 : 0.78)) / (longest * font.cw * (upper ? 1.18 : 1)));
     const size = b.spineSize || Math.round(Math.max(7.5, Math.min(14, fit)) * 2) / 2;
     const aSize = Math.max(6, Math.min(9, size * 0.62, d * 0.3, (hh * 0.17) / (Math.max(surname.length, 1) * 0.95)));
     return {
       dir: "down",
-      title: { show: true, text: words, font: fontKey, size: +(size * k).toFixed(1), pos: withAuthor ? 44 : 50, shift: 0, spacing: font.upper ? 8 : 1, tcase: font.upper ? "upper" : "none", bold: false, color: null },
+      title: { show: true, text: words, font: fontKey, size: +(size * k).toFixed(1), pos: withAuthor ? 44 : 50, shift: 0, spacing: upper ? 8 : 1, tcase: upper ? "upper" : "none", bold: false, color: null },
       author: { show: withAuthor, text: surname, font: "sans", size: +(aSize * k).toFixed(1), pos: 88, shift: 0, spacing: 16, tcase: "upper", bold: false, color: null, soft: true },
       extra: { show: false, text: "", font: "sans", size: 7, pos: 8, shift: 0, spacing: 20, tcase: "upper", bold: false, color: null, soft: true },
     };
@@ -697,14 +750,14 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
   // v428: the same spine layout for the 3D books: every shown line with its final font, size (at this book's height), place and colour
   function design3d(b, hh) {
     if (spineUrl(b)) return null; // a painted spine is a picture, not a layout
-    const dsn = b.spineDesign || autoDesign(b), ink = spineInk(b.spineColor), scale = hh / 230, parts = [];
+    const dsn = b.spineDesign || autoDesign(b), ink = coverInk(b), scale = hh / 230, parts = [];
     for (const key of ["title", "author", "extra"]) {
       const part = dsn[key];
       if (!part || !part.show || !part.text || !part.text.trim()) continue;
       const f = FONTS[part.font] || FONTS.classic;
       parts.push({ text: part.tcase === "upper" ? part.text.toUpperCase() : part.tcase === "lower" ? part.text.toLowerCase() : part.text,
         family: f.family, weight: part.bold ? 800 : f.weight, size: +(part.size * scale).toFixed(2), spacing: (part.spacing || 0) / 100,
-        pos: part.pos, shift: part.shift || 0, color: part.color || mix(ink, b.spineColor, part.soft ? 0.22 : 0.08) });
+        pos: part.pos, shift: part.shift || 0, color: part.color || mix(ink, b.spineColor, part.soft ? 0.22 : 0.04) });
     }
     return { dir: dsn.dir, parts };
   }
@@ -713,7 +766,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
   function book3dOpts(b, base) {
     const D_ = dims(b, base), fk = FONTS[b.spineFont] ? b.spineFont : FONTS[state.settings.spineFont] ? state.settings.spineFont : "classic";
     return { h: D_.h, w: D_.w, d: D_.d, color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor),
-      font: FONTS[fk], title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h), coverSpine: !b.spineDesign && !!b.coverUrl };
+      font: FONTS[fk], title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h) };
   }
   const can3d = () => !!(window.Books3D && window.Books3D.ready() && !window.Books3D.failed);
 
@@ -1728,7 +1781,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
             ox: base[i] * (isNaN(to[0]) ? 0.5 : to[0]), oy: D_.h * (isNaN(to[1]) ? 0.5 : to[1]),
             rec: parseFloat(slot.style.getPropertyValue("--rec") || 0) * 2, visible: slot.style.visibility !== "hidden",
             color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor), font: FONTS[fk],
-            title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h), coverSpine: !b.spineDesign && !!b.coverUrl });
+            title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h) });
         }
         try {
           // the objects standing on the shelf cast real shadows too: each one's silhouette, where it stands
@@ -2383,12 +2436,14 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
     async function addBook(r, row, epubFile) {
       if (row) { row.disabled = true; row.querySelector(".rAdd").replaceChildren(h(`<span class="spinner"></span>`)); }
       const status = body.querySelector("#addStatus").value;
-      const [cover, summary] = await Promise.all([
+      const [cover, summary, subjects] = await Promise.all([
         r.coverUrl ? measureCover(r.coverUrl) : Promise.resolve({}),
         r.olKey ? findSummary(r) : Promise.resolve(""),
+        findSubjects(r),
       ]);
       const b = newBook({ ...r, status, summary, coverAspect: cover.aspect, spineColor: cover.color || undefined });
-      if (cover.color) { b.edgeV = 2; b.edgeInset = cover.inset; }
+      if (cover.color) { b.edgeV = 3; b.edgeInset = cover.inset; b.titleInk = cover.ink || null; }
+      if (subjects) b.autoFont = genreFont(subjects, r.year);
       state.books.push(b); save();
       if (epubFile) { try { await window.ShelfReader.storeFile(b.id, epubFile); } catch (e) { toast("The book was added, but the EPUB couldn't be stored."); } }
       state.filter = ""; document.getElementById("filter").value = "";
@@ -2653,13 +2708,20 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
   // and give older books a spine colour taken from their cover's edge.
   (async () => {
     let measured = false;
-    for (const b of state.books.filter((x) => x.coverUrl && (x.edgeV || 0) < 2)) {
+    for (const b of state.books.filter((x) => x.coverUrl && (x.edgeV || 0) < 3)) {
       const m = await measureCover(b.coverUrl);
       if (!m.aspect) continue; // cover didn't load (offline?): try again next visit
-      b.edgeV = 2;
+      b.edgeV = 3;
       if (m.inset != null) b.edgeInset = m.inset;
       if (m.color && !b.spineManual) b.spineColor = m.color;
+      if (m.color) b.titleInk = m.ink || null;
       measured = true;
+    }
+    // v465: older books learn what they are, for their spine lettering
+    for (const b of state.books.filter((x) => !x.autoFont && x.title)) {
+      const sub = await findSubjects(b);
+      if (sub === null) continue; // offline: next visit
+      b.autoFont = genreFont(sub, b.year); measured = true;
     }
     // v424: one rebuild after all covers are measured (it rebuilt every shelf once per book)
     if (measured) { render(); save(true); }
