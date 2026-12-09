@@ -3201,5 +3201,12 @@ html[data-bdk="bratz"] .caption { padding-top: 36px; }
 html[data-bdk="bratz"] .track::before { display: none; }
 html[data-bdk="bratz"] .stage::before { content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none;
   bottom: calc(var(--top-d) * -.5); height: var(--top-d);
-  background: url(obj/bratz-sparkle.png) 0 0 / 90px 90px, linear-gradient(to bottom, #8e0f4f 0%, #c8166e 30%, #ff4fa3 78%, #ffd0e8 96%, #ff7cbf 100%); }
+  background: url(obj/bratz-sparkle.png) 0 0 / 70px 70px, url(obj/bratz-sparkle.png) 31px 17px / 97px 97px, url(obj/bratz-glitter-pink.png) 0 0 / 100px 100px,
+    linear-gradient(to bottom, #8e0f4f 0%, #c8166e 30%, #ff4fa3 78%, #ffd0e8 96%, #ff7cbf 100%);
+  animation: bzShelfGlit 3s steps(9) infinite; }
+/* v483 (osamu: more glitter, even, not messy, and it should sparkle): an even fine pink glitter all over the top
+   (obj/bratz-glitter-pink.png, translucent flecks so the lacquer's light still shows) and two layers of white sparkle
+   flecks that step past each other, so different flecks flash, like the titles */
+@keyframes bzShelfGlit { to { background-position: 70px 26px, -66px 113px, 0 0, 0 0; } }
+@media (prefers-reduced-motion: reduce) { html[data-bdk="bratz"] .stage::before { animation: none; } }
 html[data-bdk="bratz"] .shelf.is3d .stage::before { bottom: calc(var(--b3off, 0px) * -1); }
