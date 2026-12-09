@@ -3096,10 +3096,12 @@ html[data-bdk="closet"] {
    smeared the counts). Now the outline is a real text stroke on a copy of the words (data-text) drawn just behind the
    gradient letters: crisp at any size, and the count keeps its own clean shadow. */
 html[data-ui] :is(.title, .sectionTitle), html[data-winx] :is(.title, .sectionTitle), html[data-bdk="vampireMirror"] :is(.title, .sectionTitle) {
-  filter: none !important; position: relative; }
+  filter: none !important; position: relative;
+  /* the gradient only paints inside the box, and line-height 1 cuts the tails of g, y, p: room below and above for them */
+  padding-block: .1em .24em; margin-block: -.1em -.24em; }
 html[data-ui] :is(.title, .sectionTitle)[data-text]::before, html[data-winx] :is(.title, .sectionTitle)[data-text]::before,
 html[data-bdk="vampireMirror"] :is(.title, .sectionTitle)[data-text]::before {
-  content: attr(data-text); position: absolute; inset: 0; z-index: -1; pointer-events: none; background: none;
+  content: attr(data-text); position: absolute; inset: 0; padding: inherit; box-sizing: border-box; z-index: -1; pointer-events: none; background: none;
   color: var(--tRim); -webkit-text-fill-color: var(--tRim); -webkit-text-stroke: var(--tStroke, 2px) var(--tRim);
   paint-order: stroke fill; text-shadow: var(--tSh, none); }
 html[data-winx] .sectionTitle .count { text-shadow: 0 0 3px #fff, 0 0 6px #fff; }
