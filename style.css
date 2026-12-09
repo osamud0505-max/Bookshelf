@@ -3106,3 +3106,17 @@ html[data-bdk="vampireMirror"] :is(.title, .sectionTitle)[data-text]::before {
   paint-order: stroke fill; text-shadow: var(--tSh, none); }
 html[data-winx] .sectionTitle .count { text-shadow: 0 0 3px #fff, 0 0 6px #fff; }
 html[data-bdk="vampireMirror"] .sectionTitle .count { text-shadow: 0 1px 2px #000; }
+
+/* v472 (osamu: "Only this shelf" read as plain writing in every look but Winx, so nobody knows to press it): it is a
+   small pill button everywhere, in each room's own pill material; Minimal gets a plain outlined pill */
+.sectionHead .linkBtn { flex: none; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--border, rgba(255,255,255,.14));
+  background: color-mix(in srgb, var(--foreground) 6%, transparent); color: var(--foreground); font-weight: 600; line-height: 1.2; }
+.sectionHead .linkBtn:active { transform: translateY(1px); }
+html[data-ui] .sectionHead .linkBtn {
+  border: 1.5px solid transparent !important; background: var(--uShade), var(--uPill), var(--uRim) !important; box-shadow: var(--uPillSh) !important;
+  color: var(--uInk) !important; text-shadow: var(--uInkSh, 0 1px 1.5px rgba(0,0,0,.7)); font-family: var(--uFont); font-weight: var(--uW);
+  font-style: normal; font-size: calc(var(--uFs) * .86); letter-spacing: var(--uLs); text-transform: var(--uCase); padding: 6px 13px; }
+html[data-bdk="vampireMirror"] .sectionHead .linkBtn {
+  border: 1.5px solid transparent !important; background: var(--vVelvet) padding-box, var(--vGold) border-box !important; color: var(--vInk) !important;
+  box-shadow: inset 0 1px 0 rgba(255,220,160,.12), inset 0 -4px 8px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.6) !important;
+  font-style: normal; font-weight: 700; font-size: .92rem; padding: 6px 13px; }
