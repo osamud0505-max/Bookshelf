@@ -3210,3 +3210,20 @@ html[data-bdk="bratz"] .stage::before { content: ""; position: absolute; left: 0
 @keyframes bzShelfGlit { to { background-position: 70px 26px, -66px 113px, 0 0, 0 0; } }
 @media (prefers-reduced-motion: reduce) { html[data-bdk="bratz"] .stage::before { animation: none; } }
 html[data-bdk="bratz"] .shelf.is3d .stage::before { bottom: calc(var(--b3off, 0px) * -1); }
+/* v484 (osamu: the shelf lights should shine, realistically and fun): the rhinestone bulbs along the leopard band light up in
+   a marquee chase, pink, white and lilac taking turns down the row (each bulb a hot core with a soft halo that spills
+   onto the band). Moved by stepping the glow pattern along, so only opacity-like changes happen (no filters). */
+html[data-bdk="bratz"] .plank::before { display: block; content: ""; position: absolute; left: 0; right: 0; top: -4px; height: 38px; z-index: 2; pointer-events: none;
+  mix-blend-mode: screen; box-shadow: none; filter: none;
+  background:
+    radial-gradient(circle 9px at 16px 11px, #fff 0 1.4px, rgba(255,120,200,.95) 2.4px, rgba(255,60,170,.45) 4.5px, rgba(255,60,170,0) 9px),
+    radial-gradient(circle 9px at 36px 11px, #fff 0 1.4px, rgba(255,255,255,.9) 2.4px, rgba(255,230,250,.35) 4.5px, rgba(255,230,250,0) 9px),
+    radial-gradient(circle 9px at 56px 11px, #fff 0 1.4px, rgba(200,150,255,.95) 2.4px, rgba(170,110,255,.45) 4.5px, rgba(170,110,255,0) 9px),
+    radial-gradient(circle 9px at 16px 27px, #fff 0 1.4px, rgba(200,150,255,.95) 2.4px, rgba(170,110,255,.45) 4.5px, rgba(170,110,255,0) 9px),
+    radial-gradient(circle 9px at 36px 27px, #fff 0 1.4px, rgba(255,120,200,.95) 2.4px, rgba(255,60,170,.45) 4.5px, rgba(255,60,170,0) 9px),
+    radial-gradient(circle 9px at 56px 27px, #fff 0 1.4px, rgba(255,255,255,.9) 2.4px, rgba(255,230,250,.35) 4.5px, rgba(255,230,250,0) 9px);
+  background-size: 120px 38px; background-repeat: repeat-x; background-position: 0 0;
+  animation: bzBulbs 1.8s steps(6) infinite, bzBulbPulse 1.8s ease-in-out infinite; }
+@keyframes bzBulbs { to { background-position: 120px 0, 120px 0, 120px 0, -120px 0, -120px 0, -120px 0; } }
+@keyframes bzBulbPulse { 0%, 100% { opacity: 1; } 50% { opacity: .82; } }
+@media (prefers-reduced-motion: reduce) { html[data-bdk="bratz"] .plank::before { animation: none; } }
