@@ -1922,11 +1922,6 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       if (b.rating) main.querySelector(".capMeta").append(starsEl(b.rating, null, 12));
       main.onclick = () => openBook(b.id);
       caption.append(main);
-      if (b.hasEpub && window.ShelfReader) {
-        const rd = h(`<button type="button" class="readPill" aria-label="Read ${esc(b.title)}">${b.readPct ? Math.round(b.readPct * 100) + "% · " : ""}Read</button>`);
-        rd.onclick = () => window.ShelfReader.open(b.id);
-        caption.append(rd);
-      }
       if (books.length > 1) {
         const nav = h(`<div class="nav"><span class="counter">${front + 1} / ${books.length}</span>
           <button class="navBtn" aria-label="Previous book" ${front === 0 ? "disabled" : ""}>‹</button>
@@ -2230,11 +2225,6 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       quick.querySelectorAll(".seg button[data-b]").forEach((btn) => (btn.onclick = () => stage({ binding: btn.dataset.b })));
       body.append(quick);
 
-      // read
-      const readG = h(`<div class="group"><h3 class="label">Read</h3><div></div></div>`);
-      if (window.ShelfReader) window.ShelfReader.readBox(readG.lastElementChild, b, stage);
-      body.append(readG);
-
       // summary
       const sum = h(`<div class="group"><h3 class="label">Summary</h3></div>`);
       if (b.summary) {
@@ -2481,7 +2471,6 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       <div class="row" style="flex-wrap:nowrap"><input class="input pill" id="q" type="search" placeholder="e.g. The Bell Jar" autocomplete="off"><span class="spinner" hidden></span></div>
       <label class="field"><span class="label">Put it on</span><select class="input" id="addStatus">${shelves().map(([k, l]) => `<option value="${k}" ${k === defStatus ? "selected" : ""}>${l}</option>`).join("")}</select></label>
       <div class="results"></div>
-      <label class="btn" style="cursor:pointer;align-self:flex-start">📖 Add from an EPUB file<input type="file" id="epubIn" accept=".epub,application/epub+zip" hidden></label>
       <details><summary class="hint" style="cursor:pointer">Can't find it? Add it by hand</summary>
         <div class="field" style="margin-top:10px"><input class="input" id="mTitle" placeholder="Title"><input class="input" id="mAuthor" placeholder="Author"><button class="btn primary" id="mAdd" style="align-self:flex-end">Add to shelf</button></div>
       </details></div>`);
@@ -2510,13 +2499,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       const title = body.querySelector("#mTitle").value.trim(); if (!title) return;
       addBook({ title, author: body.querySelector("#mAuthor").value.trim() });
     };
-    body.querySelector("#epubIn").onchange = async (e) => {
-      const f = e.target.files && e.target.files[0]; if (!f || !window.ShelfReader) return;
-      toast("Reading the EPUB…");
-      try { const meta = await window.ShelfReader.importEpub(f); await addBook(meta, null, f); }
-      catch (err) { console.warn(err); toast("That EPUB couldn't be read. It may be DRM-protected."); }
-    };
-    async function addBook(r, row, epubFile) {
+    async function addBook(r, row) {
       if (row) { row.disabled = true; row.querySelector(".rAdd").replaceChildren(h(`<span class="spinner"></span>`)); }
       const status = body.querySelector("#addStatus").value;
       const [cover, summary, subjects] = await Promise.all([
@@ -2528,7 +2511,6 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       if (cover.color) { b.edgeV = 3; b.edgeInset = cover.inset; b.titleInk = cover.ink || null; }
       if (subjects) b.autoFont = genreFont(subjects, r.year);
       state.books.push(b); save();
-      if (epubFile) { try { await window.ShelfReader.storeFile(b.id, epubFile); } catch (e) { toast("The book was added, but the EPUB couldn't be stored."); } }
       state.filter = ""; document.getElementById("filter").value = "";
       if (state.shelf !== "all" && state.shelf !== status) state.shelf = status;
       render();
@@ -2656,14 +2638,6 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
         body.append(mo);
       }
 
-      // the bookmark that marks your page in the reader
-      const bmg = h(`<div class="group"><h3 class="label">Bookmark</h3><p class="hint">What marks your page in the reader. Each look picks one to match; choose another any time.</p><div class="bmPick"></div></div>`);
-      for (const k of Object.keys(D.BOOKMARKS)) {
-        const btn = h(`<button class="bmBtn" aria-pressed="${D.bookmarkKind ? D.bookmarkKind(s.bookmark) === k : (s.bookmark || "ribbon") === k}"><span class="bmArt">${D.bookmarkSvg(k, 22)}</span><span class="name">${esc(D.BOOKMARKS[k].label)}</span></button>`);
-        btn.onclick = () => set({ bookmark: k });
-        bmg.lastElementChild.append(btn);
-      }
-      body.append(bmg);
       if (window.ShelfAmbience) body.append(window.ShelfAmbience.controls());
 
 
