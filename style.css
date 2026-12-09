@@ -3117,3 +3117,20 @@ html[data-bdk="vampireMirror"] .sectionHead .linkBtn {
   border: 1.5px solid transparent !important; background: var(--vVelvet) padding-box, var(--vGold) border-box !important; color: var(--vInk) !important;
   box-shadow: inset 0 1px 0 rgba(255,220,160,.12), inset 0 -4px 8px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.6) !important;
   font-style: normal; font-weight: 700; font-size: .92rem; padding: 6px 13px; }
+
+/* v484: Bratz room moving lights (bratz.js bratzLights). Everything is a soft glow added over the picture's own lamps. */
+#backdrop .bratzFx i { position: absolute; display: block; transform: translate(-50%, -50%); pointer-events: none; border-radius: 50%; mix-blend-mode: screen; }
+#backdrop .bratzFx .bzBulb { width: 2.9%; aspect-ratio: 1; background: radial-gradient(circle, rgba(255,250,232,1) 0 22%, rgba(255,226,180,.55) 40%, rgba(255,190,150,0) 70%); animation: bzChase 3.8s linear infinite var(--d); }
+@keyframes bzChase { 0%, 100% { opacity: .95; } 6% { opacity: .1; } 14% { opacity: .95; } 50% { opacity: .8; } }
+#backdrop .bratzFx .bzPend { width: 22%; aspect-ratio: 1.6; background: radial-gradient(ellipse at 50% 45%, rgba(255,236,200,.55), rgba(255,170,200,.18) 45%, rgba(255,120,190,0) 70%); animation: bzBreathe 6.5s ease-in-out infinite var(--d); }
+@keyframes bzBreathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+#backdrop .bratzFx .bzSpot { width: 4.6%; aspect-ratio: 1; background: radial-gradient(circle, rgba(255,245,235,.9) 0 18%, rgba(255,200,230,.35) 45%, rgba(255,160,220,0) 70%); animation: bzBreathe 4.2s ease-in-out infinite var(--d); }
+#backdrop .bratzFx .bzPool { width: 13%; aspect-ratio: .75; background: radial-gradient(ellipse at 50% 30%, rgba(255,90,190,.5), rgba(255,90,190,0) 68%); animation: bzPool 10.2s ease-in-out infinite var(--d); }
+@keyframes bzPool { 0%, 100% { opacity: .35; filter: hue-rotate(0deg); } 33% { opacity: .8; } 50% { filter: hue-rotate(-45deg); } 66% { opacity: .45; } }
+#backdrop .bratzFx .bzStar { width: calc(.55% * var(--s)); aspect-ratio: 1; background: radial-gradient(circle, #fff 0 35%, rgba(255,220,250,0) 70%); box-shadow: 0 0 6px 1px rgba(255,210,245,.7); animation: bzTwinkle var(--t) ease-in-out infinite var(--d); }
+@keyframes bzTwinkle { 0%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(.4); } 45% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 60% { opacity: .8; } }
+#backdrop .bratzFx .bzGlint { width: 3.4%; aspect-ratio: 1; border-radius: 0; opacity: 0;
+  background: linear-gradient(90deg, transparent 0 46%, #fff 50%, transparent 54%) center / 100% 14% no-repeat, linear-gradient(0deg, transparent 0 46%, #fff 50%, transparent 54%) center / 14% 100% no-repeat, radial-gradient(circle, rgba(255,255,255,.95) 0 10%, rgba(255,200,240,0) 40%);
+  animation: bzGlint var(--t) ease-in-out infinite var(--d); }
+@keyframes bzGlint { 0%, 84%, 100% { opacity: 0; transform: translate(-50%, -50%) scale(.2) rotate(0deg); } 90% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(25deg); } 95% { opacity: 0; transform: translate(-50%, -50%) scale(.5) rotate(45deg); } }
+@media (prefers-reduced-motion: reduce) { #backdrop .bratzFx i { animation: none !important; } #backdrop .bratzFx .bzStar, #backdrop .bratzFx .bzGlint { display: none; } }
