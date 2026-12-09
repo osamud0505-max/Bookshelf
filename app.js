@@ -2671,6 +2671,31 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       shelfG.querySelector("button").onclick = () => openShelves();
       body.append(shelfG);
 
+      // v468 (osamu): put every book back on the automatic matching spine in one go. Painted pictures are only cleared by
+      // the second button; both need a second tap, and Undo brings everything back.
+      const spG = h(`<div class="group"><h3 class="label">Spines</h3>
+        <p class="hint">Put every book back on the automatic spine: cover colour, the cover's lettering colour and a layout that suits the book.</p>
+        <div class="row"><button class="btn small" id="spReset">Reset all spines</button></div>
+        <div class="row"><button class="btn small" id="spResetAll">Reset all spines, painted ones too</button></div>
+        <p class="hint">The first keeps the spines you painted with Gemini. The second removes those pictures as well: Undo brings them back only until you close the app, so save a backup first if you might want them.</p></div>`);
+      const resetSpines = (btn, painted) => {
+        if (!btn.dataset.sure) { btn.dataset.sure = "1"; const was = btn.textContent; btn.textContent = "Tap again to reset"; setTimeout(() => { if (btn.isConnected) { delete btn.dataset.sure; btn.textContent = was; } }, 3500); return; }
+        let n = 0;
+        for (const b of state.books) {
+          const had = b.spineDesign || b.spineFont || b.spineSize || b.spineText || b.spineManual || b.spineLayout || (painted && b.spineArt);
+          Object.assign(b, { spineDesign: null, spineFont: null, spineSize: null, spineText: "", spineManual: false, spineLayout: null, edgeV: 0 });
+          if (painted) b.spineArt = null;
+          if (had) n++;
+        }
+        save(); render(); closeSheet();
+        toast(`Spines reset${n ? ` (${n} book${n === 1 ? "" : "s"} changed)` : ""}. Undo brings them back.`);
+        // colours are measured again from the covers
+        (async () => { let any = false; for (const b of state.books.filter((x) => x.coverUrl)) { const m = await measureCover(b.coverUrl); if (!m.aspect) continue; b.edgeV = 3; if (m.color) { b.spineColor = m.color; b.titleInk = m.ink || null; } any = true; } if (any) { render(); save(true); } })();
+      };
+      spG.querySelector("#spReset").onclick = (e) => resetSpines(e.currentTarget, false);
+      spG.querySelector("#spResetAll").onclick = (e) => resetSpines(e.currentTarget, true);
+      body.append(spG);
+
       const backup = h(`<div class="group"><h3 class="label">Backup</h3>
         <p class="hint">Your books live only in this browser. Save a backup now and then, and before clearing browser data or switching phones.</p><p class="hint versionTag">Version ${esc((document.querySelector('script[src*="app.js"]')?.getAttribute("src").match(/v=(\d+)/) || [, "?"])[1])}</p>
         <div class="row"><button class="btn small" id="exp">Save a backup file</button><label class="btn small" for="imp">Restore from a backup<input type="file" id="imp" accept="application/json,.json" hidden></label></div>
