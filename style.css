@@ -1004,6 +1004,11 @@ body.arrangingDecor .fab, body.arrangingDecor .fabShelf { opacity: 0; pointer-ev
 .spRow input[type=range] { width: 100%; accent-color: var(--primary); }
 .spRow.muted label { color: var(--muted-fg); text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted-fg) 60%, transparent); }
 .spRow.muted input[type=range] { opacity: .4; }
+.spMine { display: flex; align-items: center; gap: 10px; min-height: 30px; padding-left: 36px; font-size: .78rem; }
+.spMine span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted-fg); }
+.spLink { border: 0; background: none; padding: 4px 0; font: inherit; color: var(--primary); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.spAdd { text-decoration: none; font-weight: 600; }
+.spNote { margin: 0 0 2px 36px; font-size: .7rem; color: var(--muted-fg); }
 .spMute, .spIcon { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 999px; color: var(--foreground); }
 .spMute { border: 1px solid var(--border); background: var(--surface); cursor: pointer; }
 .spMute[aria-pressed=true] { color: var(--muted-fg); }

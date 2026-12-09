@@ -455,9 +455,35 @@
   function setLayer(key, id, patch) {
     pref.mix[key] = pref.mix[key] || {};
     pref.mix[key][id] = { ...mixOf(key, id), ...patch }; savePref();
-    if (room && roomKey === key && room.layers[id]) { const g = room.layers[id].gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(layerLevel(key, id), t + 0.25); }
+    if (room && roomKey === key && room.layers[id]) { const g = room.layers[id].gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(layerLevel(key, id) * (id === MINE ? MINE_GAIN : 1), t + 0.25); }
   }
 
+  // ------------------------------------------------------------------ your own music (v480)
+  // A song you pick from your phone plays in the room as its own layer. The file stays in this browser
+  // (IndexedDB) and is never uploaded anywhere. The six Winx rooms share one song.
+  const MINE = "mine", MINE_GAIN = 0.15; // shop-bought songs are mastered far louder than the room recordings
+  const groupOf = (key) => (/^winx[A-Z]/.test(key) ? "winx" : key);
+  let mineDb = null; const mineMeta = {}; // group -> { name } once known, null when there is none
+  const openDb = () => mineDb || (mineDb = new Promise((ok, no) => {
+    try { const r = indexedDB.open("shelf.mymusic", 1); r.onupgradeneeded = () => r.result.createObjectStore("files"); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); }
+  }));
+  const dbDo = (mode, fn) => openDb().then((db) => new Promise((ok, no) => { const tx = db.transaction("files", mode), q = fn(tx.objectStore("files")); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => no(tx.error); }));
+  const getMine = (group) => dbDo("readonly", (st) => st.get(group)).catch(() => null);
+  const setMine = (group, file) => dbDo("readwrite", (st) => st.put({ blob: file, name: file.name }, group));
+  const delMine = (group) => dbDo("readwrite", (st) => st.delete(group));
+  const knowMine = (group) => (group in mineMeta ? Promise.resolve(mineMeta[group]) : getMine(group).then((x) => (mineMeta[group] = x ? { name: x.name } : null)));
+  let minePending = null; // a song the browser would not start without a tap: started on the next tap
+  function playMine(R, group, gain) {
+    let dead = false, url = "", el = null;
+    R.onStop(() => { dead = true; if (el) { el.pause(); el.removeAttribute("src"); el.load(); } if (url) URL.revokeObjectURL(url); if (minePending === go) minePending = null; });
+    const go = () => { if (!dead && el) el.play().then(() => { if (minePending === go) minePending = null; }, () => { minePending = go; }); };
+    getMine(group).then((x) => {
+      if (dead || !x || !x.blob) return;
+      url = URL.createObjectURL(x.blob); el = new Audio(); el.src = url; el.loop = true; el.preload = "auto";
+      try { ctx.createMediaElementSource(el).connect(gain); } catch (e) { return; }
+      go();
+    });
+  }
   // evens out how loud the rooms are against each other
   const ROOM_GAIN = { nook: 3, cottage: 1, starry: 1, forest: 1, castle: 1, library: 1, candle: 1, vampire: 1, victorian: 1, bordello: 1, academia: 1, loft: 1, teahouse: 0.8, closet: 1 };
   // ------------------------------------------------------------------ playing the right room
@@ -479,8 +505,11 @@
       const g = ctx.createGain(); g.gain.value = layerLevel(key, id); g.connect(room.out);
       make(makeRoom(g, room.shared)); room.layers[id] = g;
     }
+    { const g = ctx.createGain(); g.gain.value = layerLevel(key, MINE) * MINE_GAIN; g.connect(room.out); room.layers[MINE] = g; playMine(makeRoom(g, room.shared), groupOf(key), g); }
     room.out.gain.setValueAtTime(0, t); room.out.gain.linearRampToValueAtTime(ROOM_GAIN[key] || 1, t + 1);
   }
+  /** Start the room again from scratch (after you add or remove your own song). */
+  const restart = () => { roomKey = "\u0000"; update(); };
   function start() {
     if (!pref.on) return;
     if (!ctx) {
@@ -491,7 +520,7 @@
     setLevel(0.8); update();
   }
   // sound may only start from a tap or key press
-  const kick = () => { if (pref.on && (!ctx || ctx.state !== "running")) start(); };
+  const kick = () => { if (pref.on && (!ctx || ctx.state !== "running")) start(); if (minePending) minePending(); };
   // on a phone a touch only counts once the finger lifts, so listen to every kind of first touch
   ["pointerdown", "pointerup", "touchend", "click", "keydown"].forEach((ev) => addEventListener(ev, kick, true));
   // and try straight away: browsers allow it for an app added to the home screen, or a site you play sound on often
@@ -537,6 +566,17 @@
       h += `<div class="spHead"><span>Room sound</span><button type="button" class="spSwitch" id="sp-on" role="switch" aria-checked="${pref.on}"><i></i><span class="sr">Room sound</span></button></div>`;
       h += `<div class="spGroup${pref.on ? "" : " off"}">` + row("all", "All room sounds", false, pref.vol, 1, " master").replace(/<button[^>]*data-mute="all"[^]*?<\/button>/, `<span class="spIcon">${ICON_ON}</span>`);
       for (const [id, name] of layers) { const x = mixOf(key, id); h += row("l-" + id, name, x.m, x.v, 1.5); }
+      const group = groupOf(key);
+      if (!(group in mineMeta)) knowMine(group).then(() => panel && renderPanel());
+      const mine = mineMeta[group];
+      if (mine) {
+        const x = mixOf(key, MINE);
+        h += row("l-" + MINE, "Your music", x.m, x.v, 1.5);
+        h += `<div class="spMine"><span title="${esc(mine.name)}">♪ ${esc(mine.name)}</span><button type="button" class="spLink" data-mine="pick">Change</button><button type="button" class="spLink" data-mine="remove">Remove</button></div>`;
+      } else if (group in mineMeta) {
+        h += `<div class="spMine"><button type="button" class="spLink spAdd" data-mine="pick">＋ Add your own music</button></div>`;
+      }
+      h += `<p class="spNote">${group === "winx" ? "One song for all the Winx rooms. " : ""}Your song stays on this device only.</p>`;
       h += `</div><hr>`;
     }
     h += row("sfx", "Books and pages", !!pref.sfxMute, pref.sfx, 2);
@@ -546,6 +586,18 @@
     const t = e.target, key = look();
     const sw = t.closest("#sp-on");
     if (sw && e.type === "click") { setOn(!pref.on); return; }
+    const mb = t.closest("[data-mine]");
+    if (mb && e.type === "click") {
+      const group = groupOf(key);
+      if (mb.dataset.mine === "remove") { delMine(group).then(() => { mineMeta[group] = null; restart(); renderPanel(); }); return; }
+      const inp = document.createElement("input"); inp.type = "file"; inp.accept = "audio/*,.mp3,.m4a,.wav,.ogg,.aac";
+      inp.onchange = () => {
+        const f = inp.files && inp.files[0]; if (!f) return;
+        setMine(group, f).then(() => { mineMeta[group] = { name: f.name }; setLayer(key, MINE, { m: false }); if (pref.on) { start(); restart(); } renderPanel(); },
+          () => { mb.textContent = "Could not save that file"; });
+      };
+      inp.click(); return;
+    }
     const m = t.closest("[data-mute]");
     if (m && e.type === "click") {
       const id = m.dataset.mute;
