@@ -3091,3 +3091,7 @@ html[data-bdk="closet"] {
   -webkit-tap-highlight-color: transparent; }
 .liftHit[hidden] { display: none; }
 .shelf.is3d .slot.lifted { pointer-events: none; }
+/* v472 (osamu: "I touch one book and another opens"): the invisible flat books inside each slot are drawn with 3D CSS and
+   spread well past their slot, over their neighbours, so a tap could land on the wrong book. In 3D only the slot itself, which
+   lines up with the 3D book, takes the touch */
+.shelf.is3d .slot > * { pointer-events: none !important; }
