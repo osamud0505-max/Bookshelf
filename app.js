@@ -3,6 +3,7 @@
   "use strict";
 
   // ---------------------------------------------------------------- appearance
+  const ROOM_UI = new Set(["libraryStacks", "study", "teaNight", "castleIvy", "witchTower", "night", "loftDusk", "cabinNight", "cottageRoses", "galleryWall", "damask", "greenDamask", "enchanted", "closet"]);
   const THEMES = {
     graphite: { label: "Graphite", t: ["#131318", "#eeedf3", "#1c1c23", "#1f1f27", "#24242c", "#8e8c9c", "#2d2d37", "#2c2c36", "#3a3a46", "dark"] },
     midnight: { label: "Midnight", t: ["#0e1424", "#e8edf8", "#161e33", "#18213a", "#1c2640", "#8592b0", "#26314f", "#253153", "#33405f", "dark"] },
@@ -91,6 +92,8 @@
     set("--backdrop", [...veil, ...vignette, bd.css()].join(","));
     document.documentElement.dataset.bd = bd.tone ? "1" : "";
     document.documentElement.dataset.bdk = s.backdrop || "";
+    // v463: rooms whose buttons, pills, search bar and titles are made of the room's own materials (style.css, html[data-ui])
+    { const r = document.documentElement; if (ROOM_UI.has(s.backdrop || "")) r.dataset.ui = "1"; else delete r.dataset.ui; }
     // v459 (osamu): the header shows the look's name ("Shelf" on Minimal)
     const lk = s.lookKey || (Object.entries(D.LOOKS).find(([, L]) => L.set.backdrop === s.backdrop && L.set.theme === s.theme) || ["minimal"])[0];
     const ttl = document.querySelector(".header .title, h1.title"), name = lk !== "minimal" && D.LOOKS[lk] ? D.LOOKS[lk].label : "Shelf";
