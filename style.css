@@ -2962,3 +2962,66 @@ html[data-winx] .searchBox .input::placeholder { color: color-mix(in srgb, var(-
 html[data-winx] .searchIcon { color: var(--wxJ2); }
 html[data-winx] .subtitle, html[data-winx] .sectionHead .linkBtn { border-radius: 14px; padding: 3px 11px; }
 @media (prefers-reduced-motion: reduce) { html[data-winx] .tab[aria-pressed="true"]::after { animation: none; opacity: .9; } }
+
+/* v462 (osamu, 2026-12-09: every room should fit like the Winx rooms do): the Vampire's lair interface is made of the
+   room's own things. Icon buttons and the add button are garnet jewels in antique gold bezels; the shelf pills and the
+   "New shelf" button are black velvet with gold piping, the chosen one blood-red velvet with a slow drop of blood forming
+   under it; the search bar is a velvet plaque in a double gold frame; titles are gold leaf in the gothic lettering and
+   the small lines are gold italic. Keyed to the room (data-bdk vampireMirror). Never position .fab (v461). */
+html[data-bdk="vampireMirror"] {
+  --vGold: conic-gradient(from 215deg, #5e3f12, #f8e3a2, #b8862f, #4e330d, #ecca78, #8a6424, #fff0c2, #5e3f12);
+  --vGoldV: linear-gradient(180deg, #fff1c4 0%, #e9c675 28%, #a87a2c 55%, #f1d58c 74%, #7a5520 100%);
+  --vInk: #e8cd8e; --vInkDim: #c4a266;
+  --vVelvet: radial-gradient(140% 160% at 50% -10%, #3a0d16 0%, #1c050a 55%, #0e0205 100%);
+  --vBlood: radial-gradient(140% 170% at 50% 0%, #c21a36 0%, #8a0c22 40%, #4e0512 80%, #2a0209 100%);
+}
+/* titles: gold leaf, with a dark-blood edge and a faint red glow behind */
+html[data-bdk="vampireMirror"] .title, html[data-bdk="vampireMirror"] .sectionTitle {
+  text-shadow: none; color: #e9c675; background: var(--vGoldV); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 1.5px 0 #2a0006) drop-shadow(0 0 1px rgba(0,0,0,.9)) drop-shadow(0 0 12px rgba(200,30,55,.35)); }
+html[data-bdk="vampireMirror"] .header .title { letter-spacing: .01em; }
+html[data-bdk="vampireMirror"] .sectionTitle .count { -webkit-text-fill-color: var(--vInkDim); color: var(--vInkDim); font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 600; font-size: 1.05rem; }
+html[data-bdk="vampireMirror"] .subtitle, html[data-bdk="vampireMirror"] .sectionHead .linkBtn {
+  color: var(--vInk); font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 600; font-size: 1.02rem; letter-spacing: .01em;
+  text-shadow: 0 1px 2px #000, 0 0 8px rgba(0,0,0,.8); }
+
+/* garnet jewels in gold bezels: header buttons, the ✦ button and the add button */
+html[data-bdk="vampireMirror"] .iconBtn, html[data-bdk="vampireMirror"] .decorBtn, html[data-bdk="vampireMirror"] .fab {
+  border: 2.5px solid transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; color: #f6dfa6 !important;
+  background: radial-gradient(circle at 33% 26%, rgba(255,215,222,.95) 0 5%, rgba(255,120,140,.4) 12%, transparent 26%) padding-box,
+    radial-gradient(circle at 62% 78%, rgba(255,70,95,.45), transparent 38%) padding-box,
+    radial-gradient(circle at 50% 55%, #a3142d 0%, #6e0819 48%, #33020a 86%, #1a0005 100%) padding-box,
+    var(--vGold) border-box !important;
+  box-shadow: inset 0 0 0 1px rgba(20,0,4,.75), inset 0 -5px 9px rgba(0,0,0,.5), 0 0 0 1px rgba(30,15,0,.8), 0 3px 8px rgba(0,0,0,.65), 0 0 14px rgba(200,30,55,.28) !important; }
+html[data-bdk="vampireMirror"] .iconBtn svg, html[data-bdk="vampireMirror"] .fab svg { filter: drop-shadow(0 1px 1px rgba(0,0,0,.85)); }
+html[data-bdk="vampireMirror"] .iconBtn:disabled, html[data-bdk="vampireMirror"] .iconBtn[disabled] { opacity: .45; filter: saturate(.4); }
+html[data-bdk="vampireMirror"] .fab { border-width: 3.5px !important; color: #fbe6ae !important;
+  box-shadow: inset 0 0 0 1px rgba(20,0,4,.75), inset 0 -8px 14px rgba(0,0,0,.5), 0 0 0 1px rgba(30,15,0,.8), 0 10px 22px -6px rgba(0,0,0,.8), 0 0 22px rgba(200,30,55,.4) !important; }
+html[data-bdk="vampireMirror"] .decorBtn { font-size: .78rem; text-shadow: 0 1px 1px #000; }
+
+/* black velvet with gold piping: shelf pills, search bar, "New shelf" */
+html[data-bdk="vampireMirror"] .tab, html[data-bdk="vampireMirror"] .searchBox .input, html[data-bdk="vampireMirror"] .fabShelf {
+  border: 1.5px solid transparent !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  background: var(--vVelvet) padding-box, var(--vGold) border-box !important; color: var(--vInk) !important;
+  box-shadow: inset 0 1px 0 rgba(255,220,160,.12), inset 0 -4px 8px rgba(0,0,0,.55), 0 3px 8px rgba(0,0,0,.6) !important;
+  font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 1.04rem; letter-spacing: .02em; }
+html[data-bdk="vampireMirror"] .tab { position: relative; height: 36px; }
+html[data-bdk="vampireMirror"] .tab .count { color: var(--vInkDim); opacity: .85; font-style: italic; font-size: .9rem; }
+html[data-bdk="vampireMirror"] .tab[aria-pressed="true"] { background: var(--vBlood) padding-box, var(--vGold) border-box !important; color: #fbe7b5 !important;
+  text-shadow: 0 1px 1.5px rgba(0,0,0,.7); box-shadow: inset 0 1px 0 rgba(255,190,190,.28), inset 0 -5px 9px rgba(0,0,0,.45), 0 3px 9px rgba(0,0,0,.6), 0 0 12px rgba(200,30,55,.35) !important; }
+html[data-bdk="vampireMirror"] .tab[aria-pressed="true"] .count { color: #f3d79a; opacity: .9; }
+/* a drop of blood slowly gathers under the chosen pill, hangs, and falls */
+html[data-bdk="vampireMirror"] .tabs { padding-bottom: 18px; margin-bottom: 16px; }
+html[data-bdk="vampireMirror"] .tab[aria-pressed="true"]::after {
+  content: ""; position: absolute; left: 58%; top: calc(100% - 2px); width: 6px; height: 6px; margin-left: -3px; pointer-events: none;
+  border-radius: 0 50% 50% 50%; rotate: 45deg; transform-origin: 50% 0;
+  background: radial-gradient(circle at 62% 62%, #ff9aa8 0 .8px, #b5142e 2px, #6a0616 4.5px); box-shadow: 0 0 2px rgba(0,0,0,.6);
+  animation: vDrip 6.5s cubic-bezier(.5,0,.8,.4) infinite 1.2s; opacity: 0; }
+@keyframes vDrip { 0% { opacity: 0; transform: scale(.2); translate: 0 0; } 8% { opacity: 1; } 55% { transform: scale(1); translate: 0 0; }
+  70% { transform: scale(1.08, 1.25); translate: 0 1px; } 78% { opacity: 1; translate: 0 2px; } 92% { opacity: 0; transform: scale(.8, 1.5); translate: 0 26px; } 100% { opacity: 0; translate: 0 26px; } }
+html[data-bdk="vampireMirror"] .searchBox .input { height: 46px; border-radius: 10px; font-weight: 600; font-size: 1.08rem;
+  box-shadow: inset 0 0 0 3px #12030a, inset 0 0 0 4px rgba(214,170,90,.55), inset 0 -6px 12px rgba(0,0,0,.5), 0 3px 9px rgba(0,0,0,.6) !important; }
+html[data-bdk="vampireMirror"] .searchBox .input::placeholder { color: var(--vInkDim); font-style: italic; opacity: .9; }
+html[data-bdk="vampireMirror"] .searchIcon { color: var(--vInk); left: 16px; }
+html[data-bdk="vampireMirror"] .fabShelf svg { color: var(--vInk); }
+@media (prefers-reduced-motion: reduce) { html[data-bdk="vampireMirror"] .tab[aria-pressed="true"]::after { animation: none; opacity: 1; transform: scale(.9); } }
