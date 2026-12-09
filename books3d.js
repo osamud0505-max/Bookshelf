@@ -30,11 +30,42 @@
     if (texCache.has(url)) return texCache.get(url);
     const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     const img = new Image(); img.crossOrigin = "anonymous"; img.referrerPolicy = "no-referrer";
-    img.onload = () => { t.image = img; t.needsUpdate = true; t.userData.ok = true; onload && onload(); };
-    img.onerror = () => { t.userData.failed = true; onload && onload(); };
+    t.userData.wait = [];
+    img.onload = () => { t.image = img; t.needsUpdate = true; t.userData.ok = true; onload && onload(); t.userData.wait.splice(0).forEach((f) => f()); };
+    img.onerror = () => { t.userData.failed = true; onload && onload(); t.userData.wait.splice(0).forEach((f) => f()); };
     img.src = url; texCache.set(url, t);
     return t;
   }
+
+  // v464 (osamu: spines without generating each one): a book with a cover and no spine of its own gets a spine made from
+  // its cover. The cover's left edge, as wide as the spine is in proportion, is laid on the spine mirrored, so the column
+  // that meets the front board is the cover's own edge and the art seems to wrap round. Softened a little so cut-off
+  // letters read as texture, with the cover's colour washed over the middle where the title goes. Returns false (plain
+  // cloth) until the cover has loaded, and calls redo() when it does.
+  function coverBack(o, g, W, H, redo) {
+    if (!o.coverSpine || !o.coverUrl) return false;
+    const ct = urlTex(o.coverUrl, o.onTex);
+    if (!ct) return false;
+    if (!ct.userData.ok) { if (!ct.userData.failed && redo) ct.userData.wait.push(redo); return false; }
+    const im = ct.image, cw = im.naturalWidth || im.width, ch = im.naturalHeight || im.height;
+    if (!cw || !ch) return false;
+    const sw = Math.max(4, Math.min(cw * 0.32, (o.d / o.h) * ch * 1.1));
+    g.save();
+    g.fillStyle = o.color || "#555"; g.fillRect(0, 0, W, H);
+    try { g.filter = `blur(${Math.max(1, W * 0.025).toFixed(1)}px) saturate(1.05)`; } catch (e) { /* no canvas filters */ }
+    g.translate(W, 0); g.scale(-1, 1);
+    g.drawImage(im, 0, 0, sw, ch, -W * 0.04, -H * 0.01, W * 1.08, H * 1.02);
+    g.restore(); g.filter = "none";
+    // the cover's own colour, faintly over the middle of the spine, so the lettering sits on a calm field
+    const lg = g.createLinearGradient(0, 0, 0, H);
+    lg.addColorStop(0, "rgba(0,0,0,0)"); lg.addColorStop(0.12, hexA(o.color, 0.32)); lg.addColorStop(0.88, hexA(o.color, 0.32)); lg.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = lg; g.fillRect(0, 0, W, H);
+    return true;
+  }
+  const hexA = (h, a) => { const m = /^#?([0-9a-f]{6})$/i.exec(h || ""); if (!m) return `rgba(80,80,80,${a})`; const n = parseInt(m[1], 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+  // letters on a cover spine get a soft halo in the opposite tone, as the field under them is no longer one flat colour
+  const inkHalo = (g, ink, k) => { const light = /^#?([0-9a-f]{6})$/i.test(ink || "") && (() => { const n = parseInt(ink.replace("#", ""), 16); return ((n >> 16) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11) > 140; })();
+    g.shadowColor = light ? "rgba(0,0,0,.75)" : "rgba(255,255,255,.7)"; g.shadowBlur = k; g.shadowOffsetX = 0; g.shadowOffsetY = 0; };
 
   // ---------- one book, built to its own size (px) ----------
   function buildBook(o) {
@@ -152,11 +183,13 @@
     for (let i = 0; i < (W * H) / 60; i++) noise.push([Math.random() * W, Math.random() * H, 1 + Math.random() * 2, Math.random() * 0.07]);
     const paint = () => {
       g.setTransform(1, 0, 0, 1, 0, 0);
-      g.fillStyle = o.color || "#555"; g.fillRect(0, 0, W, H);
+      const cov = coverBack(o, g, W, H, () => { paint(); o.onTex && o.onTex(); });
+      if (!cov) { g.fillStyle = o.color || "#555"; g.fillRect(0, 0, W, H); }
       for (const [x, y, hh, a] of noise) { g.fillStyle = `rgba(0,0,0,${a})`; g.fillRect(x, y, 1, hh); }
       const dir = o.design.dir;
       for (const p of o.design.parts) {
         g.setTransform(kx, 0, 0, ky, 0, 0);
+        if (cov) inkHalo(g, p.color, 6); else g.shadowColor = "transparent";
         g.font = `${p.weight} ${p.size}px ${p.family}`;
         try { g.letterSpacing = (p.spacing * p.size).toFixed(2) + "px"; } catch (e) { /* older browsers: no spacing */ }
         g.fillStyle = p.color; g.textAlign = "center"; g.textBaseline = "middle";
@@ -190,10 +223,14 @@
   function titleTex(o) {
     const H = 512, W = Math.max(24, Math.round((H * o.d) / o.h) * 2);
     const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
-    // painted on the book's own cloth colour (dark letters on a see-through canvas came out speckled)
-    g.fillStyle = o.color || "#555"; g.fillRect(0, 0, W, H);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const paint = () => {
+    g.setTransform(1, 0, 0, 1, 0, 0); g.shadowColor = "transparent";
+    // painted on the book's own cloth colour (dark letters on a see-through canvas came out speckled), or on its cover (v464)
+    const cov = coverBack(o, g, W, H, () => { paint(); t.needsUpdate = true; o.onTex && o.onTex(); });
+    if (!cov) g.fillStyle = o.color || "#555", g.fillRect(0, 0, W, H);
     for (let i = 0; i < W * H / 40; i++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.07})`; g.fillRect(Math.random() * W, Math.random() * H, 1, 1 + Math.random() * 2); }
-    g.save(); g.translate(W / 2, H / 2); g.rotate(Math.PI / 2);
+    g.save(); g.translate(W / 2, H / 2); g.rotate(Math.PI / 2); if (cov) inkHalo(g, o.ink, 5);
     g.fillStyle = o.ink || "#efe3c4"; g.textAlign = "center"; g.textBaseline = "middle";
     const fam = (o.font && o.font.family) || "Georgia, serif", wt = (o.font && o.font.weight) || 600;
     let fs = Math.min(W * 0.42, 40);
@@ -202,8 +239,9 @@
     while (fs > 10 && g.measureText(title).width > H * 0.62) { fs -= 1; g.font = `${wt} ${fs}px ${fam}`; }
     g.fillText(title, -H * 0.06, 0);
     if (o.author) { const af = Math.max(8, fs * 0.55); g.font = `${wt} ${af}px ${fam}`; g.globalAlpha = 0.8; g.fillText(o.author.split(" ").slice(-1)[0], H * 0.37, 0); }
-    g.restore();
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    g.restore(); g.globalAlpha = 1;
+    };
+    paint();
     return t;
   }
 
@@ -668,7 +706,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
         const seen = new Set();
         for (const it of items) {
           seen.add(it.id);
-          const sig = [it.h, it.w, it.d, it.hard, it.glossy, it.color, it.spineUrl, it.coverUrl, it.title, it.ink, it.design ? JSON.stringify(it.design) : ""].join("|");
+          const sig = [it.h, it.w, it.d, it.hard, it.glossy, it.color, it.spineUrl, it.coverUrl, it.coverSpine, it.title, it.ink, it.design ? JSON.stringify(it.design) : ""].join("|");
           let rec = books.get(it.id);
           if (!rec || rec.sig !== sig) {
             if (rec) { scene.remove(rec.outer); disposeBook(rec.node); }
