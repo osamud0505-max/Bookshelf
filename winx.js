@@ -16,7 +16,8 @@
   ];
   const mix = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
   const keys = new Set();
-  for (const [n, label, frame, wall, ink, accent] of ROOMS) {
+  for (const [n, , frame, wall, ink, accent] of ROOMS) {
+    const label = n[0].toUpperCase() + n.slice(1); // v459 (osamu): just the name, "Bloom" not "Bloom's room"
     const K = "winx" + n[0].toUpperCase() + n.slice(1);
     keys.add(K);
     D.BACKDROPS[K] = { label, tone: "light", fx: "", css: () => `url('bg/winx-${n}.jpg?v=1') center top / cover no-repeat, ${frame}` };
