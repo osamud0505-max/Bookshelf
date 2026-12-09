@@ -5,7 +5,7 @@
 (() => {
   const D = window.Decor; if (!D) return;
   const K = "bratz", PINK = "#e0287a";
-  D.BACKDROPS[K] = { label: "Bratz room", tone: "dark", fx: "", css: () => `url('bg/bratz.jpg?v=1') center top / cover no-repeat, #123c3e` };
+  D.BACKDROPS[K] = { label: "Bratz room", tone: "dark", fx: "", css: () => `url('bg/bratz.jpg?v=2') center top / cover no-repeat, #123c3e` };
   D.MATERIALS[K] = { sheen: 1, label: "Hot pink lacquer", base: PINK, tex: () => ["linear-gradient(180deg, transparent 4.8px, rgba(255,255,255,.5) 5.3px, rgba(255,255,255,.12) 6.6px, transparent 9px)", "linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.22) 30%, rgba(255,255,255,0) 50%, rgba(255,255,255,.14) 78%, rgba(255,255,255,0))"] };
   // [bg, fg, surface, popup, muted, mutedFg, border, hover, starEmpty, scheme]
   D.PALETTES[K] = { label: "Bratz", t: ["#0e2c2f", "#fff0f8", "#163a3e", "#1a4246", "#1d4549", "#b9d6d6", "#2c5a5e", "#245054", "#3a6a6e", "dark"] };
