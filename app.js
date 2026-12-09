@@ -1381,7 +1381,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       if (!moving) follow3 = false;
     }
     function pick3(i) {
-      if (i >= count || (i >= 0 && !books[i]) || (i >= 0 && lyingAt(i))) return;
+      if (i >= count || (i >= 0 && !books[i])) return; // v473 (osamu): books lying in a pile lift out too
       pick = i; userMoved = true; follow3 = false;
       if (i >= 0) liftMemory.set(key, books[i].id); else liftMemory.delete(key);
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) { for (let j = 0; j < count; j++) { op3[j] = j === pick ? 1 : 0; tw3[j] = null; } layout(); return; }
@@ -1408,7 +1408,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       scroller.addEventListener("click", (e) => { if (pick >= 0 && !e.target.closest(".slot, .liftHit, .ornament, button")) putBack(); });
       // the page was rebuilt (a save, a new look): the book that was out stays out, with no second lift
       const was = liftMemory.get(key), wi = was ? books.findIndex((b) => b.id === was) : -1;
-      if (wi >= 0 && !lyingAt(wi)) { pick = wi; op3[wi] = 1; }
+      if (wi >= 0) { pick = wi; op3[wi] = 1; }
     }
     if (is3dMode) {
       // v424: the shelf is in 3D from its first frame (it used to show the flat books until the 3D ones were built, and its floor
@@ -1451,7 +1451,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
     books.forEach((b, i) => {
       const slot = h(`<button type="button" class="slot" tabindex="-1"></button>`);
       // a lying book is never picked by swiping; a tap just opens it
-      slot.onclick = () => (i === front || b.pose === "lie" ? openBook(b.id) : is3dMode ? pick3(i) : goTo(i));
+      slot.onclick = () => (i === front || (b.pose === "lie" && !is3dMode) ? openBook(b.id) : is3dMode ? pick3(i) : goTo(i));
       // v469: in 3D the book's own place in the row is closed up while it floats; a tap on what is left of it opens its page
       stage.append(slot); slots.push(slot);
     });
@@ -1797,7 +1797,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
           // lying books keep a small gap from the books either side and never stick out past the pile
           const lyX = Math.max(g.L + PILE_GAP, Math.min(g.L + PILE_GAP + g.S - h_, g.L + PILE_GAP + (g.S - h_) / 2 + jit)), lyY = g.y;
           const stX = g.L + g.S + PILE_GAP * 2 + g.ex + 4;
-          g.y += d_ * (1 - open); g.ex += open * (base[i] + 8);
+          g.y += d_ * (1 - open) * (is3dMode ? 1 - gapK(op3[i] || 0) : 1); g.ex += open * (base[i] + 8);
           // centre of the book lying down and standing up, then the slot is moved and turned about its centre
           const W = base[i], cxL = lyX + h_ / 2, cyL = lyY + W / 2, cxS = stX + W / 2, cyS = h_ / 2;
           const cx = cxL + (cxS - cxL) * open, cy = cyL + (cyS - cyL) * open;
@@ -1955,7 +1955,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
         catch (e) { console.warn("3D frame skipped", e); if (!b3dErr) { b3dErr = true; setTimeout(() => { b3dErr = false; layout(); }, 300); } }
       }
       let n = Math.round(g); if (n < 0 || n > count - 1) n = -1; n = Math.min(n, books.length - 1);
-      if (n >= 0 && lyingAt(n)) n = front; // passing over a lying book picks nothing and makes no sound
+      if (n >= 0 && lyingAt(n) && !is3dMode) n = front; // passing over a lying book picks nothing and makes no sound
       if (n !== front) { if (front >= 0 && !drag && userMoved) soundBookSlide(); front = n; if (n >= 0) scrollMemory.set(key, n); slots.forEach((s, i) => s.classList.toggle("front", i === n)); drawCaption(); }
     }
 
@@ -1980,7 +1980,6 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
 
     function goTo(i, instant, dir = 1) {
       if (is3dMode) {
-        if (i >= 0 && i < count && lyingAt(i)) { let j = i; while (j >= 0 && j < count && lyingAt(j)) j += dir; i = j; }
         if (i >= 0 && i < books.length) pick3(i);
         return;
       }
