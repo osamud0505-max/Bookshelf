@@ -919,8 +919,6 @@ html[data-bd="1"] .iconBtn { background: color-mix(in srgb, var(--background) 45
 #soundBtn.off .wave { display: none; }
 #soundBtn.off { opacity: .6; }
 /* copy / paste a spine's style */
-.styleCopy { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 10px; }
-.styleCopy .hint { font-size: .75rem; }
 #d-paste { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
 #d-paste em { font-style: italic; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
 #d-paste .dot { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(127,127,127,.5); flex: none; }
@@ -1909,9 +1907,6 @@ html[data-bdk="closet"] .ornament .shBlack, html:not([data-bdk="closet"]) .ornam
 .book.painted .spine .sForm { opacity: .35; }
 .paintSpine .row { flex-wrap: wrap; gap: 6px; }
 .paintSpine textarea { width: 100%; font: 12px/1.4 ui-monospace, monospace; margin-top: 6px; }
-.ownDesign { border-top: 1px solid var(--border, rgba(255,255,255,.08)); padding-top: 8px; }
-.ownDesign > summary { cursor: pointer; padding: 4px 0; }
-.ownDesign[open] > summary { margin-bottom: 8px; }
 
 /* v275: hardcover vs paperback, books still flat (no visible top). Hardcover: rounded back that turns away from the light at both edges
    (the existing .sForm), page block set in from the boards at head and tail. Paperback: a flat card spine, lit evenly across, with a soft

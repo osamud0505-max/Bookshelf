@@ -677,41 +677,8 @@ Shape: the spine stands upright in the centre of the image and fills about 90% o
 Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no shadow, no gradient, no green reflections on the book. Portrait image, 9:16.`;
   }
 
-  // v464 (osamu chose "both"): one tap paints a spine with Gemini from inside the app. osamu pastes a Google AI Studio key
-  // once; it stays in this browser only (its own localStorage entry, never in backups). The app sends the same prompt as
-  // the copy-paste way, with the cover attached, and cuts the green away exactly like an uploaded picture.
-  const GEM_KEY = "shelf.gemini.v1";
-  const gemKey = () => { try { return (JSON.parse(localStorage.getItem(GEM_KEY) || "{}").key || "").trim(); } catch (e) { return ""; } };
-  const gemSetKey = (k) => { try { if (k) localStorage.setItem(GEM_KEY, JSON.stringify({ key: k.trim() })); else localStorage.removeItem(GEM_KEY); } catch (e) { /* storage full */ } };
-  // newest first; if Google has retired or renamed one, the next is tried
-  const GEM_MODELS = ["gemini-nano-banana-3", "gemini-3.1-flash-image", "gemini-2.5-flash-image"];
-  async function coverAsBase64(url) {
-    if (!url) return null;
-    try {
-      const r = await fetch(url, { referrerPolicy: "no-referrer" }); if (!r.ok) return null;
-      const blob = await r.blob(); const d = await blobToDataUrl(blob); if (!d) return null;
-      return { mime: blob.type || "image/jpeg", data: d.split(",")[1] };
-    } catch (e) { return null; }
-  }
-  async function geminiSpine(b) {
-    const key = gemKey(); if (!key) throw new Error("nokey");
-    const cover = await coverAsBase64(b.coverUrl);
-    const parts = [{ text: spinePrompt(b) + (cover ? "" : "\n\n(No cover is attached: choose colours and typefaces that suit this book's genre and era.)") }];
-    if (cover) parts.push({ inline_data: { mime_type: cover.mime, data: cover.data } });
-    const body = JSON.stringify({ contents: [{ parts }], generationConfig: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio: "9:16" } } });
-    let last = "";
-    for (const m of GEM_MODELS) {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent`, { method: "POST", headers: { "Content-Type": "application/json", "x-goog-api-key": key }, body });
-      if (r.status === 404) { last = "model"; continue; }
-      const j = await r.json().catch(() => ({}));
-      if (!r.ok) { const msg = (j.error && j.error.message) || r.statusText; if (r.status === 400 && /api key/i.test(msg)) throw new Error("badkey"); if (r.status === 403) throw new Error("badkey"); if (r.status === 429) throw new Error("quota"); throw new Error(msg || "failed"); }
-      const ps = (((j.candidates || [])[0] || {}).content || {}).parts || [];
-      const img = ps.filter((x) => !x.thought).map((x) => x.inlineData || x.inline_data).filter(Boolean).pop();
-      if (!img) throw new Error("noimage");
-      return dataUrlToBlob(`data:${img.mimeType || img.mime_type || "image/png"};base64,${img.data}`);
-    }
-    throw new Error(last || "failed");
-  }
+  // v470 (osamu): spines come only from Gemini by hand (Prompt for Gemini + Upload spine); the in-app key painter is gone
+  try { localStorage.removeItem("shelf.gemini.v1"); } catch (e) { /* private mode */ }
 
   function dims(b, base) {
     const scale = (SIZES[b.size] || SIZES.regular)[1];
@@ -2194,7 +2161,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
   function openBook(id) {
     const sheet = document.getElementById("bookSheet");
     let draft = {};
-    let designTab = "title", promptOpen = false, ownOpen = false;
+    let promptOpen = false;
     const dirty = () => Object.keys(draft).length > 0;
     const view = () => { const b = byId(id); return b ? { ...b, ...draft } : null; };
     let bar = null;
@@ -2301,40 +2268,18 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       ta.oninput = () => stage({ review: ta.value }, false);
       body.append(rev);
 
-      // look: the spine designer
-      const design = b.spineDesign || autoDesign(b);
-      const part = design[designTab];
-      const fontOpts = Object.entries(FONTS).map(([k, f]) => `<option value="${k}" ${part.font === k ? "selected" : ""} style="font-family:${f.family}">${f.label}</option>`).join("");
+      // look: the spine picture (painted in Gemini) and how the book sits
       const look = h(`<div class="group"><div class="row"><h3 class="label" style="flex:1">How it looks on the shelf</h3>${b.spineDesign ? `<button class="linkBtn" id="d-reset">Reset to automatic</button>` : ""}</div>
         <div class="lookRow"><div class="lookPreview"></div><div class="lookControls">
           <div class="field paintSpine"><span class="hint">Spine picture</span>
-            <div class="row"><button type="button" class="btn small primary" id="s-auto">${spineUrl(b) ? "Paint a new one for me" : "Paint it for me"}</button><button type="button" class="btn small" id="s-gen" aria-expanded="${promptOpen}">Prompt for Gemini</button><label class="btn small" for="s-up">${spineUrl(b) ? "Upload a new spine" : "Upload spine"}<input type="file" id="s-up" accept="image/*" hidden></label>${b.spineArt ? `<button type="button" class="linkBtn" id="s-del">Remove</button>` : ""}</div>
+            <div class="row"><button type="button" class="btn small primary" id="s-gen" aria-expanded="${promptOpen}">Prompt for Gemini</button><label class="btn small" for="s-up">${spineUrl(b) ? "Upload a new spine" : "Upload spine"}<input type="file" id="s-up" accept="image/*" hidden></label>${b.spineArt ? `<button type="button" class="linkBtn" id="s-del">Remove</button>` : ""}</div>
             <div id="s-prompt" ${promptOpen ? "" : "hidden"}>
               <p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture Gemini paints here. The green is cut away for you.</p>
               <textarea class="input" id="s-text" rows="7" readonly spellcheck="false"></textarea>
               <div class="row" style="margin-top:6px"><button type="button" class="btn small primary" id="s-copy">Copy prompt</button>${b.coverUrl ? `<a class="btn small" id="s-cover" href="${esc(b.coverUrl)}" target="_blank" rel="noopener" download="${esc((b.title || "cover").replace(/[^\w\- ]+/g, ""))}-cover.jpg">Open the cover to save it</a>` : ""}</div>
             </div>
-            <div id="s-key" hidden>
-              <p class="hint">To paint spines here, the app needs your own Gemini key (it stays only on this phone). Get one free at <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>, tap Create API key, copy it, and paste it below. Painting pictures may need billing turned on there; each spine costs a few cents.</p>
-              <div class="row" style="flex-wrap:nowrap"><input class="input" id="s-keyIn" type="password" autocomplete="off" placeholder="Paste your key"><button type="button" class="btn small primary" id="s-keySave">Save</button></div>
-            </div>
             <p class="hint" id="s-msg"></p>
           </div>
-          <details class="ownDesign" ${ownOpen ? "open" : ""}><summary class="hint">${b.spineArt ? "Design it myself (used only without a spine picture)" : "Design it myself"}</summary>
-        <div class="styleCopy" style="margin-bottom:8px"><button type="button" class="btn small" id="d-copy">Copy style</button>${state.settings.copiedStyle ? `<button type="button" class="btn small" id="d-paste"><i class="dot" style="background:${esc(state.settings.copiedStyle.spineColor || "#888")}"></i>Paste style from <em>${esc(state.settings.copiedStyle.from || "another book")}</em></button>` : `<span class="hint">Copy this spine's fonts, colours and layout to use on another book.</span>`}</div>
-          <div class="field"><span class="hint">Text runs</span><div class="seg" id="d-dir">
-            <button data-v="down" aria-pressed="${design.dir === "down"}">↓ Down</button><button data-v="up" aria-pressed="${design.dir === "up"}">↑ Up</button><button data-v="across" aria-pressed="${design.dir === "across"}">Across</button></div></div>
-          <div class="seg tabsSeg" id="d-tab">
-            <button data-v="title" aria-pressed="${designTab === "title"}">Title</button><button data-v="author" aria-pressed="${designTab === "author"}">Author</button><button data-v="extra" aria-pressed="${designTab === "extra"}">Extra line</button></div>
-          <label class="check"><input type="checkbox" id="d-show" ${part.show ? "checked" : ""}> Show the ${designTab === "extra" ? "extra line" : designTab}</label>
-          <label class="field"><span class="hint">Words (a new line starts a new column)</span><textarea class="input" rows="2" id="d-text"></textarea></label>
-          <label class="field"><span class="hint">Font</span><select class="input" id="d-font">${fontOpts}</select></label>
-          <div class="field"><span class="hint">Style</span><div class="row" style="flex-wrap:nowrap;gap:6px"><div class="seg" id="d-case">
-            <button data-v="none" aria-pressed="${part.tcase === "none"}">Aa</button><button data-v="upper" aria-pressed="${part.tcase === "upper"}">AA</button><button data-v="lower" aria-pressed="${part.tcase === "lower"}">aa</button></div>
-            <button class="btn small" id="d-bold" aria-pressed="${!!part.bold}" style="font-weight:800">B</button></div></div>
-          ${["size|Size|4|40|0.5|", "spacing|Letter spacing|-6|60|1|", "pos|Position along the spine|0|100|1|%", "shift|Move sideways|-40|40|1|"].map((r) => { const [k, l, mn, mx, st] = r.split("|"); return `<div class="field"><span class="hint">${l}: <b data-out="${k}">${part[k]}</b></span><input type="range" data-k="${k}" min="${mn}" max="${mx}" step="${st}" value="${part[k]}"></div>`; }).join("")}
-          <div class="field"><span class="hint">Colour</span><div class="row" style="flex-wrap:nowrap"><button class="btn small" id="d-autoColor" aria-pressed="${!part.color}">Automatic</button><input class="input" type="color" id="d-color" value="${part.color || spineInk(b.spineColor)}" style="padding:4px;width:64px"></div></div>
-          </details>
           <div class="field"><span class="hint">Thickness: <b id="thickVal">${b.thickness ? b.thickness + "%" : "Auto (from page count)"}</b></span><div class="row" style="flex-wrap:nowrap"><input type="range" id="f-thick" min="40" max="180" step="5" value="${b.thickness || 100}"><button class="btn small" id="f-thickAuto">Auto</button></div></div>
           <div class="field"><span class="hint">How it sits on the shelf</span><div class="seg" id="f-pose">${[["stand", "Standing"], ["lean", "Leaning"], ["lie", "Lying flat"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${(b.pose || "stand") === k}">${l}</button>`).join("")}</div></div>
           <div class="field"><span class="hint">Height: <b id="tallVal">${b.height ? b.height + "%" : "Auto"}</b></span><div class="row" style="flex-wrap:nowrap"><input type="range" id="f-tall" min="70" max="120" step="2" value="${b.height || 96}"><button class="btn small" id="f-tallAuto">Auto</button></div></div>
@@ -2349,7 +2294,6 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
         try { await navigator.clipboard.writeText(sText.value); ok = true; } catch (e) { sText.focus(); sText.select(); try { ok = document.execCommand("copy"); } catch (e2) { /* manual */ } }
         toast(ok ? "Prompt copied. Paste it into Gemini with the cover." : "Select the prompt and copy it");
       };
-      look.querySelector(".ownDesign").ontoggle = (e) => { ownOpen = e.target.open; };
       look.querySelector("#s-up").onchange = (e) => { const f = e.target.files && e.target.files[0]; if (f) useSpine(f); };
       const useSpine = async (f) => {
         sMsg.textContent = "Cutting out the spine…";
@@ -2362,22 +2306,6 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
         if (got.color && !view().spineManual) patch.spineColor = got.color;
         promptOpen = false; stage(patch); toast("Spine added. Tap Save to keep it.");
       };
-      // v464: one tap, Gemini paints it
-      const sKey = look.querySelector("#s-key"), sAuto = look.querySelector("#s-auto");
-      const paintNow = async () => {
-        sAuto.disabled = true; sMsg.textContent = "Gemini is painting the spine… (this can take up to a minute)";
-        try { await useSpine(new File([await geminiSpine(view())], "spine.png")); }
-        catch (err) {
-          const m = err && err.message;
-          if (m === "nokey" || m === "badkey") { sKey.hidden = false; sMsg.textContent = m === "badkey" ? "Google didn't accept that key. Paste it again." : ""; }
-          else if (m === "quota") sMsg.textContent = "Google says the key has run out of free pictures. Turn on billing for it at aistudio.google.com, or try again later.";
-          else if (m === "noimage") sMsg.textContent = "Gemini answered without a picture. Tap Paint it for me again.";
-          else sMsg.textContent = "Gemini couldn't paint it" + (m && m.length < 160 ? `: ${m}` : ".");
-        }
-        if (sAuto.isConnected) sAuto.disabled = false;
-      };
-      sAuto.onclick = () => { if (!gemKey()) { sKey.hidden = false; look.querySelector("#s-keyIn").focus(); return; } paintNow(); };
-      look.querySelector("#s-keySave").onclick = () => { const v = look.querySelector("#s-keyIn").value; if (!v.trim()) return; gemSetKey(v); sKey.hidden = true; paintNow(); };
       const sDel = look.querySelector("#s-del");
       if (sDel) sDel.onclick = () => stage({ spineArt: null });
       const preview = look.querySelector(".lookPreview");
@@ -2395,45 +2323,8 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
         preview.replaceChildren(bookEl(view(), base, 1));
       };
       drawPreview();
-      /** Change the spine design; the first change copies the automatic layout so nothing jumps. */
-      const setDesign = (fn, redraw) => {
-        const dsn = JSON.parse(JSON.stringify(view().spineDesign || autoDesign(view())));
-        fn(dsn); stage({ spineDesign: dsn }, redraw); if (!redraw) drawPreview();
-      };
-      const setPart = (patch, redraw) => setDesign((dsn) => Object.assign(dsn[designTab], patch), redraw);
-      // copy a spine's look (fonts, sizes, placement, colours) and put it on another book; each book keeps its own words
-      const STYLE_KEYS = ["show", "font", "size", "pos", "shift", "spacing", "tcase", "bold", "color"];
-      look.querySelector("#d-copy").onclick = () => {
-        const v = view(), dsn = v.spineDesign || autoDesign(v), parts = {};
-        for (const k of ["title", "author", "extra"]) if (dsn[k]) { parts[k] = {}; STYLE_KEYS.forEach((s) => (parts[k][s] = dsn[k][s])); }
-        state.settings.copiedStyle = { from: v.title, dir: dsn.dir, parts, spineColor: v.spineColor };
-        save(true); toast("Style copied. Open another book and tap Paste style."); draw();
-      };
-      const pasteBtn = look.querySelector("#d-paste");
-      if (pasteBtn) pasteBtn.onclick = () => {
-        const cs = state.settings.copiedStyle, v = view();
-        const dsn = JSON.parse(JSON.stringify(v.spineDesign || autoDesign(v)));
-        dsn.dir = cs.dir || dsn.dir;
-        for (const k of Object.keys(cs.parts || {})) { dsn[k] = dsn[k] || { text: "" }; Object.assign(dsn[k], cs.parts[k]); }
-        const patch = { spineDesign: dsn };
-        if (cs.spineColor) Object.assign(patch, { spineColor: cs.spineColor, spineManual: true });
-        stage(patch, true); toast("Style pasted. Tap Save to keep it.");
-      };
       const resetBtn = look.querySelector("#d-reset");
       if (resetBtn) resetBtn.onclick = () => stage({ spineDesign: null, spineText: "", spineFont: null, spineSize: null });
-      look.querySelectorAll("#d-dir button").forEach((btn) => (btn.onclick = () => setDesign((dsn) => (dsn.dir = btn.dataset.v), true)));
-      look.querySelectorAll("#d-tab button").forEach((btn) => (btn.onclick = () => { designTab = btn.dataset.v; draw(); }));
-      look.querySelector("#d-show").onchange = (e) => setPart({ show: e.target.checked }, true);
-      const dText = look.querySelector("#d-text"); dText.value = part.text;
-      dText.oninput = () => { const show = part.show || !!dText.value.trim(); look.querySelector("#d-show").checked = show; setPart({ text: dText.value, show }, false); };
-      look.querySelector("#d-font").onchange = (e) => setPart({ font: e.target.value }, true);
-      look.querySelectorAll("#d-case button").forEach((btn) => (btn.onclick = () => setPart({ tcase: btn.dataset.v }, true)));
-      look.querySelector("#d-bold").onclick = () => setPart({ bold: !part.bold }, true);
-      look.querySelectorAll("input[type=range][data-k]").forEach((r) => (r.oninput = () => { look.querySelector(`[data-out="${r.dataset.k}"]`).textContent = r.value; setPart({ [r.dataset.k]: +r.value }, false); }));
-      look.querySelector("#d-autoColor").onclick = () => setPart({ color: null }, true);
-      look.querySelector("#d-color").oninput = (e) => setPart({ color: e.target.value }, false);
-      look.querySelector("#d-color").onchange = (e) => { rememberColor(e.target.value); draw(); };
-      look.querySelector("#d-color").closest(".field").append(recentRow((c) => setPart({ color: c }, true), part.color));
       const thick = look.querySelector("#f-thick");
       thick.oninput = () => { look.querySelector("#thickVal").textContent = thick.value + "%"; stage({ thickness: +thick.value }, false); drawPreview(); };
       look.querySelector("#f-thickAuto").onclick = () => stage({ thickness: null });
