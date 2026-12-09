@@ -3131,8 +3131,9 @@ html[data-winx] .title, html[data-winx] .sectionTitle {
   background-image: linear-gradient(180deg, color-mix(in srgb, var(--wxJ2) 92%, #000), color-mix(in srgb, var(--wxJ2) 70%, #000)); }
 html[data-bdk="vampireMirror"] .title, html[data-bdk="vampireMirror"] .sectionTitle { background-image: linear-gradient(180deg, #fbe7ad, #dcae55); }
 
-/* ---- v476 Bratz (osamu: "do the bratz theme", sent the logo): sticker style. Titles in a bouncy cartoon font (Chewy,
-   a clean free font in the spirit of the logo's lettering) in deep purple with a fat white sticker outline and a hard purple drop;
+@font-face { font-family: "Kenan Kel"; src: url(fonts/kenan-kel.ttf) format("truetype"); font-display: swap; }
+/* ---- v476 Bratz (osamu: "do the bratz theme", sent the logo): sticker style. Titles in Kenan & Kel (fonts/kenan-kel.ttf, by Jayde Garrow,
+   free for personal use; osamu's own download), the closest free match to the logo's lettering in deep purple with a fat white sticker outline and a hard purple drop;
    header buttons glossy purple jelly with a white rim; pills white stickers with purple words; the chosen pill hot-pink
    leopard print; small lines white with a purple shadow. Letters are one even colour (no shine band: v475). */
 html[data-bdk="bratz"] {
@@ -3160,8 +3161,11 @@ html[data-bdk="bratz"] {
   --tRim: #fff; --tStroke: 9px; --tSh: 3px 4px 0 var(--bzPd), 3px 4px 6px rgba(20,0,40,.45); --uCountSh: 0 0 3px var(--bzPd), 1px 2px 0 var(--bzPd);
   --uSmall: #fff; --uSmallSh: 0 1px 0 var(--bzPd), 0 0 6px rgba(58,12,102,.9); --uSmallFont: 'Fredoka', system-ui, sans-serif; --uSmallStyle: normal; --uSmallW: 600; --uSmallFs: .92rem;
   --uFont: 'Fredoka', system-ui, sans-serif; --uW: 700; --uFs: .95rem; --uLs: .01em; --uCase: none; }
-html[data-bdk="bratz"] :is(.title, .sectionTitle) { font-family: 'Chewy', 'Fredoka', system-ui, sans-serif; font-weight: 400; letter-spacing: .02em; }
-html[data-bdk="bratz"] .header .title { margin-left: 4px; }
-html[data-bdk="bratz"] .sectionTitle { --tStroke: 6px; --tSh: 2px 3px 0 var(--bzPd); }
+html[data-bdk="bratz"] :is(.title, .sectionTitle) { font-family: 'Kenan Kel', 'Fredoka', system-ui, sans-serif; font-weight: 400; letter-spacing: .03em; text-transform: uppercase; }
+html[data-bdk="bratz"] .header .title { margin-left: 4px; font-size: clamp(3rem, 11vw, 4.4rem); --tStroke: .17em; --tSh: .05em .07em 0 var(--bzPd), .05em .07em .1em rgba(20,0,40,.45); }
+html[data-bdk="bratz"] .sectionTitle { font-size: 1.9rem; --tStroke: .2em; --tSh: .06em .08em 0 var(--bzPd); }
+/* text-shadow only follows the fill, not the thick stroke, so it showed inside the letters: the sticker's drop is one
+   drop-shadow on the white layer instead (a single solid shadow, not the stacked outline filters that looked jagged) */
+html[data-bdk="bratz"] :is(.title, .sectionTitle)[data-text]::before { text-transform: uppercase; text-shadow: none; filter: drop-shadow(.05em .07em 0 var(--bzPd)); }
 html[data-bdk="bratz"] .sectionTitle .count { font-family: 'Fredoka', system-ui, sans-serif; font-style: normal; font-weight: 700; color: #fff; -webkit-text-fill-color: #fff; }
 html[data-bdk="bratz"] .tab[aria-pressed="true"] .count { opacity: 1; }
