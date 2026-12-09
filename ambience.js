@@ -444,8 +444,9 @@
     candle: [["bed", "Room", (R) => S.bed(R, "sounds/candle/room.mp3", 0.7)], ["music", "Music", (R) => S.bed(R, "sounds/candle/music.mp3", 0.42)]],
     // v420: osamu's princess closet: a very distant, muffled room and their waltz, a little way off
     closet: [["bed", "Room", (R) => S.bed(R, "sounds/closet/room.mp3", 0.6)], ["music", "Music", (R) => S.bed(R, "sounds/closet/music.mp3", 0.42)]],
-    // v479: the six Winx rooms share osamu's ElevenLabs fairy-magic background (sparkles, chimes, wings)
-    ...Object.fromEntries(["Bloom", "Stella", "Flora", "Musa", "Tecna", "Aisha"].map((n) => ["winx" + n, [["bed", "Magic", (R) => S.bed(R, "sounds/winx/magic.mp3", 0.6)]]])),
+    // v479: the six Winx rooms share osamu's ElevenLabs fairy-magic background (sparkles, chimes, wings);
+    // v481: and osamu's Gemini fairy anthem, looped over one 32-bar section (56.5s) so it never stops
+    ...Object.fromEntries(["Bloom", "Stella", "Flora", "Musa", "Tecna", "Aisha"].map((n) => ["winx" + n, [["bed", "Magic", (R) => S.bed(R, "sounds/winx/magic.mp3", 0.6)], ["music", "Music", (R) => S.bed(R, "sounds/winx/music.mp3", 0.4)]]])),
     witch: [["pot", "Bubbling pot", (R) => S.bed(R, "sounds/witch/pot.mp3", 0.6)], ["music", "Music", (R) => S.bed(R, "sounds/witch/music.mp3", 0.3)],
       ["voice", "Chant", (R) => S.voices(R, ["sounds/witch/chant.mp3"], 0.6, 25000, 60000, 0.4)]],
   };
