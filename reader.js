@@ -77,13 +77,43 @@
   };
   const FAMILIES = {
     book: { label: "Book's own", css: null },
-    serif: { label: "Serif", css: "Georgia, 'Iowan Old Style', 'Palatino Linotype', serif" },
+    // Play Books' own reading face, shipped with the app (fonts/), so it looks the same on every phone
+    serif: { label: "Literata", css: "Literata, Georgia, serif" },
     sans: { label: "Sans", css: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" },
   };
   const PREF = "shelf.reader.v1";
-  let pref = { theme: "look", size: 105, family: "book", spacing: 1.5 };
+  let pref = { theme: "look", size: 105, family: "book", spacing: 1.5, hyph: true };
   try { pref = { ...pref, ...(JSON.parse(localStorage.getItem(PREF)) || {}) }; } catch (e) { /* defaults */ }
   const savePref = () => { try { localStorage.setItem(PREF, JSON.stringify(pref)); } catch (e) { /* ignore */ } };
+
+  // ------------------------------------------------------------------ typesetting, the Play Books way
+  // Literata (Play Books' reading font) is used whenever a book doesn't bring its own font; text is set with
+  // proper kerning, ligatures and hyphenation so justified lines don't open up big gaps between words.
+  const FONT_URL = (f) => new URL("fonts/literata-" + f + ".woff2", location.href).href;
+  const LIT_LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD";
+  const LIT_EXT = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF";
+  const LITERATA = [["400", "normal"], ["400", "italic"], ["700", "normal"], ["700", "italic"]].map(([w, st]) => [["latin", LIT_LATIN], ["latin-ext", LIT_EXT]].map(([set, range]) =>
+    `@font-face{font-family:Literata;font-style:${st};font-weight:${w};font-display:block;src:url("${FONT_URL(set + "-" + w + "-" + st)}") format("woff2");unicode-range:${range}}`).join("")).join("");
+  const TYPE_CSS = `${LITERATA}
+    html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+    body{text-rendering:optimizeLegibility;font-kerning:normal;font-variant-ligatures:common-ligatures;-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
+    html.shelf-nofont body, html.shelf-nofont body :not(code):not(pre):not(tt):not(kbd):not(samp){font-family:Literata,Georgia,serif}
+    html.shelf-hyph p, html.shelf-hyph li, html.shelf-hyph blockquote, html.shelf-hyph dd{-webkit-hyphens:auto;hyphens:auto;hyphenate-limit-chars:6 3 3}
+    p, li, blockquote, dd{orphans:2;widows:2}
+    img, svg{max-height:96vh;object-fit:contain}`;
+  /** Readies one chapter's page: our type sheet, a language for hyphenation, and Literata if the book has no font of its own. */
+  function typeset(doc, lang) {
+    const root = doc.documentElement;
+    if (!root.getAttribute("lang") && !root.getAttribute("xml:lang")) root.setAttribute("lang", lang || "en");
+    let own = false;
+    for (const sh of doc.styleSheets) { try { if ([...sh.cssRules].some((r) => r.type === CSSRule.FONT_FACE_RULE)) own = true; } catch (e) { /* cross-origin */ } }
+    root.classList.toggle("shelf-nofont", !own);
+    root.classList.toggle("shelf-hyph", pref.hyph !== false);
+    if (!doc.getElementById("shelf-type")) {
+      const st = doc.createElement("style"); st.id = "shelf-type"; st.textContent = TYPE_CSS;
+      (doc.head || root).prepend(st); // first, so the book's own rules still win where they say something
+    }
+  }
 
   const room = h(`<div class="reader" hidden role="dialog" aria-label="Reader">
     <header class="rdTop"><button class="rdBtn" data-a="close" aria-label="Close the book">✕</button><div class="rdTitle"></div>
@@ -92,6 +122,7 @@
     <footer class="rdBottom"><input type="range" class="rdScrub" min="0" max="100" step="0.1" value="0" aria-label="Jump to a place in the book" disabled><div class="rdInfo"><span class="rdChapter"></span><span class="rdPct">…</span></div></footer>
     <div class="rdPens" hidden></div>
     <div class="rdRibbon" hidden></div>
+    <div class="rdFolio" aria-hidden="true"><span class="rdFolioPage"></span><span class="rdFolioPct"></span></div>
     <div class="rdPanel" data-p="aa" hidden></div>
     <div class="rdPanel rdTocPanel" data-p="toc" hidden></div>
     <div class="rdPanel rdMusic" data-p="music" hidden></div>
@@ -103,6 +134,18 @@
   const view = room.querySelector(".rdView");
   // the bookmark lives on the page itself, so it shrinks, grows and turns with the page
   view.append(room.querySelector(".rdRibbon"));
+  // the page number line sits on the page too (Play Books keeps it there while you read), so it turns with the page
+  const folioEl = room.querySelector(".rdFolio"); view.append(folioEl);
+  function folio(loc) {
+    const book = cur && cur.book;
+    if (!book || !loc || !loc.start) { folioEl.children[0].textContent = folioEl.children[1].textContent = ""; return; }
+    const pl = book.pageList, n = book.locations && book.locations.length();
+    let pg = "";
+    if (pl && pl.pages && pl.pages.length && loc.start.page) pg = `Page ${loc.start.page} of ${pl.lastPage || pl.totalPages || pl.pages.length}`;
+    else if (n && loc.start.location != null) pg = `Page ${Math.min(n, loc.start.location + 1)} of ${n}`;
+    folioEl.children[0].textContent = pg;
+    folioEl.children[1].textContent = n ? Math.round((book.locations.percentageFromCfi(loc.start.cfi) || 0) * 100) + "%" : "";
+  }
   const panels = room.querySelectorAll(".rdPanel");
   const showPanel = (name) => panels.forEach((p) => (p.hidden = p.dataset.p !== name || !p.hidden));
   const hidePanels = () => panels.forEach((p) => (p.hidden = true));
@@ -136,6 +179,7 @@
       img: { "max-width": "100% !important" },
     });
     r.themes.fontSize(pref.size + "%");
+    cssGen++; // the page pictures for turning need the new styles
     setTimeout(() => { paintAll(); schedulePrime(); }, 350);
   }
 
@@ -184,12 +228,14 @@
       <div class="rdRow"><span>Font</span>${Object.entries(FAMILIES).map(([k, f]) => `<button class="rdChip" data-f="${k}" aria-pressed="${pref.family === k}">${f.label}</button>`).join("")}</div>
       <div class="rdRow"><span>Spacing</span>${[1.3, 1.5, 1.8].map((v, i) => `<button class="rdChip" data-l="${v}" aria-pressed="${pref.spacing === v}">${["Tight", "Normal", "Airy"][i]}</button>`).join("")}</div>
       <div class="rdRow"><span>Align</span>${[["book", "Default"], ["left", "Left"], ["justify", "Justify"]].map(([k, l]) => `<button class="rdChip" data-al="${k}" aria-pressed="${(pref.align || "book") === k}">${l}</button>`).join("")}</div>
+      <div class="rdRow"><span>Hyphens</span>${[[true, "On"], [false, "Off"]].map(([k, l]) => `<button class="rdChip" data-hy="${k}" aria-pressed="${(pref.hyph !== false) === k}">${l}</button>`).join("")}</div>
       <div class="rdRow rdThemes">${[["look", { ...lookPage(), label: "Match look" }], ...Object.entries(THEMES)].map(([k, t]) => `<button class="rdTheme" data-t="${k}" aria-pressed="${k === "look" ? usingLook() : !usingLook() && pref.theme === k}" style="background:${t.bg};color:${t.fg}">${t.label}</button>`).join("")}</div>
     </div>`));
     p.querySelectorAll("[data-s]").forEach((b) => (b.onclick = () => { pref.size = Math.max(70, Math.min(200, pref.size + (b.dataset.s === "+" ? 10 : -10))); savePref(); applyLook(); drawAa(); }));
     p.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { pref.family = b.dataset.f; savePref(); applyLook(); drawAa(); }));
     p.querySelectorAll("[data-l]").forEach((b) => (b.onclick = () => { pref.spacing = +b.dataset.l; savePref(); applyLook(); drawAa(); }));
     p.querySelectorAll("[data-al]").forEach((b) => (b.onclick = () => { pref.align = b.dataset.al; savePref(); applyLook(); drawAa(); }));
+    p.querySelectorAll("[data-hy]").forEach((b) => (b.onclick = () => { pref.hyph = b.dataset.hy === "true"; savePref(); if (cur) cur.rendition.getContents().forEach((c) => c.document.documentElement.classList.toggle("shelf-hyph", pref.hyph)); applyLook(); drawAa(); }));
     p.querySelectorAll("[data-t]").forEach((b) => (b.onclick = () => { pref.theme = b.dataset.t; pref.chosenFor = b.dataset.t === "look" ? "" : currentLook(); savePref(); applyLook(); drawAa(); }));
   }
 
@@ -323,6 +369,7 @@
   /** Draw the turn with the page's free edge at f (W = flat, -W = gone) and the finger at height fy. */
   function drawTurn(f, fy) {
     const t = turn, W = t.W, H = t.H, dark = room.dataset.dark === "1";
+    if (t.gl) { const th = pageTheme(); Leaf.draw(Math.min(1, (W - f) / (1.25 * W)), fy, W, H, dark, th.bg, th.fg); return; } // the lifted edge stays near your finger
     const p = Math.max(0, Math.min(1, (W - f) / (2 * W)));
     const Rmax = Math.min(W * 0.2, 120), travel = W + Rmax * 0.8;
     const e = W - p * travel; // where the roll's outer edge is
@@ -362,14 +409,220 @@
     t.shade.style.opacity = (smooth(p / 0.05) * smooth((1 - p) / 0.12)).toFixed(3);
   }
 
+  // ------------------------------------------------------------------ the page turn, Play Books style (WebGL)
+  // The page you're turning is a picture of the page (drawn from the page itself, see pagePicture) laid on a strip
+  // of paper in 3D. It lifts off towards you from the left edge, bending as it goes, seen in perspective, while
+  // the next page waits underneath with a soft shadow along the lifted edge. If WebGL or the picture fails,
+  // the older CSS roll above is used instead.
+  const dataUrls = new Map();
+  const toDataUrl = (url) => {
+    if (!dataUrls.has(url)) dataUrls.set(url, fetch(url).then((r) => r.blob()).then((b) => new Promise((res) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => res(""); fr.readAsDataURL(b); })).catch(() => ""));
+    return dataUrls.get(url);
+  };
+  let cssGen = 0; const cssCache = new WeakMap();
+  /** Every style rule the chapter uses, with fonts and pictures folded in, so the page can be redrawn as a picture. */
+  function chapterCss(doc) {
+    const hit = cssCache.get(doc);
+    if (hit && hit.gen === cssGen) return hit.p;
+    const p = (async () => {
+      let out = "";
+      for (const sh of doc.styleSheets) {
+        let rules; try { rules = sh.cssRules; } catch (e) { continue; }
+        for (const r of rules) {
+          let t = r.cssText;
+          for (const m of t.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g)) {
+            if (/^data:/.test(m[2])) continue;
+            let abs; try { abs = new URL(m[2], sh.href || doc.baseURI).href; } catch (e) { continue; }
+            const d = await toDataUrl(abs);
+            t = t.split(m[0]).join(d ? `url("${d}")` : "none");
+          }
+          out += t + "\n";
+        }
+      }
+      return out;
+    })();
+    cssCache.set(doc, { gen: cssGen, p });
+    return p;
+  }
+  /** A picture of the page as it is on screen right now (page colour, text, highlights, page number), at screen sharpness. */
+  async function pagePicture() {
+    const frame = pageFrame(); if (!frame || !frame.contentDocument) throw new Error("no page");
+    const doc = frame.contentDocument, vr = viewRect(), fr = frame.getBoundingClientRect();
+    const W = Math.round(view.offsetWidth), H = Math.round(view.offsetHeight), k = vr.width / W || 1; // the card view is scaled; draw it unscaled
+    const css = await chapterCss(doc);
+    const clone = doc.documentElement.cloneNode(true);
+    clone.querySelectorAll("script, link, style").forEach((n) => n.remove());
+    await Promise.all([...clone.querySelectorAll("img[src], image")].map(async (im) => {
+      const attr = im.tagName.toLowerCase() === "img" ? "src" : (im.getAttribute("href") ? "href" : "xlink:href");
+      const v = im.getAttribute(attr); if (!v || /^data:/.test(v)) return;
+      let abs; try { abs = new URL(v, doc.baseURI).href; } catch (e) { return; }
+      const d = await toDataUrl(abs); if (d) im.setAttribute(attr, d);
+    }));
+    const st = doc.createElementNS("http://www.w3.org/1999/xhtml", "style"); st.textContent = css;
+    (clone.querySelector("head") || clone).append(st);
+    const body = clone.querySelector("body"); if (body) body.style.overflow = "visible"; // in the copy, body is no longer the page, so it mustn't clip
+    Object.assign(clone.style, { position: "absolute", left: (fr.left - vr.left) / k + "px", top: (fr.top - vr.top) / k + "px", width: fr.width / k + "px", height: fr.height / k + "px", margin: "0", overflow: "hidden" });
+    const bg = getComputedStyle(view).backgroundColor;
+    const xml = new XMLSerializer().serializeToString(clone);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}"><div xmlns="http://www.w3.org/1999/xhtml" style="position:relative;width:${W}px;height:${H}px;overflow:hidden;background:${bg}">${xml}</div></foreignObject></svg>`;
+    const img = new Image();
+    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    await img.decode();
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    const c = document.createElement("canvas"); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    const g = c.getContext("2d");
+    g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    // the page number line under the text
+    const fo = folioEl.getBoundingClientRect(), fs = getComputedStyle(folioEl);
+    if (fo.width && (folioEl.children[0].textContent || folioEl.children[1].textContent)) {
+      g.save(); g.scale(dpr, dpr); g.globalAlpha = +fs.opacity || 0.55; g.fillStyle = fs.color; g.font = `${fs.fontWeight} ${fs.fontSize} ${fs.fontFamily}`; g.textBaseline = "bottom";
+      const y = (fo.bottom - vr.top) / k, x0 = (fo.left - vr.left) / k, x1 = (fo.right - vr.left) / k;
+      g.textAlign = "left"; g.fillText(folioEl.children[0].textContent, x0, y);
+      g.textAlign = "right"; g.fillText(folioEl.children[1].textContent, x1, y);
+      g.restore();
+    }
+    return c;
+  }
+
+  const Leaf = (() => {
+    let cv = null, gl = null, prog = null, buf = null, loc = {}, texLeaf = null, texUnder = null, failed = false;
+    const VS = `attribute vec3 aP;attribute vec2 aT;attribute float aS;attribute float aA;
+      uniform vec2 uPc;uniform vec2 uCc;uniform vec2 uHalf;uniform float uF;
+      varying vec2 vT;varying float vS;varying float vA;
+      void main(){float w=(uF-aP.z)/uF;vec2 q=(uPc-uCc)*w+(aP.xy-uPc);gl_Position=vec4(q.x/uHalf.x,-q.y/uHalf.y,0.0,w);vT=aT;vS=aS;vA=aA;}`;
+    const FS = `precision mediump float;uniform sampler2D uTex;uniform int uMode;uniform vec4 uCol;uniform vec3 uBack;
+      varying vec2 vT;varying float vS;varying float vA;
+      void main(){
+        if(uMode==1){gl_FragColor=uCol*vA;return;}
+        vec3 c=texture2D(uTex,vT).rgb;
+        if(vA<0.5){c=mix(uBack,c,0.14);} // the back of the paper: page colour with the words faintly showing through
+        c=vS>=0.0?mix(c,vec3(1.0),vS):c*(1.0+vS);
+        gl_FragColor=vec4(c,1.0);}`;
+    function init() {
+      if (gl || failed) return !!gl;
+      try {
+        cv = document.createElement("canvas"); cv.className = "rdLeaf";
+        gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: true, preserveDrawingBuffer: false });
+        if (!gl) throw new Error("no webgl");
+        const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
+        prog = gl.createProgram(); gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(prog);
+        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error("link");
+        gl.useProgram(prog);
+        ["aP", "aT", "aS", "aA"].forEach((n) => (loc[n] = gl.getAttribLocation(prog, n)));
+        ["uPc", "uCc", "uHalf", "uF", "uTex", "uMode", "uCol", "uBack"].forEach((n) => (loc[n] = gl.getUniformLocation(prog, n)));
+        buf = gl.createBuffer();
+        cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); failed = true; gl = null; });
+        room.append(cv); cv.hidden = true;
+        return true;
+      } catch (e) { console.warn("page turn falls back to CSS:", e); failed = true; gl = null; return false; }
+    }
+    function upload(tex, src) {
+      if (!tex) tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      return tex;
+    }
+    /** Ready for a turn: `leaf` is the picture on the turning page, `under` (only when turning back) the one it lands on. */
+    function start(leaf, under) {
+      if (!init()) return false;
+      const r = room.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
+      cv.style.cssText = `left:0;top:0;width:${r.width}px;height:${r.height}px`;
+      cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+      texLeaf = upload(texLeaf, leaf);
+      if (under) texUnder = upload(texUnder, under);
+      Leaf.hasUnder = !!under; cv.hidden = false;
+      return true;
+    }
+    function stop() { if (cv) { cv.hidden = true; if (gl) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); } } }
+    const N = 72;
+    /** Draws the turn at progress p (0 = page flat, 1 = turned away), the finger at height fy (px from the page top). */
+    function draw(p, fy, W, H, dark, backHex, fgHex) {
+      if (!gl) return;
+      const r = room.getBoundingClientRect(), vr = viewRect(), ox = vr.left - r.left, oy = vr.top - r.top;
+      const sc = vr.width / W; // the page is never scaled during a turn, but just in case
+      gl.viewport(0, 0, cv.width, cv.height);
+      gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      const F = Math.max(W, H) * 1.9; // camera distance: how strongly the near edge grows as it comes towards you
+      gl.uniform2f(loc.uPc, ox + vr.width / 2, oy + vr.height / 2);
+      gl.uniform2f(loc.uCc, r.width / 2, r.height / 2);
+      gl.uniform2f(loc.uHalf, r.width / 2, r.height / 2);
+      gl.uniform1f(loc.uF, F);
+      const n = parseInt(String(backHex).slice(1), 16) || 0;
+      gl.uniform3f(loc.uBack, (n >> 16) / 255 * 0.9, ((n >> 8) & 255) / 255 * 0.9, (n & 255) / 255 * 0.9);
+      const verts = [];
+      const push = (x, y, z, u, v, s, a) => verts.push(x, y, z, u, v, s, a);
+      const P = Math.max(0, Math.min(1, p)), bump = Math.sin(Math.PI * P);
+      // the sheet: by the spine the paper stands up steeply, further out it stays flatter and faces you,
+      // so the outer half comes towards you (and grows a little) while the inner half folds up (Play Books' look)
+      const TH = P * Math.PI * 0.53;
+      const phi = (s) => Math.min(Math.max(TH, Math.PI * 0.485), TH * (1 + 0.95 * bump * (1 - s) * (1 - s)) * (1 - 0.38 * bump * s));
+      // the page swings a little with your finger: lower finger, the page tips down (and the other way round)
+      const lean = Math.max(-1, Math.min(1, (fy - H / 2) / (H / 2)));
+      const beta = -lean * 0.055 * bump, cb = Math.cos(beta), sb = Math.sin(beta), py = fy;
+      const tone = (ph) => { const x = ph / (Math.PI / 2); return (dark ? 0.035 : 0.08) * Math.sin(Math.PI * Math.min(1, x * 1.5)) - (dark ? 0.3 : 0.38) * Math.pow(Math.max(0, x), 2.4); };
+      let x = 0, z = 0; const col = [];
+      for (let i = 0; i <= N; i++) {
+        const s = i / N, ph = phi(s);
+        col.push({ x, z, ph, u: s });
+        if (i < N) { const pm = phi((i + 0.5) / N); x += Math.cos(pm) * W / N; z += Math.sin(pm) * W / N; }
+      }
+      const place = (c, v) => { const yy = v * H - py; return [ox + (c.x * cb - yy * sb) * sc, oy + (py + c.x * sb + yy * cb) * sc]; };
+      // shadow (or, on a dark page, a faint sheen) on the page underneath, just past the lifted edge
+      const e = col[N], eTop = place(e, 0), eBot = place(e, 1);
+      const proj = (q, zz) => { const cx = ox + vr.width / 2, w = (F - zz) / F; return cx + (q[0] - cx) / w; };
+      const projY = (q, zz) => { const cy = oy + vr.height / 2, w = (F - zz) / F; return cy + (q[1] - cy) / w; };
+      const ex0 = proj(eTop, e.z), ex1 = proj(eBot, e.z), ey0 = projY(eTop, e.z), ey1 = projY(eBot, e.z);
+      const sw = (14 + 70 * bump) * sc, sa = Math.min(1, P * 14) * (1 - Math.pow(P, 6));
+      const shadow = [];
+      shadow.push(ex0, ey0, 0, 0, 0, 0, 1, ex0 + sw, ey0, 0, 0, 0, 0, 0, ex1, ey1, 0, 0, 0, 0, 1, ex1 + sw, ey1, 0, 0, 0, 0, 0);
+      const drawStrip = (arr, mode, tex) => {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(arr), gl.STREAM_DRAW);
+        const st = 28;
+        gl.enableVertexAttribArray(loc.aP); gl.vertexAttribPointer(loc.aP, 3, gl.FLOAT, false, st, 0);
+        gl.enableVertexAttribArray(loc.aT); gl.vertexAttribPointer(loc.aT, 2, gl.FLOAT, false, st, 12);
+        gl.enableVertexAttribArray(loc.aS); gl.vertexAttribPointer(loc.aS, 1, gl.FLOAT, false, st, 20);
+        gl.enableVertexAttribArray(loc.aA); gl.vertexAttribPointer(loc.aA, 1, gl.FLOAT, false, st, 24);
+        gl.uniform1i(loc.uMode, mode);
+        if (tex) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(loc.uTex, 0); }
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, arr.length / 7);
+      };
+      if (Leaf.hasUnder) drawStrip([ox, oy, 0, 0, 0, 0, 1, ox + vr.width, oy, 0, 1, 0, 0, 1, ox, oy + vr.height, 0, 0, 1, 0, 1, ox + vr.width, oy + vr.height, 0, 1, 1, 0, 1], 0, texUnder);
+      if (sa > 0.001) {
+        const a = (dark ? 0.16 : 0.32) * sa, m = parseInt(String(fgHex).slice(1), 16) || 0;
+        // a shadow on light pages; on dark pages a faint glow in the text colour, as Play Books does
+        if (dark) gl.uniform4f(loc.uCol, ((m >> 16) / 255) * a, (((m >> 8) & 255) / 255) * a, ((m & 255) / 255) * a, a);
+        else gl.uniform4f(loc.uCol, 0, 0, 0, a);
+        drawStrip(shadow, 1, null);
+      }
+      if (P < 0.999) {
+        for (const c of col) {
+          const t = place(c, 0), b = place(c, 1), front = c.ph <= Math.PI / 2 ? 1 : 0, s = front ? tone(c.ph) : -0.15;
+          push(t[0], t[1], c.z * sc, c.u, 0, s, front); push(b[0], b[1], c.z * sc, c.u, 1, s, front);
+        }
+        drawStrip(verts, 0, texLeaf);
+      }
+    }
+    return { start, stop, draw, ok: () => !failed, hasUnder: false };
+  })();
+
   // The copies of the page a turn needs take a moment to build, so they are made ahead of time, right
   // after each page settles. A turn then starts the instant your finger moves.
   let primed = null, primeTimer = 0, primeGen = 0;
-  function dropPrime() { primeGen++; if (primed) { primed.front.remove(); primed.arcs.forEach((a) => a.remove()); primed = null; } }
+  function dropPrime() { primeGen++; if (primed) { if (primed.front) { primed.front.remove(); primed.arcs.forEach((a) => a.remove()); } primed = null; } }
   function schedulePrime() { clearTimeout(primeTimer); dropPrime(); primeTimer = setTimeout(prime, 260); }
   async function prime() {
     if (!cur || turn || room.hidden) return;
     const gen = ++primeGen;
+    if (Leaf.ok()) {
+      // a picture of the page for the 3D turn: much lighter than live copies of the page
+      try { const pic = await pagePicture(); if (gen === primeGen && !turn && cur && !primed) primed = { pic, ready: true }; return; }
+      catch (e) { console.warn("page picture failed, using the CSS turn", e); }
+    }
     const vr = viewRect(), at = (z) => ({ left: vr.left, top: vr.top, z, hidden: true });
     const [front, ...arcs] = await Promise.all([snapshot(room, at(4)), ...Array.from({ length: ARCS }, () => snapshot(room, at(5)))]);
     arcs.forEach(prepArc);
@@ -387,6 +640,26 @@
     clearTimeout(primeTimer); primeGen++;
     const p = primed && primed.ready ? primed : null; primed = null;
     const at = (z, hidden) => ({ left: vr.left, top: vr.top, z, hidden });
+    if (Leaf.ok()) {
+      let pic = p && p.pic;
+      if (!pic) { try { pic = await pagePicture(); } catch (e) { pic = null; } }
+      if (pic && dir === "next" && Leaf.start(pic, null)) {
+        t.gl = true;
+        t.moving = cur.rendition.next();
+        t.ready = true; drawTurn(t.f, t.fy);
+        return t;
+      }
+      if (pic && dir === "prev" && Leaf.start(pic, pic)) {
+        // the page you're on stays as a picture while the one before is laid out underneath, then that one turns in
+        t.gl = true; drawTurn(t.f, t.fy);
+        t.moving = cur.rendition.prev(); await t.moving;
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        let leaf = null; try { leaf = await pagePicture(); } catch (e) { /* use the page we had */ }
+        Leaf.start(leaf || pic, pic);
+        t.ready = true; drawTurn(t.f, t.fy);
+        return t;
+      }
+    }
     t.shade = h(`<div class="rdLayer rdShade"></div>`);
     Object.assign(t.shade.style, { left: vr.left + "px", top: vr.top + "px", width: vr.width + "px", height: vr.height + "px", zIndex: 3, display: "none" });
     t.shadeBand = h(`<div class="rdBand rdCurlShadow"></div>`); t.shade.append(t.shadeBand);
@@ -441,7 +714,7 @@
     await animateTurn(target, t.y0, 160 + 340 * dist, 0);
     if (t.moving) await t.moving;
     if (!complete && cur) { if (t.dir === "next") await cur.rendition.prev(); else await cur.rendition.next(); }
-    t.layers.forEach((l) => l.remove());
+    t.layers.forEach((l) => l.remove()); if (t.gl) Leaf.stop();
     view.style.clipPath = ""; view.style.zIndex = "";
     turn = null; schedulePrime();
   }
@@ -454,9 +727,9 @@
     const t = await beginTurn(dir, H * 0.88); if (!t) return;
     const W = t.W;
     if (window.ShelfSfx) window.ShelfSfx.page();
-    await animateTurn(dir === "next" ? -W : W, H * 0.88, 520, H * 0.06);
+    await animateTurn(dir === "next" ? -W : W, H * 0.88, 480, H * 0.06);
     if (t.moving) await t.moving;
-    t.layers.forEach((l) => l.remove());
+    t.layers.forEach((l) => l.remove()); if (t.gl) Leaf.stop();
     view.style.clipPath = ""; view.style.zIndex = "";
     turn = null; schedulePrime();
   }
@@ -954,12 +1227,16 @@
     try {
       await loadLibs();
       const book = window.ePub(file.data);
-      const rendition = book.renderTo(view, { width: "100%", height: "100%", spread: "none", flow: "paginated", allowScriptedContent: false });
+      // side margins like Play Books: about 7% of the page each side (epub.js splits the column gap between the two sides)
+      const side = Math.round(Math.max(22, Math.min(56, view.clientWidth * 0.07)));
+      view.style.setProperty("--rd-side", side + "px");
+      const rendition = book.renderTo(view, { width: "100%", height: "100%", spread: "none", flow: "paginated", gap: side * 2, allowScriptedContent: false });
       cur = { id, book, rendition };
       applyLook();
       rendition.on("rendered", (section, v) => { if (v && v.contents) paintMarks(v.contents); });
       rendition.hooks.content.register((contents) => {
         const doc = contents.document;
+        typeset(doc, (book.packaging && book.packaging.metadata && book.packaging.metadata.language) || "en");
         doc.addEventListener("keydown", keys);
       });
       rendition.on("relocated", (loc) => {
@@ -979,6 +1256,7 @@
         room.querySelector(".rdPct").textContent = book.locations && book.locations.length() ? Math.round(bk.readPct * 100) + "%" : "";
         room.querySelector(".rdScrub").value = (bk.readPct || 0) * 100;
         room.querySelector(".rdChapter").textContent = chapterName(loc.start.href);
+        folio(loc);
       });
       await book.ready;
       await rendition.display(b.readCfi || undefined);
@@ -993,6 +1271,7 @@
       const scrub = room.querySelector(".rdScrub"); scrub.disabled = false;
       const loc = rendition.currentLocation();
       if (loc && loc.start) { const pct = book.locations.percentageFromCfi(loc.start.cfi); scrub.value = pct * 100; room.querySelector(".rdPct").textContent = Math.round(pct * 100) + "%"; }
+      folio(loc);
     } catch (e) {
       console.warn(e); endOpening(fx);
       room.querySelector(".rdLoading").textContent = "This file couldn't be opened. It may not be a valid EPUB, or it may be DRM-protected.";
@@ -1006,8 +1285,8 @@
     const old = cur;
     closingAnim(b, () => {
       // just hide the reader here; anything slow happens after the animation
-      if (turn) { turn.layers.forEach((l) => l.remove()); view.style.clipPath = ""; view.style.zIndex = ""; turn = null; }
-      setPen(false); ribbon.hidden = true; clearTimeout(primeTimer); dropPrime();
+      if (turn) { turn.layers.forEach((l) => l.remove()); Leaf.stop(); view.style.clipPath = ""; view.style.zIndex = ""; turn = null; }
+      setPen(false); ribbon.hidden = true; folioEl.children[0].textContent = folioEl.children[1].textContent = ""; clearTimeout(primeTimer); dropPrime();
       cur = null; room.hidden = true; document.body.style.overflow = "";
       room.querySelector(".rdLoading").textContent = "Opening…";
       room.querySelector(".rdScrub").disabled = true;
