@@ -3130,3 +3130,38 @@ html[data-bdk="vampireMirror"] .sectionHead .linkBtn {
 html[data-winx] .title, html[data-winx] .sectionTitle {
   background-image: linear-gradient(180deg, color-mix(in srgb, var(--wxJ2) 92%, #000), color-mix(in srgb, var(--wxJ2) 70%, #000)); }
 html[data-bdk="vampireMirror"] .title, html[data-bdk="vampireMirror"] .sectionTitle { background-image: linear-gradient(180deg, #fbe7ad, #dcae55); }
+
+/* ---- v476 Bratz (osamu: "do the bratz theme", sent the logo): sticker style. Titles in a bouncy cartoon font (Chewy,
+   a clean free font in the spirit of the logo's lettering) in deep purple with a fat white sticker outline and a hard purple drop;
+   header buttons glossy purple jelly with a white rim; pills white stickers with purple words; the chosen pill hot-pink
+   leopard print; small lines white with a purple shadow. Letters are one even colour (no shine band: v475). */
+html[data-bdk="bratz"] {
+  --bzP: #5a1a9a; --bzPd: #3a0c66; --bzPink: #ff2f8e;
+  --uRim: linear-gradient(#fff, #fff) border-box; --uPill: linear-gradient(180deg, #ffffff, #fbeaf5) padding-box; --uInk: var(--bzP); --uInkSh: none;
+  --uShade: linear-gradient(180deg, rgba(255,255,255,.6), rgba(255,255,255,0) 45%) padding-box;
+  --uPillSh: 0 3px 0 var(--bzPd), 0 4px 10px rgba(30,0,40,.45);
+  --uOn: radial-gradient(ellipse 4.5px 3.2px at 6px 7px, #8a0c4f 55%, transparent 62%) 0 0 / 26px 20px padding-box,
+         radial-gradient(ellipse 3.4px 4.4px at 18px 4px, #8a0c4f 55%, transparent 62%) 0 0 / 26px 20px padding-box,
+         radial-gradient(ellipse 4px 3px at 14px 15px, #8a0c4f 55%, transparent 62%) 0 0 / 26px 20px padding-box,
+         radial-gradient(ellipse 2.4px 2px at 23px 13px, #8a0c4f 55%, transparent 62%) 0 0 / 26px 20px padding-box,
+         radial-gradient(ellipse 7px 5.5px at 6px 7px, #ff7fbf 55%, transparent 62%) 0 0 / 26px 20px padding-box,
+         radial-gradient(ellipse 6px 7px at 18px 4px, #ff7fbf 55%, transparent 62%) 0 0 / 26px 20px padding-box,
+         radial-gradient(ellipse 6.5px 5px at 14px 15px, #ff7fbf 55%, transparent 62%) 0 0 / 26px 20px padding-box,
+         linear-gradient(var(--bzPink), var(--bzPink)) padding-box;
+  --uOnInk: #fff; --uOnInkSh: -1px -1px 0 var(--bzPd), 1px -1px 0 var(--bzPd), -1px 1px 0 var(--bzPd), 1px 1px 0 var(--bzPd), 0 2px 0 var(--bzPd);
+  --uOnShade: linear-gradient(180deg, rgba(255,255,255,.35), rgba(255,255,255,0) 40%) padding-box;
+  --uOnSh: 0 3px 0 var(--bzPd), 0 4px 12px rgba(255,47,142,.5); --uGlow: rgba(255,47,142,.5);
+  --uBtn: radial-gradient(circle at 50% 62%, #8b3fd6 0%, var(--bzP) 55%, var(--bzPd) 100%) padding-box; --uBtnInk: #fff;
+  --uHi: radial-gradient(ellipse 60% 38% at 50% 18%, rgba(255,255,255,.55), rgba(255,255,255,0) 70%) padding-box;
+  --uBtnSh: 0 3px 0 var(--bzPd), 0 4px 10px rgba(30,0,40,.5); --uRimW: 3px;
+  --uIconFx: drop-shadow(0 1px 0 var(--bzPd)); --uIconSh: 0 1px 0 var(--bzPd);
+  --uSearchSh: 0 3px 0 var(--bzPd), 0 4px 10px rgba(30,0,40,.45); --uSearchR: 999px; --uPh: #9a6cc4;
+  --uTitle: linear-gradient(var(--bzP), var(--bzP));
+  --tRim: #fff; --tStroke: 9px; --tSh: 3px 4px 0 var(--bzPd), 3px 4px 6px rgba(20,0,40,.45); --uCountSh: 0 0 3px var(--bzPd), 1px 2px 0 var(--bzPd);
+  --uSmall: #fff; --uSmallSh: 0 1px 0 var(--bzPd), 0 0 6px rgba(58,12,102,.9); --uSmallFont: 'Fredoka', system-ui, sans-serif; --uSmallStyle: normal; --uSmallW: 600; --uSmallFs: .92rem;
+  --uFont: 'Fredoka', system-ui, sans-serif; --uW: 700; --uFs: .95rem; --uLs: .01em; --uCase: none; }
+html[data-bdk="bratz"] :is(.title, .sectionTitle) { font-family: 'Chewy', 'Fredoka', system-ui, sans-serif; font-weight: 400; letter-spacing: .02em; }
+html[data-bdk="bratz"] .header .title { margin-left: 4px; }
+html[data-bdk="bratz"] .sectionTitle { --tStroke: 6px; --tSh: 2px 3px 0 var(--bzPd); }
+html[data-bdk="bratz"] .sectionTitle .count { font-family: 'Fredoka', system-ui, sans-serif; font-style: normal; font-weight: 700; color: #fff; -webkit-text-fill-color: #fff; }
+html[data-bdk="bratz"] .tab[aria-pressed="true"] .count { opacity: 1; }
