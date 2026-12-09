@@ -80,7 +80,10 @@
   // Pick whichever ink reads better on this spine (WCAG contrast), not a fixed brightness cut-off.
   // v465: the lettering colour the cover itself uses (measured with the spine colour), if it still reads on the spine
   const contrast = (a, b) => { const x = lum(a) + 0.05, y = lum(b) + 0.05; return x > y ? x / y : y / x; };
-  const coverInk = (b) => (b && !b.spineManual && b.titleInk && contrast(b.titleInk, b.spineColor) >= 4 ? b.titleInk : spineInk(b && b.spineColor));
+  // v469 (osamu: "the spines are hideous"): the v465-467 automatic layouts, genre fonts and cover lettering colours are off
+  // again until osamu shows the look they want; books get the plain spine of before (cover colour, title, surname)
+  const FANCY_SPINES = false;
+  const coverInk = (b) => (FANCY_SPINES && b && !b.spineManual && b.titleInk && contrast(b.titleInk, b.spineColor) >= 4 ? b.titleInk : spineInk(b && b.spineColor));
   const spineInk = (hex) => { const L = lum(hex), dark = (L + 0.05) / (lum("#2a1d14") + 0.05), light = (lum("#f5ead8") + 0.05) / (L + 0.05); return dark >= light ? "#2a1d14" : "#f5ead8"; };
 
   /** A whole colour scheme worked out from one background colour (for "Your colour"). */
@@ -803,11 +806,11 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
   function autoDesign(b) {
     const { h: hh, d } = dims(b, 230);
     const k = 230 / hh;
-    const auto = b.autoFont && FONTS[b.autoFont.font] ? b.autoFont : null;
+    const auto = FANCY_SPINES && b.autoFont && FONTS[b.autoFont.font] ? b.autoFont : null;
     const fontKey = FONTS[b.spineFont] ? b.spineFont : auto ? auto.font : FONTS[state.settings.spineFont] ? state.settings.spineFont : "classic";
     const font = FONTS[fontKey], upper = font.upper || (!b.spineFont && auto && auto.tcase === "upper");
     const custom = (b.spineText || "").trim();
-    if (!custom && !b.spineSize) return spineLayout(b, d, hh, fontKey, upper);
+    if (FANCY_SPINES && !custom && !b.spineSize) return spineLayout(b, d, hh, fontKey, upper);
     const words = custom || b.title;
     const surname = (b.author.split(",")[0].trim().split(" ").pop()) || "";
     const longest = Math.max(...words.split("\n").map((l) => l.trim().length), 1);
@@ -2694,7 +2697,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       // v468 (osamu): put every book back on the automatic matching spine in one go. Painted pictures are only cleared by
       // the second button; both need a second tap, and Undo brings everything back.
       const spG = h(`<div class="group"><h3 class="label">Spines</h3>
-        <p class="hint">Put every book back on the automatic spine: cover colour, the cover's lettering colour and a layout that suits the book.</p>
+        <p class="hint">Put every book back on the automatic spine: the cover's colour with its title.</p>
         <div class="row"><button class="btn small" id="spReset">Reset all spines</button></div>
         <div class="row"><button class="btn small" id="spResetAll">Reset all spines, painted ones too</button></div>
         <p class="hint">The first keeps the spines you painted with Gemini. The second removes those pictures as well: Undo brings them back only until you close the app, so save a backup first if you might want them.</p></div>`);
