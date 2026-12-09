@@ -2898,6 +2898,8 @@ html[data-ui] {
   --mIron: conic-gradient(from 215deg, #141210, #6e6660, #2a2624, #0c0b0a, #5a524b, #1f1c1a, #847a72, #141210) border-box;
   --gGold: linear-gradient(180deg, #fff1c4 0%, #e9c675 28%, #a87a2c 55%, #f1d58c 74%, #7a5520 100%);
   --gSilver: linear-gradient(180deg, #ffffff 0%, #dfe6f5 30%, #8f9ab3 55%, #e8edf8 74%, #6b7590 100%);
+  /* v475: title gold = an even top-to-bottom fill with no dark band across the letters (easier to read) */
+  --gGoldR: linear-gradient(180deg, #fbe7ad, #dcae55);
 }
 
 /* titles */
@@ -2938,7 +2940,7 @@ html[data-bdk="libraryStacks"] {
   --uOn: radial-gradient(140% 170% at 50% 0%, #2f6a45, #1b4a2e 55%, #0e2c1a) padding-box; --uOnInk: #f6e1a8; --uGlow: rgba(240,200,110,.25);
   --uBtn: radial-gradient(circle at 50% 55%, #e9c97a 0%, #b88b3a 45%, #7a5520 80%, #4a3210 100%) padding-box; --uBtnInk: #3a2408; --uBtnRim: var(--mBrass);
   --uIconFx: drop-shadow(0 1px 0 rgba(255,240,200,.6)); --uIconSh: 0 1px 0 rgba(255,240,200,.6);
-  --uTitle: var(--gGold); --uSmall: #e2c991;
+  --uTitle: var(--gGoldR); --uSmall: #e2c991;
   --uFont: 'Cinzel', Georgia, serif; --uW: 600; --uFs: .8rem; --uLs: .07em; }
 /* ---- Dark academia: oxblood leather with gilt tooling like a book spine, brass buttons, the chosen pill forest-green velvet */
 html[data-bdk="study"] {
@@ -2948,14 +2950,14 @@ html[data-bdk="study"] {
   --uOnSh: inset 0 0 0 2.5px rgba(10,30,18,.9), inset 0 0 0 3.3px rgba(226,190,110,.6), inset 0 -5px 9px rgba(0,0,0,.35), 0 3px 9px rgba(0,0,0,.55);
   --uBtn: radial-gradient(circle at 50% 55%, #e2c070 0%, #ad8236 45%, #70501d 80%, #44300e 100%) padding-box; --uBtnInk: #33200a; --uBtnRim: var(--mBrass);
   --uIconFx: drop-shadow(0 1px 0 rgba(255,240,200,.55)); --uIconSh: 0 1px 0 rgba(255,240,200,.55);
-  --uTitle: var(--gGold); --uSmall: #dcc38e; --uFont: 'IM Fell English', Georgia, serif; --uW: 400; --uFs: .98rem; --uSmallFont: 'IM Fell English', Georgia, serif; --uSmallW: 400; --uSmallFs: .95rem; }
+  --uTitle: var(--gGoldR); --uSmall: #dcc38e; --uFont: 'IM Fell English', Georgia, serif; --uW: 400; --uFs: .98rem; --uSmallFont: 'IM Fell English', Georgia, serif; --uSmallW: 400; --uSmallFs: .95rem; }
 /* ---- Tea house: black lacquer pills with a gold line, vermilion lacquer for the chosen one, buttons like the red lanterns */
 html[data-bdk="teaNight"] {
   --uRim: var(--mGold); --uPill: linear-gradient(180deg, #3a0c08, #1e0604 60%, #120302) padding-box; --uInk: #f3cf7a;
   --uOn: linear-gradient(180deg, #ea4a2e, #c42a18 45%, #8a1409) padding-box; --uOnInk: #fff0c8; --uGlow: rgba(255,90,50,.35);
   --uBtn: radial-gradient(circle at 50% 50%, #ff7a3e 0%, #e0381e 35%, #9e1a0c 75%, #5a0b04 100%) padding-box; --uBtnInk: #ffe3a0;
   --uHi: radial-gradient(circle at 50% 18%, rgba(255,230,190,.55), transparent 38%) padding-box, repeating-linear-gradient(90deg, transparent 0 7px, rgba(80,10,0,.28) 7px 8px) padding-box;
-  --uTitle: var(--gGold); --uSmall: #efcf8c; --uFont: 'DM Serif Display', Georgia, serif; --uW: 400; --uFs: .95rem; --uLs: .03em; }
+  --uTitle: var(--gGoldR); --uSmall: #efcf8c; --uFont: 'DM Serif Display', Georgia, serif; --uW: 400; --uFs: .95rem; --uLs: .03em; }
 /* ---- Haunted castle: carved stone, the icons glowing like runes, the chosen pill lit from within in ghost violet */
 html[data-bdk="castleIvy"] {
   --uRim: linear-gradient(180deg, #a6b0c2, #59627a 50%, #2e3444) border-box; --uPill: url(obj/castle-slabtop.webp) 0 0 / 180px padding-box, linear-gradient(#4a5468, #4a5468) padding-box; --uInk: #e8ebf5;
@@ -2965,7 +2967,7 @@ html[data-bdk="castleIvy"] {
   --uBtn: url(obj/castle-slabtop.webp) 0 0 / 120px padding-box, linear-gradient(#4a5468, #4a5468) padding-box; --uBtnInk: #d6ccff;
   --uHi: linear-gradient(180deg, rgba(255,255,255,.14), transparent 45%, rgba(0,0,0,.4)) padding-box;
   --uIconFx: drop-shadow(0 0 3px rgba(185,167,255,.95)) drop-shadow(0 1px 1px #000); --uIconSh: 0 0 4px #b9a7ff;
-  --uTitle: linear-gradient(180deg, #f4f6fb 0%, #c4cbda 45%, #7d879c 60%, #dfe4ee 80%, #8a93a8 100%); --uSmall: #d4d9e6;
+  --uTitle: linear-gradient(180deg, #f7f9fd, #cfd6e3); --uSmall: #d4d9e6;
   --tRim: #0c0f18; --tStroke: 2px; --tSh: 0 1.5px 0 #0c0f18, 0 0 10px rgba(185,167,255,.45);
   --uFont: 'Cinzel', Georgia, serif; --uW: 600; --uFs: .8rem; --uLs: .07em; --uSearchR: 6px; }
 /* ---- Witch's tower: weathered planks bound with rusty iron, the chosen pill and the buttons green potion glass, a bubble rising */
@@ -2975,7 +2977,7 @@ html[data-bdk="witchTower"] {
   --uShade: linear-gradient(180deg, rgba(255,255,255,.08), rgba(0,0,0,.25) 50%, rgba(0,0,0,.55)) padding-box;
   --uOn: radial-gradient(120% 150% at 50% 20%, #c9ff9e, #6fd25a 35%, #2f8a2e 70%, #134a18) padding-box; --uOnInk: #0f2a0c; --uOnInkSh: 0 1px 0 rgba(230,255,200,.6); --uGlow: rgba(143,227,136,.5);
   --uBtn: radial-gradient(circle at 50% 60%, #9ff08a 0%, #4cb848 38%, #1f6a24 75%, #0b3010 100%) padding-box; --uBtnInk: #f2ffe6;
-  --uTitle: linear-gradient(180deg, #fbf4dc 0%, #e6d8ae 40%, #a8946a 60%, #e2d4a8 80%, #8a7a54 100%); --uSmall: #e2d8bb;
+  --uTitle: linear-gradient(180deg, #fbf4dc, #ddcd9c); --uSmall: #e2d8bb;
   --uFont: 'IM Fell English', Georgia, serif; --uW: 400; --uFs: .98rem; --uSmallFont: 'IM Fell English', Georgia, serif; --uSmallW: 400; --uSmallFs: .95rem; --uSearchR: 6px; }
 html[data-bdk="witchTower"] .tab[aria-pressed="true"]::after { content: ""; left: 30%; bottom: 6px; width: 5px; height: 5px; border-radius: 50%;
   background: radial-gradient(circle at 35% 35%, #fff 0 1px, rgba(230,255,210,.6) 1.6px, rgba(230,255,210,.15) 2.5px); box-shadow: 0 0 0 .6px rgba(255,255,255,.55);
@@ -2987,7 +2989,7 @@ html[data-bdk="night"] {
   --uPill: radial-gradient(circle at 18% 30%, #fff 0 .6px, transparent 1.2px) 0 0 / 23px 17px padding-box, radial-gradient(circle at 70% 70%, rgba(255,255,255,.8) 0 .5px, transparent 1px) 0 0 / 31px 21px padding-box, linear-gradient(180deg, #1c2a5a, #0f1838 60%, #080d22) padding-box;
   --uInk: #e2eaff; --uOn: linear-gradient(180deg, #ffffff, #e4ebff 45%, #b4c3ea) padding-box; --uOnInk: #16224a; --uOnInkSh: 0 1px 0 rgba(255,255,255,.8); --uGlow: rgba(160,190,255,.45);
   --uBtn: radial-gradient(circle at 50% 55%, #2a3c78 0%, #17245a 50%, #0a1234 100%) padding-box; --uBtnInk: #eaf0ff;
-  --uIconFx: drop-shadow(0 0 3px rgba(170,200,255,.8)); --uTitle: var(--gSilver); --uSmall: #cdd8f6;
+  --uIconFx: drop-shadow(0 0 3px rgba(170,200,255,.8)); --uTitle: linear-gradient(180deg, #ffffff, #d2dbee); --uSmall: #cdd8f6;
   --uFont: 'DM Serif Display', Georgia, serif; --uW: 400; --uFs: .95rem; --uLs: .02em; }
 html[data-bdk="night"] .tab[aria-pressed="true"]::after, html[data-bdk="closet"] .tab[aria-pressed="true"]::after {
   content: ""; right: 5px; top: -4px; width: 12px; height: 12px;
@@ -3001,7 +3003,7 @@ html[data-bdk="loftDusk"] {
   --uBtn: url(obj/loft-steel.webp) 0 0 / 160px padding-box, linear-gradient(#2a2a2c, #2a2a2c) padding-box; --uBtnInk: #ffc66a;
   --uHi: linear-gradient(180deg, rgba(255,255,255,.16), transparent 45%, rgba(0,0,0,.4)) padding-box;
   --uIconFx: drop-shadow(0 0 3px rgba(255,170,60,.9)); --uIconSh: 0 0 4px #ffaa3c;
-  --uTitle: linear-gradient(180deg, #fff3d6 0%, #ffd58a 40%, #f2a53a 70%, #c6741a 100%); --tRim: #1a0d02; --tStroke: 1.6px; --tSh: 0 1.5px 0 #1a0d02, 0 0 10px rgba(255,170,60,.45);
+  --uTitle: linear-gradient(180deg, #ffe4ad, #f3aa4c); --tRim: #1a0d02; --tStroke: 1.6px; --tSh: 0 1.5px 0 #1a0d02, 0 0 10px rgba(255,170,60,.45);
   --uSmall: #e3d3b8; --uSmallFont: 'Oswald', 'Inter Tight', sans-serif; --uSmallStyle: normal; --uSmallW: 400; --uSmallFs: .88rem;
   --uFont: 'Oswald', 'Inter Tight', sans-serif; --uW: 500; --uFs: .82rem; --uLs: .09em; --uCase: uppercase; --uSearchR: 4px; }
 html[data-bdk="loftDusk"] .tab .count { font-style: normal; }
@@ -3013,7 +3015,7 @@ html[data-bdk="cabinNight"] {
   --uOnInk: #fff6e6; --uOnInkSh: 0 1px 2px rgba(0,0,0,.85); --uGlow: rgba(255,150,80,.3);
   --uBtn: url(obj/lib-woodtop.webp) 0 0 / 160px padding-box, linear-gradient(#6a3f20, #6a3f20) padding-box; --uBtnInk: #fff1dc;
   --uHi: linear-gradient(180deg, rgba(255,220,170,.18), transparent 45%, rgba(0,0,0,.4)) padding-box;
-  --uTitle: linear-gradient(180deg, #ffffff 0%, #fff3e0 40%, #f0c890 70%, #d89a5a 100%); --uSmall: #f3e4cc; --tRim: #2a1408; --tStroke: 1.6px; --tSh: 0 1.5px 0 #2a1408, 0 0 10px rgba(255,160,80,.35); }
+  --uTitle: linear-gradient(180deg, #fff7ec, #f0c690); --uSmall: #f3e4cc; --tRim: #2a1408; --tStroke: 1.6px; --tSh: 0 1.5px 0 #2a1408, 0 0 10px rgba(255,160,80,.35); }
 /* v474 (osamu): no snow on the cabin buttons at all */
 /* ---- Cottage: cream painted wood with sage edging, dusty-rose for the chosen pill and the buttons, rose lettering */
 html[data-bdk="cottageRoses"] {
@@ -3024,7 +3026,7 @@ html[data-bdk="cottageRoses"] {
   --uOnSh: inset 0 1px 0 rgba(255,255,255,.55), inset 0 -4px 7px rgba(90,20,40,.2), 0 2px 7px rgba(160,70,100,.35);
   --uBtn: radial-gradient(circle at 50% 55%, #f3c3d0 0%, #d78ea4 50%, #a8566f 100%) padding-box; --uBtnInk: #fff; --uBtnRim: linear-gradient(180deg, #c7d6b5, #7f9669) border-box;
   --uBtnSh: inset 0 -4px 7px rgba(90,20,40,.25), 0 2px 6px rgba(120,60,70,.35); --uIconFx: drop-shadow(0 1px 1px rgba(110,30,60,.6)); --uIconSh: 0 1px 1px rgba(110,30,60,.6);
-  --uTitle: linear-gradient(180deg, #e7a0b5 0%, #c26a88 50%, #8a3a58 100%);
+  --uTitle: linear-gradient(180deg, #ad5677, #7c3250);
   --tRim: #fffaf2; --tStroke: 3px; --tSh: 0 2px 3px rgba(120,60,70,.35); --uCountSh: 0 0 3px #fff8ee, 0 0 6px #fff8ee;
   --uPh: #8a6a6e; --uSmall: #5a3a40; --uSmallSh: 0 0 4px #fff8ee, 0 0 8px #fff8ee; --uFont: 'IM Fell English', Georgia, serif; --uW: 400; --uFs: .98rem;
   --uSmallFont: 'IM Fell English', Georgia, serif; --uSmallW: 400; --uSmallFs: .95rem; }
@@ -3035,7 +3037,7 @@ html[data-bdk="galleryWall"] {
   --uBtn: radial-gradient(circle at 50% 55%, #f4d382 0%, #c8973e 40%, #8a6424 75%, #4e330d 100%) padding-box; --uBtnInk: #3a2406; --uBtnRim: var(--mGold);
   --uBtnSh: inset 0 0 0 2px rgba(80,50,10,.5), inset 0 0 0 3px rgba(255,235,180,.35), inset 0 -5px 9px rgba(0,0,0,.35), 0 3px 8px rgba(0,0,0,.6), 0 0 12px rgba(255,190,90,.25);
   --uIconFx: drop-shadow(0 1px 0 rgba(255,240,200,.6)); --uIconSh: 0 1px 0 rgba(255,240,200,.6);
-  --uTitle: var(--gGold); --uSmall: #ecd3a0; --tRim: #1e0e02; --tStroke: 1.6px; --tSh: 0 1.5px 0 #1e0e02, 0 0 12px rgba(255,180,80,.4); }
+  --uTitle: var(--gGoldR); --uSmall: #ecd3a0; --tRim: #1e0e02; --tStroke: 1.6px; --tSh: 0 1.5px 0 #1e0e02, 0 0 12px rgba(255,180,80,.4); }
 html[data-bdk="galleryWall"] .tab[aria-pressed="true"] { animation: uCandle 3.2s ease-in-out infinite alternate; }
 @keyframes uCandle { 0% { filter: brightness(1); } 35% { filter: brightness(1.07); } 60% { filter: brightness(.96); } 100% { filter: brightness(1.04); } }
 /* ---- Gothic romance: black cast iron and black satin, the chosen pill crimson silk */
@@ -3044,13 +3046,13 @@ html[data-bdk="damask"] {
   --uOn: linear-gradient(170deg, #e2465a 0%, #a8142c 40%, #d23a50 55%, #6a0718 100%) padding-box; --uOnInk: #fff0d8; --uGlow: rgba(220,40,70,.4);
   --uBtn: radial-gradient(circle at 50% 55%, #3a3234 0%, #1a1416 55%, #070506 100%) padding-box; --uBtnInk: #e8c47c;
   --uHi: radial-gradient(circle at 33% 24%, rgba(255,255,255,.4) 0 4%, rgba(255,255,255,.1) 12%, transparent 26%) padding-box;
-  --uTitle: var(--gGold); --uSmall: #e9cfa0; --uFont: 'IM Fell English', Georgia, serif; --uW: 400; --uFs: .98rem; --uSmallFont: 'IM Fell English', Georgia, serif; --uSmallW: 400; --uSmallFs: .95rem; }
+  --uTitle: var(--gGoldR); --uSmall: #e9cfa0; --uFont: 'IM Fell English', Georgia, serif; --uW: 400; --uFs: .98rem; --uSmallFont: 'IM Fell English', Georgia, serif; --uSmallW: 400; --uSmallFs: .95rem; }
 /* ---- Victorian parlour: walnut pills edged in gold leaf, emerald enamel buttons, the chosen pill green velvet */
 html[data-bdk="greenDamask"] {
   --uRim: var(--mGold); --uPill: url(obj/vic3-top3.webp) 0 0 / 260px padding-box, linear-gradient(#3e2618, #3e2618) padding-box; --uInk: #f3dba2;
   --uOn: radial-gradient(140% 170% at 50% 0%, #3a8a5a, #1f5a38 55%, #0c2e1c) padding-box; --uOnInk: #fbe8b4; --uGlow: rgba(230,195,110,.3);
   --uBtn: radial-gradient(circle at 50% 55%, #35966a 0%, #1d6444 50%, #0c321f 100%) padding-box; --uBtnInk: #f6dc9a;
-  --uTitle: var(--gGold); --uSmall: #ead19b; --uFont: 'IM Fell English', Georgia, serif; --uW: 400; --uFs: .98rem; --uSmallFont: 'IM Fell English', Georgia, serif; --uSmallW: 400; --uSmallFs: .95rem; }
+  --uTitle: var(--gGoldR); --uSmall: #ead19b; --uFont: 'IM Fell English', Georgia, serif; --uW: 400; --uFs: .98rem; --uSmallFont: 'IM Fell English', Georgia, serif; --uSmallW: 400; --uSmallFs: .95rem; }
 /* ---- Enchanted forest: silver driftwood with a mossy edge, moonstone buttons, the chosen pill glowing wisteria with a firefly */
 html[data-bdk="enchanted"] {
   --uRim: linear-gradient(180deg, #c9d8d0, #7d9a8c 50%, #3e5a4e) border-box; --uPill: linear-gradient(rgba(20,30,60,.35), rgba(20,30,60,.35)) padding-box, url(obj/forest-driftwood.webp) 0 0 / 300px padding-box, linear-gradient(#4a5050, #4a5050) padding-box; --uInk: #eef5f2;
@@ -3058,7 +3060,7 @@ html[data-bdk="enchanted"] {
   --uBtn: radial-gradient(circle at 50% 60%, #e6fffa 0%, #a6ece0 35%, #4aa6a0 75%, #1d5a5e 100%) padding-box; --uBtnInk: #0e3a3c; --uBtnRim: linear-gradient(180deg, #d6e6de, #6f8c80) border-box;
   --uIconFx: drop-shadow(0 1px 0 rgba(255,255,255,.6)); --uIconSh: 0 1px 0 rgba(255,255,255,.6);
   --uBtnSh: inset 0 -5px 9px rgba(0,40,40,.35), 0 3px 8px rgba(0,0,0,.55), 0 0 14px rgba(150,240,225,.35);
-  --uTitle: linear-gradient(180deg, #ffffff 0%, #dff8f2 40%, #9fd8cc 65%, #e6f6ff 85%, #8fb8c8 100%); --uSmall: #e2efea;
+  --uTitle: linear-gradient(180deg, #f4fcf9, #c2e8df); --uSmall: #e2efea;
   --tRim: #06121a; --tStroke: 1.6px; --tSh: 0 1.5px 0 #06121a, 0 0 10px rgba(150,240,225,.5); }
 html[data-bdk="enchanted"] .tab[aria-pressed="true"]::after { content: ""; right: 7px; top: -5px; width: 10px; height: 10px; border-radius: 50%;
   background: radial-gradient(circle, #fffbe0 0 1.2px, rgba(230,255,120,.75) 2px, rgba(200,255,90,.25) 3.5px, transparent 5px); animation: fflyBlinkUi 3.6s ease-in-out infinite; }
@@ -3071,7 +3073,7 @@ html[data-bdk="closet"] {
   --uOn: linear-gradient(180deg, #ff7cc0, #f0359a 45%, #c21470) padding-box; --uOnInk: #fff; --uOnInkSh: 0 1px 1px rgba(120,0,60,.55); --uGlow: rgba(255,90,170,.5);
   --uBtn: radial-gradient(circle at 50% 60%, #ff8cc8 0%, #f0359a 45%, #b0105f 100%) padding-box; --uBtnInk: #fff;
   --uIconFx: drop-shadow(0 1px 1px rgba(120,0,60,.6)); --uIconSh: 0 1px 1px rgba(120,0,60,.6);
-  --uTitle: linear-gradient(180deg, #ffd0e8 0%, #ff7cc0 40%, #ffb3da 52%, #e0248a 62%, #a80c5c 100%);
+  --uTitle: linear-gradient(180deg, #e2278d, #a80c5c);
   --tRim: #fff; --tStroke: 3px; --tSh: 0 3px 4px rgba(120,0,60,.45); --uCountSh: 0 1px 2px rgba(120,0,60,.7), 0 0 6px rgba(120,0,60,.45);
   --uPh: #c8488c; --uSmall: #ffe6f3; --uSmallFont: 'Playfair Display', Georgia, serif; --uSmallW: 600; --uSmallFs: .92rem;
   --uFont: 'Playfair Display', Georgia, serif; --uW: 600; --uFs: .9rem; --uLs: .01em; }
@@ -3121,3 +3123,10 @@ html[data-bdk="vampireMirror"] .sectionHead .linkBtn {
 /* v485: Bratz glitter stars (bratz.js bratzGlitter): one canvas of flashing glitter flecks over the picture's stars. */
 #backdrop .bzGlitter canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 @media (prefers-reduced-motion: reduce) { #backdrop .bzGlitter { display: none; } }
+
+/* v475 (osamu: the shine across the lettering made headings hard to read, worst for dyslexic readers): title letters are
+   now an even fill, light at the top to a little deeper at the bottom, with no bright or dark band cutting through them.
+   Winx titles are a solid deep jelly colour inside the white outline. */
+html[data-winx] .title, html[data-winx] .sectionTitle {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--wxJ2) 92%, #000), color-mix(in srgb, var(--wxJ2) 70%, #000)); }
+html[data-bdk="vampireMirror"] .title, html[data-bdk="vampireMirror"] .sectionTitle { background-image: linear-gradient(180deg, #fbe7ad, #dcae55); }
