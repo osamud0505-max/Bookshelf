@@ -722,6 +722,7 @@
     gothic: ["Gothic", "'Pirata One', 'Cinzel', serif"],
     fell: ["Victorian", "'IM Fell English', Georgia, serif"],
     fredoka: ["Bubbly", "'Fredoka', 'Bricolage Grotesque', system-ui, sans-serif"],
+    kavoon: ["Fairy", "'Kavoon', 'Fredoka', system-ui, sans-serif"],
   };
 
   // ------------------------------------------------------------------ cozy palettes and ready-made looks
