@@ -461,7 +461,7 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 .rdBtn { flex: none; width: 40px; height: 40px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: 600 1rem "Inter Tight", sans-serif; cursor: pointer; }
 .rdBtn:hover { background: color-mix(in srgb, var(--rd-fg) 8%, transparent); }
 /* the page fills the screen; with the bars showing it shrinks into a card between them */
-.rdView { position: absolute; top: 0; bottom: 0; left: max(0px, calc((100vw - 760px) / 2)); right: max(0px, calc((100vw - 760px) / 2)); padding: calc(26px + env(safe-area-inset-top)) 0 calc(26px + env(safe-area-inset-bottom)); box-sizing: border-box; transform-origin: 50% 50%; transition: transform .38s cubic-bezier(.2,.8,.2,1), box-shadow .38s; }
+.rdView { position: absolute; top: 0; bottom: 0; left: max(0px, calc((100vw - 760px) / 2)); right: max(0px, calc((100vw - 760px) / 2)); padding: calc(26px + env(safe-area-inset-top)) 0 calc(36px + env(safe-area-inset-bottom)); box-sizing: border-box; transform-origin: 50% 50%; transition: transform .38s cubic-bezier(.2,.8,.2,1), box-shadow .38s; }
 .reader:not(.bare) .rdView { transform: scale(.8); }
 .reader.bare .rdView { box-shadow: none; }
 .reader.rdSnap .rdView, .reader.rdSnap .rdTop, .reader.rdSnap .rdBottom { transition: none !important; }
@@ -500,6 +500,7 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 .reader.bare .rdView, .reader.bare[data-dark="1"] .rdView { box-shadow: none; }
 .rdGesture { position: absolute; z-index: 8; touch-action: none; cursor: grab; -webkit-user-select: none; user-select: none; }
 .reader .rdPanel { z-index: 12; }
+.rdLeaf { position: absolute; z-index: 5; pointer-events: none; }
 .rdLayer { position: absolute; overflow: hidden; pointer-events: none; background: var(--rd-bg); }
 .rdLayer.rdShade, .rdLayer.rdBack { background: transparent; overflow: visible; }
 .rdBackInner { position: absolute; inset: 0; overflow: hidden; }
@@ -531,6 +532,8 @@ input[type=range] { width: 100%; accent-color: var(--primary); }
 /* highlighter pens + bookmarks */
 .rdMarkBtn.on svg path { fill: #d8453b; stroke: #d8453b; }
 .rdPenBtn[aria-pressed="true"] { background: color-mix(in srgb, var(--rd-fg) 12%, transparent); }
+/* page number and percentage at the foot of the page, like Play Books */
+.rdFolio { position: absolute; z-index: 2; left: var(--rd-side, 24px); right: var(--rd-side, 24px); bottom: calc(12px + env(safe-area-inset-bottom)); display: flex; justify-content: space-between; font: 400 12px/1 system-ui, -apple-system, Roboto, sans-serif; letter-spacing: .01em; color: var(--rd-fg); opacity: .55; pointer-events: none; font-variant-numeric: tabular-nums; }
 .rdRibbon { position: absolute; z-index: 9; top: 0; right: 24px; width: 28px; height: 87px; pointer-events: none; transform-origin: 50% 0; filter: drop-shadow(0 2px 2px rgba(0,0,0,.28)); }
 .rdRibbon svg { display: block; }
 /* slides out from under the top edge of the page, and is drawn back up behind it */
