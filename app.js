@@ -34,7 +34,29 @@
     bold: { cw: 0.42, label: "Tall capitals", family: "'Bebas Neue', 'Inter Tight', sans-serif", weight: 400, upper: true },
     script: { cw: 0.4, label: "Handwritten", family: "'Caveat', cursive", weight: 600, upper: false },
     typewriter: { cw: 0.6, label: "Typewriter", family: "'Courier Prime', 'Courier New', monospace", weight: 700, upper: false },
+    fell: { cw: 0.5, label: "Old print", family: "'IM Fell English', Georgia, serif", weight: 400, upper: false },
+    gothic: { cw: 0.46, label: "Gothic", family: "'Pirata One', 'Cinzel', serif", weight: 400, upper: false },
   };
+  /* v465 (osamu: "as soon as I add a book the spine is done and matches it, the font as well"): the lettering is chosen from
+     what the book is. Open Library's subjects for the work are matched against these, first match wins; then the year. */
+  const GENRE_FONTS = [
+    [/horror|ghost|vampire|gothic|haunted|supernatural|occult|zombie|demon/i, "gothic", "none"],
+    [/fantasy|dragon|magic|wizard|fairy tale|fairies|mytholog|elves|sword/i, "roman", "upper"],
+    [/science fiction|sci-fi|space|dystopia|robot|cyberpunk|time travel|aliens/i, "geometric", "upper"],
+    [/thriller|suspense|crime|detective|mystery|murder|spy|espionage|serial killer|psycholog.*fiction/i, "bold", "upper"],
+    [/romance|love stor|romantic|love$/i, "display", "none"],
+    [/poetry|poems/i, "garamond", "none"],
+    [/humou?r|comic|funny|satire/i, "fat", "none"],
+    [/young adult|juvenile|teen|coming of age|high school/i, "modern", "none"],
+    [/biograph|memoir|history|self-help|business|psychology|philosophy|science|essays|nonfiction|non-fiction/i, "condensed", "upper"],
+    [/classic|literature|literary|victorian|19th century|18th century/i, "baskerville", "none"],
+  ];
+  function genreFont(subjects, year) {
+    const all = (subjects || []).join(" | ");
+    for (const [re, f, c] of GENRE_FONTS) if (re.test(all)) return { font: f, tcase: c };
+    if (year && year < 1940) return { font: "fell", tcase: "none" };
+    return { font: "classic", tcase: "none" };
+  }
   const SIZES = { small: ["Small", 0.86], regular: ["Regular", 1], large: ["Large", 1.1] };
   const BUILTIN_SHELVES = [["reading", "Reading"], ["to_read", "To read"], ["read", "Read"], ["did_not_finish", "Did not finish"]];
   /** Built-in shelves (they drive started/finished dates) plus the ones you make. Any shelf can be renamed. */
@@ -56,6 +78,9 @@
   };
   const inkOn = (hex) => (lum(hex) > 0.4 ? "#1b1508" : "#ffffff");
   // Pick whichever ink reads better on this spine (WCAG contrast), not a fixed brightness cut-off.
+  // v465: the lettering colour the cover itself uses (measured with the spine colour), if it still reads on the spine
+  const contrast = (a, b) => { const x = lum(a) + 0.05, y = lum(b) + 0.05; return x > y ? x / y : y / x; };
+  const coverInk = (b) => (b && !b.spineManual && b.titleInk && contrast(b.titleInk, b.spineColor) >= 4 ? b.titleInk : spineInk(b && b.spineColor));
   const spineInk = (hex) => { const L = lum(hex), dark = (L + 0.05) / (lum("#2a1d14") + 0.05), light = (lum("#f5ead8") + 0.05) / (L + 0.05); return dark >= light ? "#2a1d14" : "#f5ead8"; };
 
   /** A whole colour scheme worked out from one background colour (for "Your colour"). */
@@ -419,6 +444,16 @@
       pageCount: d.number_of_pages_median || null, year: d.first_publish_year || null,
     }));
   }
+  /** v465: what the book is (Open Library subjects of the work), for its spine lettering. */
+  async function findSubjects(book) {
+    try {
+      let key = book.olKey;
+      if (!key) { const r = await searchBooks(`${book.title} ${book.author}`); key = r[0] && r[0].olKey; }
+      if (!key) return [];
+      const j = await (await fetch(`${OL}${key}.json`)).json();
+      return (j.subjects || []).map(String).slice(0, 40);
+    } catch (e) { return null; }
+  }
   const cleanText = (t) => t.replace(/<br\s*\/?>/gi, "\n").replace(/<[^>]+>/g, "").split(/\n-{3,}/)[0]
     .replace(/\(\[source\]\[\d+\]\)/gi, "").replace(/\r\n?/g, "\n").replace(/([^\n])\n(?!\n)/g, "$1 ")
     .replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim().slice(0, 4000);
@@ -472,7 +507,24 @@
     }
     let best = null;
     for (const e of buckets.values()) if (!best || e.n > best.n) best = e;
-    return { color: "#" + [best.r, best.g, best.b].map((v) => Math.round(v / best.n).toString(16).padStart(2, "0")).join(""), inset: x0 / W };
+    const hx = (e) => "#" + [e.r, e.g, e.b].map((v) => Math.round(v / e.n).toString(16).padStart(2, "0")).join("");
+    const color = hx(best);
+    // v465: the cover's lettering colour. Over the whole cover, colours that cover a fair patch (lettering, not noise) and
+    // stand out from the spine colour; vivid and high-contrast ones win (titles are printed to be seen).
+    const all = g.getImageData(0, 0, W, H).data, cb = new Map();
+    for (let i = 0; i < all.length; i += 4) {
+      const k = (all[i] >> 5) * 64 + (all[i + 1] >> 5) * 8 + (all[i + 2] >> 5);
+      const e = cb.get(k) || { n: 0, r: 0, g: 0, b: 0 }; e.n++; e.r += all[i]; e.g += all[i + 1]; e.b += all[i + 2]; cb.set(k, e);
+    }
+    let ink = null, top = 0; const total = W * H;
+    for (const e of cb.values()) {
+      if (e.n < total * 0.006 || e.n > total * 0.35) continue;
+      const c = hx(e), cr = contrast(c, color); if (cr < 4) continue;
+      const r = e.r / e.n, gg = e.g / e.n, bb = e.b / e.n, sat = (Math.max(r, gg, bb) - Math.min(r, gg, bb)) / 255;
+      const sc = Math.min(cr, 8) * Math.sqrt(e.n / total) * (1 + sat * 0.8);
+      if (sc > top) { top = sc; ink = c; }
+    }
+    return { color, inset: x0 / W, ink };
   }
   function loadImg(url, cors) {
     return new Promise((resolve) => {
@@ -485,11 +537,11 @@
   }
   async function measureCover(url) {
     let img = await loadImg(url, true);
-    let color = null, inset = null;
-    if (img) { try { ({ color, inset } = sampleEdge(img)); } catch (e) { /* host refused colour reading */ } }
+    let color = null, inset = null, ink = null;
+    if (img) { try { ({ color, inset, ink } = sampleEdge(img)); } catch (e) { /* host refused colour reading */ } }
     else img = await loadImg(url, false); // host has no CORS: we still get the shape, not the colour
     if (!img) return { aspect: null, color: null };
-    return { aspect: Math.round((img.naturalWidth / img.naturalHeight) * 1000) / 1000, color, inset };
+    return { aspect: Math.round((img.naturalWidth / img.naturalHeight) * 1000) / 1000, color, inset, ink };
   }
 
   // ---------------------------------------------------------------- helpers
@@ -672,23 +724,101 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
 
   /** The automatic spine layout, written as a design so the designer starts from exactly what you see.
    *  Sizes are in "units": pixels on a book 230px tall; they scale with the book. */
+  /* v466 (osamu: "be creative, they shouldn't all have the same spine; thicker books bigger letters"): each book without a
+     painted spine or its own design gets one of several simple printed-spine layouts, picked from its id so neighbours
+     differ, and leaning to ones that suit its kind of book. Sizes are units on a book 230 tall; deco positions are
+     fractions (y along the spine from the top, x across). Colours are words: ink (the cover's lettering colour),
+     soft (ink faded towards the spine), spine, deep (spine darker), gold. */
+  const SPINE_LAYOUTS = ["rules", "authorFirst", "inline", "panel", "bands", "columns", "acrossTop", "modern", "frame"];
+  function spineLayout(b, d, hh, fontKey, upper) {
+    const f = FONTS[fontKey], k = 230 / hh;
+    const title = (b.title || "").replace(/\s+/g, " ").trim(), full = (b.author || "").split(",")[0].trim(), surname = full.split(" ").pop() || "";
+    const cw = f.cw * (upper ? 1.16 : 1), maxT = Math.min(24, 8.5 + d * 0.24);           // thicker spine, bigger letters
+    const fit = (text, len, wid, mx, c = cw) => Math.max(6, Math.min(mx, wid, (len * hh) / (Math.max(text.length, 1) * c)));
+    const aFont = ["bold", "condensed", "geometric", "modern", "sans"].includes(fontKey) ? "garamond" : (fontKey === "gothic" || fontKey === "fell") ? "fell" : "condensed";
+    const aUp = aFont === "condensed", acw = FONTS[aFont].cw * (aUp ? 1.25 : 1);
+    const P = (text, o) => ({ show: !!text, text, font: fontKey, size: 10, pos: 50, shift: 0, spacing: upper ? 8 : 1, tcase: upper ? "upper" : "none", bold: false, color: null, ...o });
+    const A = (text, o) => P(text, { font: aFont, spacing: aUp ? 14 : 2, tcase: aUp ? "upper" : "none", soft: true, ...o });
+    const S = (x) => +(x * k).toFixed(1);
+    const thin = d < 17, thick = d >= 27;
+    const g = hash(b.id + 7);
+    // which layouts suit this kind of book
+    const prefer = { gothic: ["rules", "panel", "frame", "bands", "acrossTop"], roman: ["rules", "frame", "panel", "acrossTop", "bands"], fell: ["rules", "frame", "acrossTop", "panel"],
+      baskerville: ["rules", "panel", "frame", "authorFirst", "acrossTop"], garamond: ["rules", "inline", "frame", "acrossTop"], display: ["inline", "panel", "rules", "authorFirst", "frame"],
+      classic: ["rules", "panel", "inline", "authorFirst", "acrossTop", "frame"], bold: ["modern", "bands", "authorFirst", "columns"], geometric: ["modern", "bands", "inline", "columns"],
+      condensed: ["authorFirst", "bands", "modern", "columns"], modern: ["authorFirst", "inline", "modern", "bands"], fat: ["inline", "bands", "modern", "panel"] }[fontKey] || SPINE_LAYOUTS;
+    const nWords = title.split(" ").length;
+    let pool = prefer.filter((l) => !(thin && (l === "columns" || l === "stack" || l === "acrossTop")) && !(l === "columns" && !thick));
+    if (!pool.length) pool = ["rules", "inline"];
+    const name = b.spineLayout && SPINE_LAYOUTS.includes(b.spineLayout) ? b.spineLayout : pool[g % pool.length];
+    const deco = [];
+    let t, a, chain = null;
+    // every text has a slot (from, to along the spine) and a share of the width; books3d measures it with the real font,
+    // shrinks it to fit and centres it there. Ornaments sit only in the gaps between slots, so nothing can touch.
+    const T = (slot, o = {}) => P(title, { size: S(fit(title, slot[1] - slot[0], d * (o.maxW || 0.62), maxT)), slot, maxW: 0.62, ...o });
+    const Au = (text, slot, o = {}) => A(text, { size: S(Math.min(10, d * 0.3)), slot, maxW: 0.32, ...o });
+    switch (name) {
+      case "rules": // double rules near head and tail, title in the middle, author between the tail rules
+        t = T([0.11, 0.74]); a = Au(surname, [0.8, 0.9]);
+        deco.push({ t: "rule", y: 0.055, w: 1.2, c: "soft", dbl: 2.6 }, { t: "rule", y: 0.945, w: 1.2, c: "soft", dbl: -2.6 }, { t: "rule", y: 0.77, w: 0.8, c: "soft", inset: 0.25 });
+        break;
+      case "authorFirst": // AUTHOR at the head, a small ornament, then the title
+        a = Au(full.length < 22 ? full : surname, [0.05, 0.29], { maxW: 0.42, soft: false, color: "soft" }); t = T([0.38, 0.95]);
+        deco.push({ t: "diamond", y: 0.335, r: Math.min(3, d * 0.09), c: "soft" });
+        break;
+      case "inline": // "Title · Author" as one line down the spine
+        t = T([0.06, 0.86], { maxW: 0.58 }); a = Au(surname, [0.06, 0.86], { size: t.size * 0.62, maxW: 0.36 });
+        delete t.slot; delete a.slot; chain = { y0: 0.06, y1: 0.86, gap: 0.05, parts: [0, 1], dot: "soft" };
+        deco.push({ t: "emblem", y: 0.93, r: Math.min(4.5, d * 0.16), c: "soft" });
+        break;
+      case "panel": // a label panel in the lettering colour, the title printed in the spine colour on it
+        t = T([0.21, 0.73], { maxW: 0.5, color: "spine" }); a = Au(surname, [0.81, 0.94]);
+        deco.push({ t: "panel", y0: 0.17, y1: 0.77, inset: 0.13, c: "ink", r: 0.06 }, { t: "panel", y0: 0.185, y1: 0.755, inset: 0.19, c: "spine", line: 0.6 }, { t: "rule", y: 0.07, w: 1, c: "soft", inset: 0.2 });
+        break;
+      case "bands": // solid bands at head and tail; the author reversed out of the tail band
+        t = T([0.13, 0.8]); a = Au(surname, [0.87, 0.98], { color: "spine", soft: false });
+        deco.push({ t: "band", y0: 0, y1: 0.07, c: "ink" }, { t: "band", y0: 0.85, y1: 1, c: "ink" }, { t: "rule", y: 0.09, w: 0.7, c: "ink" }, { t: "rule", y: 0.83, w: 0.7, c: "ink" });
+        break;
+      case "columns": // thick books: big title and the author's full name side by side
+        t = T([0.1, 0.9], { maxW: 0.4, shift: -13 }); a = Au(full, [0.2, 0.8], { maxW: 0.17, shift: 27 });
+        deco.push({ t: "rule", y: 0.055, w: 1, c: "soft", inset: 0.15 }, { t: "rule", y: 0.945, w: 1, c: "soft", inset: 0.15 });
+        break;
+      case "acrossTop": // the author's name printed across the head, the title running down
+        a = Au(surname, [0.03, 0.11], { dir: "across", maxW: 0.8 }); t = T([0.17, 0.86]);
+        deco.push({ t: "rule", y: 0.135, w: 0.9, c: "soft", inset: 0.18 }, { t: "star", y: 0.925, r: Math.min(4, d * 0.14), c: "soft" });
+        break;
+      case "modern": // big bold title, small author at the head, a dot at the tail
+        a = Au(surname, [0.04, 0.16]); t = T([0.21, 0.88], { maxW: 0.7, bold: fontKey !== "bold" && fontKey !== "fat" });
+        deco.push({ t: "circle", y: 0.94, r: Math.min(3.2, d * 0.12), c: "ink" });
+        break;
+      default: // "frame": a thin frame round the whole spine, ornaments at both ends
+        t = T([0.14, 0.76], { maxW: 0.56 }); a = Au(surname, [0.8, 0.875], { maxW: 0.28 });
+        deco.push({ t: "frame", inset: 0.12, y0: 0.03, y1: 0.97, w: 0.8, c: "soft" }, { t: "diamond", y: 0.09, r: Math.min(2.6, d * 0.08), c: "soft" }, { t: "diamond", y: 0.915, r: Math.min(2.6, d * 0.08), c: "soft" });
+    }
+    if (!surname || d < 14) a.show = false;
+    const x = { show: false, text: "", font: "sans", size: 7, pos: 8, shift: 0, spacing: 20, tcase: "upper", bold: false, color: null, soft: true };
+    if (!a.show && chain) { chain = null; t.slot = [0.08, 0.86]; }
+    return { dir: "down", layout: name, title: t, author: a, extra: x, deco, chain };
+  }
   function autoDesign(b) {
     const { h: hh, d } = dims(b, 230);
     const k = 230 / hh;
-    const fontKey = FONTS[b.spineFont] ? b.spineFont : FONTS[state.settings.spineFont] ? state.settings.spineFont : "classic";
-    const font = FONTS[fontKey];
+    const auto = b.autoFont && FONTS[b.autoFont.font] ? b.autoFont : null;
+    const fontKey = FONTS[b.spineFont] ? b.spineFont : auto ? auto.font : FONTS[state.settings.spineFont] ? state.settings.spineFont : "classic";
+    const font = FONTS[fontKey], upper = font.upper || (!b.spineFont && auto && auto.tcase === "upper");
     const custom = (b.spineText || "").trim();
+    if (!custom && !b.spineSize) return spineLayout(b, d, hh, fontKey, upper);
     const words = custom || b.title;
     const surname = (b.author.split(",")[0].trim().split(" ").pop()) || "";
     const longest = Math.max(...words.split("\n").map((l) => l.trim().length), 1);
     const lines = custom ? words.split("\n").length : 1;
     const withAuthor = !!surname && d >= 18 && !custom;
-    const fit = Math.min((d * 0.5) / lines, (hh * (withAuthor ? 0.6 : 0.78)) / (longest * font.cw));
+    const fit = Math.min((d * 0.5) / lines, (hh * (withAuthor ? 0.6 : 0.78)) / (longest * font.cw * (upper ? 1.18 : 1)));
     const size = b.spineSize || Math.round(Math.max(7.5, Math.min(14, fit)) * 2) / 2;
     const aSize = Math.max(6, Math.min(9, size * 0.62, d * 0.3, (hh * 0.17) / (Math.max(surname.length, 1) * 0.95)));
     return {
       dir: "down",
-      title: { show: true, text: words, font: fontKey, size: +(size * k).toFixed(1), pos: withAuthor ? 44 : 50, shift: 0, spacing: font.upper ? 8 : 1, tcase: font.upper ? "upper" : "none", bold: false, color: null },
+      title: { show: true, text: words, font: fontKey, size: +(size * k).toFixed(1), pos: withAuthor ? 44 : 50, shift: 0, spacing: upper ? 8 : 1, tcase: upper ? "upper" : "none", bold: false, color: null },
       author: { show: withAuthor, text: surname, font: "sans", size: +(aSize * k).toFixed(1), pos: 88, shift: 0, spacing: 16, tcase: "upper", bold: false, color: null, soft: true },
       extra: { show: false, text: "", font: "sans", size: 7, pos: 8, shift: 0, spacing: 20, tcase: "upper", bold: false, color: null, soft: true },
     };
@@ -697,23 +827,29 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
   // v428: the same spine layout for the 3D books: every shown line with its final font, size (at this book's height), place and colour
   function design3d(b, hh) {
     if (spineUrl(b)) return null; // a painted spine is a picture, not a layout
-    const dsn = b.spineDesign || autoDesign(b), ink = spineInk(b.spineColor), scale = hh / 230, parts = [];
+    const dsn = b.spineDesign || autoDesign(b), ink = coverInk(b), scale = hh / 230, parts = [];
+    const sp = b.spineColor, dark = lum(sp) < 0.2;
+    const word = { ink, soft: mix(ink, sp, 0.3), spine: sp, deep: mix(sp, "#000000", 0.3), gold: dark ? "#c9a55a" : mix(ink, sp, 0.1) };
+    const col = (c) => (c && word[c]) || c;
     for (const key of ["title", "author", "extra"]) {
       const part = dsn[key];
       if (!part || !part.show || !part.text || !part.text.trim()) continue;
       const f = FONTS[part.font] || FONTS.classic;
       parts.push({ text: part.tcase === "upper" ? part.text.toUpperCase() : part.tcase === "lower" ? part.text.toLowerCase() : part.text,
         family: f.family, weight: part.bold ? 800 : f.weight, size: +(part.size * scale).toFixed(2), spacing: (part.spacing || 0) / 100,
-        pos: part.pos, shift: part.shift || 0, color: part.color || mix(ink, b.spineColor, part.soft ? 0.22 : 0.08) });
+        pos: part.pos, shift: part.shift || 0, dir: part.dir || null, slot: part.slot || null, maxW: part.maxW || null, key,
+        color: col(part.color) || mix(ink, b.spineColor, part.soft ? 0.22 : 0.04) });
     }
-    return { dir: dsn.dir, parts };
+    const keyIdx = (k) => parts.findIndex((p) => p.key === k);
+    const chain = dsn.chain ? { ...dsn.chain, dot: col(dsn.chain.dot), parts: ["title", "author"].map(keyIdx).filter((i) => i >= 0) } : null;
+    return { dir: dsn.dir, parts, chain, deco: (dsn.deco || []).map((x) => ({ ...x, c: col(x.c), w: (x.w || 1) * scale, dbl: x.dbl ? x.dbl * scale : 0, r: x.r ? x.r * scale : 0, line: x.line ? x.line * scale : 0 })) };
   }
 
   // one book's 3D description at a given size, for the book page and the spine preview
   function book3dOpts(b, base) {
     const D_ = dims(b, base), fk = FONTS[b.spineFont] ? b.spineFont : FONTS[state.settings.spineFont] ? state.settings.spineFont : "classic";
     return { h: D_.h, w: D_.w, d: D_.d, color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor),
-      font: FONTS[fk], title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h), coverSpine: !b.spineDesign && !!b.coverUrl };
+      font: FONTS[fk], title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h) };
   }
   const can3d = () => !!(window.Books3D && window.Books3D.ready() && !window.Books3D.failed);
 
@@ -1728,7 +1864,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
             ox: base[i] * (isNaN(to[0]) ? 0.5 : to[0]), oy: D_.h * (isNaN(to[1]) ? 0.5 : to[1]),
             rec: parseFloat(slot.style.getPropertyValue("--rec") || 0) * 2, visible: slot.style.visibility !== "hidden",
             color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor), font: FONTS[fk],
-            title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h), coverSpine: !b.spineDesign && !!b.coverUrl });
+            title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h) });
         }
         try {
           // the objects standing on the shelf cast real shadows too: each one's silhouette, where it stands
@@ -2383,12 +2519,14 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
     async function addBook(r, row, epubFile) {
       if (row) { row.disabled = true; row.querySelector(".rAdd").replaceChildren(h(`<span class="spinner"></span>`)); }
       const status = body.querySelector("#addStatus").value;
-      const [cover, summary] = await Promise.all([
+      const [cover, summary, subjects] = await Promise.all([
         r.coverUrl ? measureCover(r.coverUrl) : Promise.resolve({}),
         r.olKey ? findSummary(r) : Promise.resolve(""),
+        findSubjects(r),
       ]);
       const b = newBook({ ...r, status, summary, coverAspect: cover.aspect, spineColor: cover.color || undefined });
-      if (cover.color) { b.edgeV = 2; b.edgeInset = cover.inset; }
+      if (cover.color) { b.edgeV = 3; b.edgeInset = cover.inset; b.titleInk = cover.ink || null; }
+      if (subjects) b.autoFont = genreFont(subjects, r.year);
       state.books.push(b); save();
       if (epubFile) { try { await window.ShelfReader.storeFile(b.id, epubFile); } catch (e) { toast("The book was added, but the EPUB couldn't be stored."); } }
       state.filter = ""; document.getElementById("filter").value = "";
@@ -2653,13 +2791,20 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
   // and give older books a spine colour taken from their cover's edge.
   (async () => {
     let measured = false;
-    for (const b of state.books.filter((x) => x.coverUrl && (x.edgeV || 0) < 2)) {
+    for (const b of state.books.filter((x) => x.coverUrl && (x.edgeV || 0) < 3)) {
       const m = await measureCover(b.coverUrl);
       if (!m.aspect) continue; // cover didn't load (offline?): try again next visit
-      b.edgeV = 2;
+      b.edgeV = 3;
       if (m.inset != null) b.edgeInset = m.inset;
       if (m.color && !b.spineManual) b.spineColor = m.color;
+      if (m.color) b.titleInk = m.ink || null;
       measured = true;
+    }
+    // v465: older books learn what they are, for their spine lettering
+    for (const b of state.books.filter((x) => !x.autoFont && x.title)) {
+      const sub = await findSubjects(b);
+      if (sub === null) continue; // offline: next visit
+      b.autoFont = genreFont(sub, b.year); measured = true;
     }
     // v424: one rebuild after all covers are measured (it rebuilt every shelf once per book)
     if (measured) { render(); save(true); }

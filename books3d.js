@@ -186,28 +186,76 @@
       const cov = coverBack(o, g, W, H, () => { paint(); o.onTex && o.onTex(); });
       if (!cov) { g.fillStyle = o.color || "#555"; g.fillRect(0, 0, W, H); }
       for (const [x, y, hh, a] of noise) { g.fillStyle = `rgba(0,0,0,${a})`; g.fillRect(x, y, 1, hh); }
-      const dir = o.design.dir;
-      for (const p of o.design.parts) {
+      // v466: the printed ornaments of the automatic spines (rules, bands, panels, frames, little emblems), in css px of the book
+      g.setTransform(kx, 0, 0, ky, 0, 0); g.shadowColor = "transparent";
+      for (const x of o.design.deco || []) {
+        const D = o.d, Hh = o.h, cx = D / 2;
+        g.fillStyle = g.strokeStyle = x.c || "#ddd";
+        if (x.t === "rule") { const i = (x.inset || 0) * D; g.fillRect(i, x.y * Hh - x.w / 2, D - 2 * i, x.w); if (x.dbl) g.fillRect(i, x.y * Hh + x.dbl - x.w * 0.3, D - 2 * i, x.w * 0.6); }
+        else if (x.t === "band") g.fillRect(0, x.y0 * Hh, D, (x.y1 - x.y0) * Hh);
+        else if (x.t === "panel") {
+          const i = x.inset * D, y = x.y0 * Hh, w = D - 2 * i, hh = (x.y1 - x.y0) * Hh, r = (x.r || 0) * D;
+          g.beginPath(); if (g.roundRect) g.roundRect(i, y, w, hh, r); else g.rect(i, y, w, hh);
+          if (x.line) { g.lineWidth = x.line; g.stroke(); } else g.fill();
+        }
+        else if (x.t === "frame") { g.lineWidth = x.w; const i = x.inset * D; g.strokeRect(i, x.y0 * Hh, D - 2 * i, (x.y1 - x.y0) * Hh); }
+        else if (x.t === "dot" || x.t === "circle") { g.beginPath(); g.arc(cx, x.y * Hh, x.r, 0, Math.PI * 2); g.fill(); }
+        else if (x.t === "emblem") { g.lineWidth = Math.max(0.5, x.r * 0.18); g.beginPath(); g.arc(cx, x.y * Hh, x.r, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.arc(cx, x.y * Hh, x.r * 0.38, 0, Math.PI * 2); g.fill(); }
+        else if (x.t === "diamond") { const y = x.y * Hh, r = x.r; g.beginPath(); g.moveTo(cx, y - r); g.lineTo(cx + r * 0.62, y); g.lineTo(cx, y + r); g.lineTo(cx - r * 0.62, y); g.closePath(); g.fill(); }
+        else if (x.t === "star") { const y = x.y * Hh, r = x.r; g.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? r * 0.42 : r; g[k ? "lineTo" : "moveTo"](cx + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.closePath(); g.fill(); }
+      }
+      const dir0 = o.design.dir;
+      // v467 (osamu: "nothing overlapping, everything in line and centred"): a part with a slot (from..to along the spine)
+      // is measured with its real font and shrunk until it fits that slot and its share of the width, then centred in it.
+      // A chain lays several parts end to end, centred as one line, with a dot between them.
+      const fitted = o.design.parts.map((p) => ({ ...p }));
+      const setF = (p) => { g.font = `${p.weight} ${p.size}px ${p.family}`; try { g.letterSpacing = (p.spacing * p.size).toFixed(2) + "px"; } catch (e) { /* no spacing */ } };
+      const lenOf = (p) => { setF(p); return Math.max(...p.text.split("\n").map((l) => g.measureText(l).width)) - p.spacing * p.size; };
+      g.setTransform(kx, 0, 0, ky, 0, 0);
+      for (const p of fitted) {
+        if (!p.slot) continue;
+        const across = (p.dir || dir0) === "across", nl = p.text.split("\n").length;
+        const room = across ? o.d * (p.maxW || 0.84) : (p.slot[1] - p.slot[0]) * o.h * 0.96;
+        const thick = across ? (p.slot[1] - p.slot[0]) * o.h : o.d * (p.maxW || 0.62);
+        let L = lenOf(p); if (L > room) p.size *= room / L;
+        if (p.size * (1 + (nl - 1) * 1.1) > thick) p.size = thick / (1 + (nl - 1) * 1.1);
+        p.pos = ((p.slot[0] + p.slot[1]) / 2) * 100;
+      }
+      const ch = o.design.chain;
+      if (ch) {
+        const ps = ch.parts.map((i) => fitted[i]).filter((p) => p && p.text);
+        const room = (ch.y1 - ch.y0) * o.h * 0.96;
+        for (const p of ps) if (p.size > o.d * (p.maxW || 0.62)) p.size = o.d * (p.maxW || 0.62);
+        let gap = ch.gap * o.h, tot = ps.reduce((a, p) => a + lenOf(p), 0) + gap * (ps.length - 1);
+        if (tot > room) { const k = (room - gap * (ps.length - 1)) / (tot - gap * (ps.length - 1)); ps.forEach((p) => (p.size *= k)); }
+        const ls = ps.map(lenOf); tot = ls.reduce((a, b) => a + b, 0) + gap * (ps.length - 1);
+        let y = ((ch.y0 + ch.y1) / 2) * o.h - tot / 2;
+        ps.forEach((p, i) => { p.pos = ((y + ls[i] / 2) / o.h) * 100; y += ls[i];
+          if (i < ps.length - 1) { if (ch.dot) { g.fillStyle = ch.dot; g.beginPath(); g.arc(o.d / 2, y + gap / 2, Math.max(0.8, Math.min(1.8, o.d * 0.05)), 0, Math.PI * 2); g.fill(); } y += gap; } });
+      }
+      for (const p of fitted) {
+        const dir = p.dir || dir0;
         g.setTransform(kx, 0, 0, ky, 0, 0);
         if (cov) inkHalo(g, p.color, 6); else g.shadowColor = "transparent";
-        g.font = `${p.weight} ${p.size}px ${p.family}`;
-        try { g.letterSpacing = (p.spacing * p.size).toFixed(2) + "px"; } catch (e) { /* older browsers: no spacing */ }
-        g.fillStyle = p.color; g.textAlign = "center"; g.textBaseline = "middle";
+        setF(p);
+        g.fillStyle = p.color; g.textAlign = "center"; g.textBaseline = "alphabetic";
         const cx = o.d * (0.5 + p.shift / 100), cy = o.h * (p.pos / 100), lh = p.size * 1.1;
+        // centre on the letters' own ink, not the font box: half way between the tallest and lowest marks of this text
+        const inkMid = (l) => { const m = g.measureText(l); return (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2 || p.size * 0.35; };
+        const sp = p.spacing * p.size / 2; // letter spacing adds a gap after the last letter too: take half of it back
         if (dir === "across") {
-          // wrapped to 88% of the spine's width, centred, like the flat spine
           const maxW = o.d * 0.88, lines = [];
           for (const para of p.text.split("\n")) {
             let cur = "";
             for (const word of para.split(" ")) { const tryL = cur ? cur + " " + word : word; if (cur && g.measureText(tryL).width > maxW) { lines.push(cur); cur = word; } else cur = tryL; }
             lines.push(cur);
           }
-          lines.forEach((l, i) => g.fillText(l, cx, cy + (i - (lines.length - 1) / 2) * lh));
+          lines.forEach((l, i) => g.fillText(l, cx + sp, cy + (i - (lines.length - 1) / 2) * lh + inkMid(l)));
         } else {
           // written down the spine (or up it), lines stacked right to left as in vertical writing
           g.translate(cx, cy); g.rotate(dir === "up" ? -Math.PI / 2 : Math.PI / 2);
           const lines = p.text.split("\n");
-          lines.forEach((l, i) => g.fillText(l, 0, (i - (lines.length - 1) / 2) * lh));
+          lines.forEach((l, i) => g.fillText(l, sp, (i - (lines.length - 1) / 2) * lh + inkMid(l)));
         }
       }
       g.setTransform(1, 0, 0, 1, 0, 0);
