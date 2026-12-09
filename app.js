@@ -1364,16 +1364,19 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
     if (is3dMode) {
       stage.append(liftHit);
       let st = null;
-      liftHit.addEventListener("pointerdown", (e) => { st = { x: e.clientX, y: e.clientY, id: e.pointerId }; try { liftHit.setPointerCapture(e.pointerId); } catch (_) {} });
+      liftHit.addEventListener("pointerdown", (e) => { tapOk = false; st = { x: e.clientX, y: e.clientY, id: e.pointerId }; try { liftHit.setPointerCapture(e.pointerId); } catch (_) {} });
       liftHit.addEventListener("pointercancel", () => (st = null));
       liftHit.addEventListener("pointerup", (e) => {
         if (!st || e.pointerId !== st.id) return;
         const dx = e.clientX - st.x, dy = e.clientY - st.y; st = null;
         if (dy > 34 && dy > Math.abs(dx)) putBack();
         else if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) goTo(pick + (dx < 0 ? 1 : -1), false, dx < 0 ? 1 : -1);
-        else if (Math.abs(dx) < 12 && Math.abs(dy) < 12 && books[pick]) openBook(books[pick].id);
+        else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) tapOk = true;
       });
-      liftHit.addEventListener("click", (e) => { if (e.detail === 0 && books[pick]) openBook(books[pick].id); }); // keyboard
+      // v474 (osamu: a tap only flashed the page open and shut; only a long press kept it): the page was opened on the finger's
+      // lift, then the browser's own click landed on the page's dark backdrop, which closes it. The page now opens on that click
+      let tapOk = false;
+      liftHit.addEventListener("click", (e) => { const ok = tapOk || e.detail === 0; tapOk = false; if (ok && books[pick]) openBook(books[pick].id); });
       // a tap on the shelf away from any book or object puts the floating one back
       scroller.addEventListener("click", (e) => { if (pick >= 0 && !e.target.closest(".slot, .liftHit, .ornament, button")) putBack(); });
       // the page was rebuilt (a save, a new look): the book that was out stays out, with no second lift
