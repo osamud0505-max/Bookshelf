@@ -2027,9 +2027,21 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
     const q = state.filter.trim().toLowerCase();
     const tabs = document.getElementById("tabs");
     tabs.hidden = !!q;
-    tabs.replaceChildren(...[["all", "All", books.length], ...shelves().map(([k, l]) => [k, l, books.filter((b) => b.status === k).length])].map(([k, l, n]) => {
+    // v496 (osamu: a tapped pill took ~half a second to light up): the pill lights up at once and the shelves are
+    // rebuilt on the next frame; the pills themselves are kept (only their state and counts change), so the chosen
+    // pill's star swing isn't restarted by the rebuild
+    const tabList = [["all", "All", books.length], ...shelves().map(([k, l]) => [k, l, books.filter((b) => b.status === k).length])];
+    const same = tabs.children.length === tabList.length && tabList.every(([k, l], i) => tabs.children[i].dataset.k === k && tabs.children[i].dataset.l === l);
+    if (same) tabList.forEach(([k, , n], i) => { const t = tabs.children[i]; const on = String(state.shelf === k); if (t.getAttribute("aria-pressed") !== on) t.setAttribute("aria-pressed", on); const c = t.querySelector(".count"); if (c.textContent !== String(n)) c.textContent = n; });
+    else tabs.replaceChildren(...tabList.map(([k, l, n]) => {
       const t = h(`<button type="button" class="tab" aria-pressed="${state.shelf === k}">${esc(l)}<span class="count">${n}</span></button>`);
-      t.onclick = () => { state.shelf = k; render(); };
+      t.dataset.k = k; t.dataset.l = l;
+      t.onclick = () => {
+        if (state.shelf === k) return;
+        state.shelf = k;
+        [...tabs.children].forEach((x) => x.setAttribute("aria-pressed", String(x === t)));
+        requestAnimationFrame(() => setTimeout(render, 0));
+      };
       return t;
     }));
 
