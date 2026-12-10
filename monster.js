@@ -1,0 +1,38 @@
+/* v492 (2026-12-10): the coffin rooms, one look per girl (osamu's Monster High idea). Each backdrop is osamu's Gemini
+   picture (bg/mh-<name>.jpg, 1170 wide): a coffin-shaped niche cut into a wall in her colour, with her pattern as flat
+   wallpaper inside and a small downlight at the top. Shelves are glossy black lacquer (the black-and-colour look).
+   The walls are bold and busy, so words are white with a black outline (style.css, html[data-mh]).
+   No objects (osamu, v435); lights, shelf trim and sounds can come later. */
+(() => {
+  const D = window.Decor; if (!D) return;
+  // name, wall (from the picture), accent
+  const ROOMS = [
+    ["frankie", "#11b8ec", "#7fe0c4"],
+    ["draculaura", "#c51b71", "#ff7cc0"],
+    ["clawdeen", "#5b277c", "#c9a0f0"],
+    ["cleo", "#b8913f", "#2bb38a"],
+    ["lagoona", "#286a7a", "#5ee0d0"],
+    ["ghoulia", "#b02e3a", "#ff8a8a"],
+    ["abbey", "#8fb3cc", "#e0559a"],
+  ];
+  const mix = (a, b, t) => "#" + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, "0")).join("");
+  const BLACK = "#16121a";
+  D.MATERIALS.mhBlack = { sheen: 1, label: "Black lacquer", base: BLACK, tex: () => ["linear-gradient(180deg, transparent 4.8px, rgba(255,255,255,.34) 5.3px, rgba(255,255,255,.08) 6.6px, transparent 9px)", "linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,.12) 30%, rgba(255,255,255,0) 50%, rgba(255,255,255,.08) 78%, rgba(255,255,255,0))"] };
+  const keys = new Set();
+  for (const [n, wall, accent] of ROOMS) {
+    const label = n[0].toUpperCase() + n.slice(1);
+    const K = "mh" + label;
+    keys.add(K);
+    const bg = mix(wall, "#000000", 0.72), fg = "#ffffff";
+    D.BACKDROPS[K] = { label, tone: "dark", fx: "", css: () => `url('bg/mh-${n}.jpg?v=1') center top / cover no-repeat, ${wall}` };
+    // [bg, fg, surface, popup, muted, mutedFg, border, hover, starEmpty, scheme]
+    D.PALETTES[K] = { label, t: [bg, fg, mix(bg, wall, 0.18), mix(bg, wall, 0.24), mix(bg, wall, 0.28), mix(fg, wall, 0.3), mix(bg, wall, 0.45), mix(bg, wall, 0.35), mix(bg, wall, 0.55), "dark"] };
+    D.LOOKS[K] = { label, set: { theme: K, accent, shelfMat: "mhBlack", backdrop: K, lights: { style: "none", colour: "warm", on: false }, headFont: "fredoka", tileInk: "#ffffff" } };
+    if (D.READER_PAGES) D.READER_PAGES[K] = { bg: mix(wall, "#ffffff", 0.82), fg: "#1a1020" };
+  }
+  const flag = () => {
+    const r = document.documentElement, k = r.dataset.bdk || "";
+    if (keys.has(k)) r.dataset.mh = "1"; else delete r.dataset.mh;
+  };
+  new MutationObserver(flag).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bdk"] });
+})();
