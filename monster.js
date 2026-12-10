@@ -40,7 +40,7 @@
   const flag = () => {
     const r = document.documentElement, k = r.dataset.bdk || "";
     if (keys.has(k)) { r.dataset.mh = "1"; const n = k.slice(2).toLowerCase(); r.style.setProperty("--mhBand", `url(obj/mh-band-${n}.webp?v=2)`); r.style.setProperty("--mhSt", STITCH[n] || "#fff");
-      const [sw, sh] = SHELF[n]; r.style.setProperty("--mhShelf", `url(obj/mh-shelf-${n}.webp?v=3)`); r.style.setProperty("--mhShW", sw + "px"); r.style.setProperty("--mhShH", sh + "px");
+      const [sw, sh] = SHELF[n]; r.style.setProperty("--mhShelf", `url(obj/mh-shelf-${n}.webp?v=4)`); r.style.setProperty("--mhShW", sw + "px"); r.style.setProperty("--mhShH", sh + "px");
       const [t1, t2, t3] = TOP[n]; r.style.setProperty("--mhT1", t1); r.style.setProperty("--mhT2", t2); r.style.setProperty("--mhT3", t3); }
     else { delete r.dataset.mh; r.style.removeProperty("--mhBand"); r.style.removeProperty("--mhSt"); ["--mhShelf", "--mhShW", "--mhShH", "--mhT1", "--mhT2", "--mhT3"].forEach((v) => r.style.removeProperty(v)); }
   };
