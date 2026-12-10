@@ -3385,23 +3385,19 @@ html[data-mh][data-ui] .tab[aria-pressed="true"]::after { content: ""; position:
 /* v509 (osamu: use the neon hearts from their picture, not drawn ones): the hearts are cut from osamu's picture (project files
    bookshelf/monsterhigh/ui/neon-hearts-osamu.jpg) by luminance, 3x, with a dark backing under the lines so they read on bright walls;
    neon glow in her colour, breathing and buzzing (opacity only). */
-html[data-bdk="mhFrankie"] { --mhSign: url(obj/mh-heart-frankie.webp?v=2); --mhNeon: #27c4ff; }
-html[data-bdk="mhDraculaura"] { --mhSign: url(obj/mh-heart-draculaura.webp?v=2); --mhNeon: #ff2fc8; }
-html[data-bdk="mhClawdeen"] { --mhSign: url(obj/mh-heart-clawdeen.webp?v=2); --mhNeon: #a64dff; }
-html[data-bdk="mhCleo"] { --mhSign: url(obj/mh-heart-cleo.webp?v=2); --mhNeon: #ffe03a; }
-html[data-bdk="mhLagoona"] { --mhSign: url(obj/mh-heart-lagoona.webp?v=2); --mhNeon: #35f2cf; }
-html[data-bdk="mhGhoulia"] { --mhSign: url(obj/mh-heart-ghoulia.webp?v=2); --mhNeon: #ff3030; }
-html[data-bdk="mhAbbey"] { --mhSign: url(obj/mh-heart-abbey.webp?v=2); --mhNeon: #9ff0ff; }
+html[data-bdk="mhFrankie"] { --mhSign: url(obj/mh-heart-frankie.webp?v=4); --mhNeon: #27c4ff; }
+html[data-bdk="mhDraculaura"] { --mhSign: url(obj/mh-heart-draculaura.webp?v=4); --mhNeon: #ff2fc8; }
+html[data-bdk="mhClawdeen"] { --mhSign: url(obj/mh-heart-clawdeen.webp?v=4); --mhNeon: #a64dff; }
+html[data-bdk="mhCleo"] { --mhSign: url(obj/mh-heart-cleo.webp?v=4); --mhNeon: #ffe03a; }
+html[data-bdk="mhLagoona"] { --mhSign: url(obj/mh-heart-lagoona.webp?v=4); --mhNeon: #35f2cf; }
+html[data-bdk="mhGhoulia"] { --mhSign: url(obj/mh-heart-ghoulia.webp?v=4); --mhNeon: #ff3030; }
+html[data-bdk="mhAbbey"] { --mhSign: url(obj/mh-heart-abbey.webp?v=4); --mhNeon: #9ff0ff; }
 html[data-mh][data-ui] .header .title::after { width: 70px; height: 62px; margin-top: -33px; right: 2px;
   filter: drop-shadow(0 0 2px var(--mhNeon)) drop-shadow(0 0 7px var(--mhNeon)); animation: mhNeon 5s linear infinite; }
 @keyframes mhNeon { 0% { opacity: .82; } 25% { opacity: 1; } 50% { opacity: .82; } 55% { opacity: 1; } 56% { opacity: .3; } 57.5% { opacity: 1; } 59% { opacity: .55; } 60% { opacity: 1; }
   61.5% { opacity: .2; } 62.5% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: .82; } }
 @media (prefers-reduced-motion: reduce) { html[data-mh][data-ui] .header .title::after { animation: none; } }
-/* v510 (osamu: "you can barely see them"): bigger, and each heart is mounted on a dark rounded backing plate like a real neon sign,
-   so the tubes glow against black on every wall; brighter glow. */
-html[data-mh][data-ui] .header .title::after { width: 86px; height: 74px; margin-top: -40px; right: 0; border-radius: 18px;
-  background: var(--mhSign) center / 76% auto no-repeat,
-    radial-gradient(ellipse 70% 70% at 50% 50%, color-mix(in srgb, var(--mhNeon) 28%, #0d0a10), #0d0a10 75%) padding-box;
-  border: 2px solid color-mix(in srgb, var(--mhNeon) 45%, #0d0a10);
-  box-shadow: 0 0 10px color-mix(in srgb, var(--mhNeon) 70%, transparent), 0 4px 10px rgba(0,0,0,.5);
-  filter: drop-shadow(0 0 4px var(--mhNeon)); }
+/* v511 (osamu: plates were worse; still hard to see): no plate; the tubes themselves are thicker and brighter with a white-hot
+   core, a dark outline hugging the lines, bigger, stronger glow. */
+html[data-mh][data-ui] .header .title::after { width: 92px; height: 80px; margin-top: -42px; right: -2px;
+  filter: drop-shadow(0 0 3px var(--mhNeon)) drop-shadow(0 0 10px var(--mhNeon)); }
