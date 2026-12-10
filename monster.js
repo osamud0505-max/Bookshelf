@@ -63,12 +63,8 @@
     el.innerHTML = `<div class="mhNF" style="left:${(w / 2 - pw / 2).toFixed(1)}px;top:${gap}px;width:${pw.toFixed(1)}px;height:${ph}px;animation-delay:${(-(hsh % 997) / 997 * 4.6).toFixed(2)}s">`
       + `<img src="obj/mh-neon-${n}.webp?v=3" alt="" draggable="false" decoding="async"></div>`;
     setTimeout(() => el.classList.add("tReady"), 1000);
-    el.style.pointerEvents = "auto"; el.style.touchAction = "pan-y";
-    el.addEventListener("click", (ev) => {
-      const r = el.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
-      if (Math.abs(x - w / 2) > pw / 2 || y < gap || y > gap + ph) return;
-      const cord = el.parentNode && el.parentNode.querySelector(".pullCord"); if (cord) cord.click();
-    });
+    
+    // v516 (osamu): always lit, no switch (in app.js NO_SWITCH)
     let was = el.classList.contains("on");
     new MutationObserver(() => { const on = el.classList.contains("on"); if (on === was) return; was = on;
       el.classList.remove("nIn", "nOut"); void el.offsetWidth; el.classList.add(on ? "nIn" : "nOut"); }).observe(el, { attributes: true, attributeFilter: ["class"] });
