@@ -447,6 +447,9 @@
     // v479: the six Winx rooms share osamu's ElevenLabs fairy-magic background (sparkles, chimes, wings);
     // v481: and osamu's Gemini fairy anthem, looped over one 32-bar section (56.5s) so it never stops
     ...Object.fromEntries(["Bloom", "Stella", "Flora", "Musa", "Tecna", "Aisha"].map((n) => ["winx" + n, [["bed", "Magic", (R) => S.bed(R, "sounds/winx/magic.mp3", 0.6)], ["music", "Music", (R) => S.bed(R, "sounds/winx/music.mp3", 0.4)]]])),
+    // v486: osamu's Gemini Bratz room: a distant hangout (chatter, bags, clicks) and their 2000s pop/R&B track
+    // "High Gloss Avenue", looped over one 69s stretch (24.9s -> 94.3s, matched to the sample) so it never stops
+    bratz: [["bed", "Background", (R) => S.bed(R, "sounds/bratz/room.mp3", 0.6)], ["music", "Music", (R) => S.bed(R, "sounds/bratz/music.mp3", 0.4)]],
     witch: [["pot", "Bubbling pot", (R) => S.bed(R, "sounds/witch/pot.mp3", 0.6)], ["music", "Music", (R) => S.bed(R, "sounds/witch/music.mp3", 0.3)],
       ["voice", "Chant", (R) => S.voices(R, ["sounds/witch/chant.mp3"], 0.6, 25000, 60000, 0.4)]],
   };
@@ -460,7 +463,7 @@
   }
 
   // evens out how loud the rooms are against each other
-  const ROOM_GAIN = { nook: 3, cottage: 1, starry: 1, forest: 1, castle: 1, library: 1, candle: 1, vampire: 1, victorian: 1, bordello: 1, academia: 1, loft: 1, teahouse: 0.8, closet: 1 };
+  const ROOM_GAIN = { nook: 3, cottage: 1, starry: 1, forest: 1, castle: 1, library: 1, candle: 1, vampire: 1, victorian: 1, bordello: 1, academia: 1, loft: 1, teahouse: 0.8, closet: 1, bratz: 1 };
   // ------------------------------------------------------------------ playing the right room
   const look = () => { try { return (window.Shelf && window.Shelf.lookKey && window.Shelf.lookKey()) || ""; } catch (e) { return ""; } };
   const level = () => (pref.on && !reading ? pref.vol * (ducked ? 0.3 : 1) : 0);
