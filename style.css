@@ -3397,3 +3397,11 @@ html[data-mh][data-ui] .header .title::after { width: 70px; height: 62px; margin
 @keyframes mhNeon { 0% { opacity: .82; } 25% { opacity: 1; } 50% { opacity: .82; } 55% { opacity: 1; } 56% { opacity: .3; } 57.5% { opacity: 1; } 59% { opacity: .55; } 60% { opacity: 1; }
   61.5% { opacity: .2; } 62.5% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: .82; } }
 @media (prefers-reduced-motion: reduce) { html[data-mh][data-ui] .header .title::after { animation: none; } }
+/* v510 (osamu: "you can barely see them"): bigger, and each heart is mounted on a dark rounded backing plate like a real neon sign,
+   so the tubes glow against black on every wall; brighter glow. */
+html[data-mh][data-ui] .header .title::after { width: 86px; height: 74px; margin-top: -40px; right: 0; border-radius: 18px;
+  background: var(--mhSign) center / 76% auto no-repeat,
+    radial-gradient(ellipse 70% 70% at 50% 50%, color-mix(in srgb, var(--mhNeon) 28%, #0d0a10), #0d0a10 75%) padding-box;
+  border: 2px solid color-mix(in srgb, var(--mhNeon) 45%, #0d0a10);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--mhNeon) 70%, transparent), 0 4px 10px rgba(0,0,0,.5);
+  filter: drop-shadow(0 0 4px var(--mhNeon)); }
