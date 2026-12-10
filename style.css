@@ -3313,3 +3313,8 @@ html[data-mh] .shelf.is3d .stage::before { bottom: calc(var(--b3off, 0px) * -1);
 html[data-mh] .plank::after { height: var(--mhShH); box-shadow: none; background: var(--mhShelf) 0 0 / var(--mhShW) var(--mhShH) repeat-x;
   filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
 html[data-mh] .caption { padding-top: calc(var(--mhShH) + 4px); }
+/* v497: shelf top in her own colour (osamu: the black top didn't look good): glossy lacquer, dark at the back,
+   lighter toward the front, a thin bright lip at the front edge where it meets her strip, and a soft sheen. */
+html[data-mh] .stage::before {
+  background: linear-gradient(90deg, rgba(255,255,255,0) 8%, rgba(255,255,255,.14) 33%, rgba(255,255,255,0) 56%, rgba(255,255,255,.07) 80%, rgba(255,255,255,0) 95%),
+    linear-gradient(to bottom, var(--mhT1) 0%, color-mix(in srgb, var(--mhT1) 45%, var(--mhT2)) 45%, var(--mhT2) 88%, var(--mhT3) 96%, var(--mhT2) 100%); }
