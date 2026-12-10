@@ -3275,3 +3275,8 @@ html[data-winx] .shelf.is3d .stage::before { bottom: calc(var(--b3off, 0px) * -1
 #backdrop .fxHearth.painted.gl svg { display: none; }
 #backdrop .fxHearth.painted.gl .fireGlow { animation: none; }
 #backdrop .fxHearth.painted.gl { top: 81.6%; height: 13%; }
+/* v491 (osamu: the flame must not go over the stones round the fireplace): the fire box is clipped to the firebox
+   opening, an arch measured from bg/cabin3.jpg (top of the arch 12.9%, springing at 32.9% of the box), straight below */
+#backdrop .fxHearth.painted.gl {
+  -webkit-mask: radial-gradient(ellipse 54% 20% at 50.1% 32.9%, #000 92%, transparent 100%), linear-gradient(#000, #000) 0 32.9% / 100% 67.1% no-repeat;
+  mask: radial-gradient(ellipse 54% 20% at 50.1% 32.9%, #000 92%, transparent 100%), linear-gradient(#000, #000) 0 32.9% / 100% 67.1% no-repeat; }
