@@ -3,7 +3,7 @@
   "use strict";
 
   // ---------------------------------------------------------------- appearance
-  const ROOM_UI = new Set(["libraryStacks", "study", "teaNight", "castleIvy", "witchTower", "night", "loftDusk", "cabinNight", "cottageRoses", "galleryWall", "damask", "greenDamask", "enchanted", "closet", "bratz"]);
+  const ROOM_UI = new Set(["libraryStacks", "study", "teaNight", "castleIvy", "witchTower", "night", "loftDusk", "cabinNight", "cottageRoses", "galleryWall", "damask", "greenDamask", "enchanted", "closet", "bratz", "mhFrankie", "mhDraculaura", "mhClawdeen", "mhCleo", "mhLagoona", "mhGhoulia", "mhAbbey"]);
   const THEMES = {
     graphite: { label: "Graphite", t: ["#131318", "#eeedf3", "#1c1c23", "#1f1f27", "#24242c", "#8e8c9c", "#2d2d37", "#2c2c36", "#3a3a46", "dark"] },
     midnight: { label: "Midnight", t: ["#0e1424", "#e8edf8", "#161e33", "#18213a", "#1c2640", "#8592b0", "#26314f", "#253153", "#33405f", "dark"] },
