@@ -37,12 +37,16 @@
   const TOP = { frankie: ["#085a76", "#0e9fcf", "#93def6"], draculaura: ["#610e37", "#ab1861", "#e498be"], clawdeen: ["#29103a", "#481c66", "#b19bc0"], cleo: ["#5c4827", "#a17e45", "#dfcdaf"], lagoona: ["#123038", "#1f5563", "#9cb8bf"], ghoulia: ["#541218", "#941f29", "#d89ca1"], abbey: ["#626b71", "#adbcc7", "#e5edf2"] };
   // v495: osamu's Gemini shelf strips: one repeat of each, [css width, css height] (obj/mh-shelf-<name>.webp is 2x)
   const SHELF = { ghoulia: [110, 66], frankie: [78, 58], draculaura: [107.5, 58], clawdeen: [85.5, 58], cleo: [73, 58], lagoona: [118, 58], abbey: [75, 58] };
+  // v505: interface colours per girl (osamu: "fix the rest of the theme, the fonts and all that"): [title + rim colour, deep shade]
+  const UI = { frankie: ["#7fe8c8", "#0a4d44"], draculaura: ["#ff8cc8", "#5c0a33"], clawdeen: ["#d4a6ff", "#2e0f47"], cleo: ["#f5d27a", "#4a3410"],
+    lagoona: ["#6ff0dc", "#0b3d44"], ghoulia: ["#c8f04a", "#3d4a08"], abbey: ["#ff9ad0", "#2c4a63"] };
   const flag = () => {
     const r = document.documentElement, k = r.dataset.bdk || "";
     if (keys.has(k)) { r.dataset.mh = "1"; const n = k.slice(2).toLowerCase(); r.style.setProperty("--mhBand", `url(obj/mh-band-${n}.webp?v=2)`); r.style.setProperty("--mhSt", STITCH[n] || "#fff");
       const [sw, sh] = SHELF[n]; r.style.setProperty("--mhShelf", `url(obj/mh-shelf-${n}.webp?v=7)`); r.style.setProperty("--mhShW", sw + "px"); r.style.setProperty("--mhShH", sh + "px");
-      const [t1, t2, t3] = TOP[n]; r.style.setProperty("--mhT1", t1); r.style.setProperty("--mhT2", t2); r.style.setProperty("--mhT3", t3); }
-    else { delete r.dataset.mh; r.style.removeProperty("--mhBand"); r.style.removeProperty("--mhSt"); ["--mhShelf", "--mhShW", "--mhShH", "--mhT1", "--mhT2", "--mhT3"].forEach((v) => r.style.removeProperty(v)); }
+      const [t1, t2, t3] = TOP[n]; r.style.setProperty("--mhT1", t1); r.style.setProperty("--mhT2", t2); r.style.setProperty("--mhT3", t3);
+      const [ua, ud] = UI[n]; r.style.setProperty("--mhAcc", ua); r.style.setProperty("--mhDeep", ud); }
+    else { delete r.dataset.mh; r.style.removeProperty("--mhBand"); r.style.removeProperty("--mhSt"); ["--mhShelf", "--mhShW", "--mhShH", "--mhT1", "--mhT2", "--mhT3", "--mhAcc", "--mhDeep"].forEach((v) => r.style.removeProperty(v)); }
   };
   new MutationObserver(flag).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bdk"] });
 })();

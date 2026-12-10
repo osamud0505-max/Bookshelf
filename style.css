@@ -3318,3 +3318,45 @@ html[data-mh] .caption { padding-top: calc(var(--mhShH) + 4px); }
 html[data-mh] .stage::before {
   background: linear-gradient(90deg, rgba(255,255,255,0) 8%, rgba(255,255,255,.14) 33%, rgba(255,255,255,0) 56%, rgba(255,255,255,.07) 80%, rgba(255,255,255,0) 95%),
     linear-gradient(to bottom, var(--mhT1) 0%, color-mix(in srgb, var(--mhT1) 45%, var(--mhT2)) 45%, var(--mhT2) 88%, var(--mhT3) 96%, var(--mhT2) 100%); }
+/* v505 (osamu: "fix the rest of the theme, the fonts and all that"): the coffin rooms' own interface, read by the shared
+   html[data-ui] rules. Glossy black lacquer everywhere (like the coffin shelves) with a stitched seam and rim in her
+   colour (--mhAcc / --mhDeep, set per girl by monster.js); the chosen pill is her own wallpaper print; titles in a
+   drippy spooky lettering (Creepster) in her colour with a fat black outline. Even fills only on letters (v475). */
+html[data-mh][data-ui] {
+  --mhLac: linear-gradient(180deg, #2a2430 0%, #120e16 55%, #050407 100%) padding-box;
+  --uRim: linear-gradient(var(--mhAcc), var(--mhAcc)) border-box; --uRimW: 2.5px;
+  --uPill: var(--mhLac); --uInk: #fff; --uInkSh: 0 1px 0 #000;
+  --uShade: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0) 46%) padding-box;
+  --uPillSh: 0 3px 0 #000, 0 4px 10px rgba(0,0,0,.5);
+  --uOn: var(--mhBand) center / auto 64px repeat padding-box, linear-gradient(var(--mhAcc), var(--mhAcc)) padding-box;
+  --uOnRim: linear-gradient(#0d0a10, #0d0a10) border-box;
+  --uOnInk: #fff; --uOnInkSh: -1.5px -1.5px 0 #0d0a10, 1.5px -1.5px 0 #0d0a10, -1.5px 1.5px 0 #0d0a10, 1.5px 1.5px 0 #0d0a10, 0 2px 0 #0d0a10;
+  --uOnShade: linear-gradient(180deg, rgba(255,255,255,.28), rgba(255,255,255,0) 40%) padding-box;
+  --uOnSh: 0 3px 0 #000, 0 0 0 2px var(--mhAcc), 0 4px 12px rgba(0,0,0,.55);
+  --uBtn: radial-gradient(circle at 50% 60%, #2c2532 0%, #120e16 60%, #050407 100%) padding-box; --uBtnInk: var(--mhAcc);
+  --uHi: radial-gradient(ellipse 58% 36% at 50% 18%, rgba(255,255,255,.42), rgba(255,255,255,0) 70%) padding-box;
+  --uBtnSh: 0 3px 0 #000, 0 4px 10px rgba(0,0,0,.55);
+  --uIconFx: drop-shadow(0 1px 0 #000); --uIconSh: 0 1px 0 #000;
+  --uSearchSh: 0 3px 0 #000, 0 4px 10px rgba(0,0,0,.5); --uSearchR: 999px; --uPh: color-mix(in srgb, var(--mhAcc) 70%, #fff);
+  --uTitle: linear-gradient(var(--mhAcc), var(--mhAcc));
+  --tRim: #0d0a10; --tStroke: .16em; --tSh: .04em .07em 0 #0d0a10, .04em .07em .12em rgba(0,0,0,.45);
+  --uCountSh: 0 0 3px #000, 1px 2px 0 #000;
+  --uSmall: #fff; --uSmallSh: 0 1px 0 #000, 0 0 6px rgba(0,0,0,.9); --uSmallFont: 'Fredoka', system-ui, sans-serif; --uSmallStyle: normal; --uSmallW: 600; --uSmallFs: .92rem;
+  --uFont: 'Fredoka', system-ui, sans-serif; --uW: 700; --uFs: .95rem; --uLs: .02em; --uCase: none; }
+html[data-mh][data-ui] :is(.title, .sectionTitle) { font-family: 'Creepster', 'Fredoka', system-ui, sans-serif; font-weight: 400; letter-spacing: .04em;
+  color: var(--mhAcc); -webkit-text-fill-color: transparent; background: var(--uTitle); -webkit-background-clip: text; background-clip: text; }
+html[data-mh][data-ui] .header .title { font-size: clamp(2.9rem, 12vw, 4.2rem); }
+html[data-mh][data-ui] .sectionTitle { font-size: 2rem; --tStroke: .18em; }
+html[data-mh][data-ui] .sectionTitle .count { font-family: 'Fredoka', system-ui, sans-serif; font-style: normal; font-weight: 700; color: #fff; -webkit-text-fill-color: #fff; }
+/* the small lines keep the dark backing from v492 so they read on the loud walls */
+html[data-mh][data-ui] .subtitle { display: inline-block; width: fit-content; padding: 2px 10px; border-radius: 10px; background: rgba(8,6,10,.7); }
+/* stitched seam just inside every pill, button and the search bar: her colour, dashed like the shelves' seams */
+html[data-mh][data-ui] :is(.tab, .fabShelf, .sectionHead .linkBtn)::before { content: ""; position: absolute; inset: 3px; border-radius: inherit; pointer-events: none;
+  border: 1.5px dashed color-mix(in srgb, var(--mhAcc) 75%, transparent); }
+html[data-mh][data-ui] :is(.tab, .sectionHead .linkBtn) { position: relative; }  /* never re-position .fabShelf or .fab */
+html[data-mh][data-ui] .tab[aria-pressed="true"]::before { border-color: rgba(255,255,255,.9); }
+html[data-mh][data-ui] :is(.iconBtn, .fab)::before { content: ""; position: absolute; inset: 3px; border-radius: 50%; pointer-events: none;
+  border: 1.5px dashed color-mix(in srgb, var(--mhAcc) 70%, transparent); }
+html[data-mh][data-ui] .fab { color: #0d0a10 !important; background: var(--uHi), radial-gradient(circle at 50% 60%, var(--mhAcc) 0%, color-mix(in srgb, var(--mhAcc) 70%, var(--mhDeep)) 100%) padding-box, linear-gradient(#0d0a10, #0d0a10) border-box !important; }
+html[data-mh][data-ui] .fab::before { border-color: rgba(13,10,16,.55); }
+html[data-mh][data-ui] .fab svg { filter: none; }
