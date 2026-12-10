@@ -3404,16 +3404,22 @@ html[data-mh][data-ui] .header .title::after { width: 92px; height: 80px; margin
 /* v512 (osamu: flat hearts "look horrible", wants 3D floating neon): each heart rebuilt as glass neon tubes (glow halo, coloured
    tube, lit gas, white-hot core, glass highlight, shaded underside), obj/mh-neon-<name>.webp rendered by project files
    bookshelf/monsterhigh/ui/build.py + shot.js. It floats: slow bob with a gentle 3D sway, plus the neon buzz flicker. */
-html[data-bdk="mhFrankie"] { --mhSign: url(obj/mh-neon-frankie.webp?v=1); }
-html[data-bdk="mhDraculaura"] { --mhSign: url(obj/mh-neon-draculaura.webp?v=1); }
+html[data-bdk="mhFrankie"] { --mhSign: url(obj/mh-neon-frankie.webp?v=2); }
+html[data-bdk="mhDraculaura"] { --mhSign: url(obj/mh-neon-draculaura.webp?v=2); }
 html[data-bdk="mhClawdeen"] { --mhSign: url(obj/mh-neon-clawdeen.webp?v=1); }
-html[data-bdk="mhCleo"] { --mhSign: url(obj/mh-neon-cleo.webp?v=1); }
-html[data-bdk="mhLagoona"] { --mhSign: url(obj/mh-neon-lagoona.webp?v=1); }
-html[data-bdk="mhGhoulia"] { --mhSign: url(obj/mh-neon-ghoulia.webp?v=1); }
-html[data-bdk="mhAbbey"] { --mhSign: url(obj/mh-neon-abbey.webp?v=1); }
+html[data-bdk="mhCleo"] { --mhSign: url(obj/mh-neon-cleo.webp?v=2); }
+html[data-bdk="mhLagoona"] { --mhSign: url(obj/mh-neon-lagoona.webp?v=2); }
+html[data-bdk="mhGhoulia"] { --mhSign: url(obj/mh-neon-ghoulia.webp?v=2); }
+html[data-bdk="mhAbbey"] { --mhSign: url(obj/mh-neon-abbey.webp?v=2); }
 html[data-mh][data-ui] .header .title::after { width: 96px; height: 86px; margin-top: -46px; right: -4px; filter: none;
   background: var(--mhSign) center / contain no-repeat; transform-origin: 50% 50%;
   animation: mhFloat 5.2s ease-in-out infinite, mhNeon 6s linear infinite; }
 @keyframes mhFloat { 0% { transform: perspective(300px) translateY(3px) rotateY(-14deg) rotateZ(-3deg); }
   50% { transform: perspective(300px) translateY(-5px) rotateY(14deg) rotateZ(3deg); } 100% { transform: perspective(300px) translateY(3px) rotateY(-14deg) rotateZ(-3deg); } }
 @media (prefers-reduced-motion: reduce) { html[data-mh][data-ui] .header .title::after { animation: none; } }
+/* v513: osamu's Gemini neon hearts (6 of 7; Clawdeen keeps the v512 one until hers comes), luminance-keyed from black.
+   A soft dark float shadow + colour glow so the tubes stand off the bright walls. */
+html[data-mh][data-ui] .header .title::after { width: 108px; height: 96px; margin-top: -50px; right: -6px;
+  filter: drop-shadow(0 5px 6px rgba(0,0,0,.5)) drop-shadow(0 0 6px var(--mhNeon, #fff)); }
+html[data-bdk="mhFrankie"] { --mhNeon: #2f8cff; } html[data-bdk="mhDraculaura"] { --mhNeon: #ff3fae; } html[data-bdk="mhClawdeen"] { --mhNeon: #a64dff; }
+html[data-bdk="mhCleo"] { --mhNeon: #ffc93a; } html[data-bdk="mhLagoona"] { --mhNeon: #2ee8c8; } html[data-bdk="mhGhoulia"] { --mhNeon: #ff3a3a; } html[data-bdk="mhAbbey"] { --mhNeon: #6fd8ff; }
