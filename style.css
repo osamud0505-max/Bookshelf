@@ -3318,9 +3318,3 @@ html[data-mh] .caption { padding-top: calc(var(--mhShH) + 4px); }
 html[data-mh] .stage::before {
   background: linear-gradient(90deg, rgba(255,255,255,0) 8%, rgba(255,255,255,.14) 33%, rgba(255,255,255,0) 56%, rgba(255,255,255,.07) 80%, rgba(255,255,255,0) 95%),
     linear-gradient(to bottom, var(--mhT1) 0%, color-mix(in srgb, var(--mhT1) 45%, var(--mhT2)) 45%, var(--mhT2) 88%, var(--mhT3) 96%, var(--mhT2) 100%); }
-/* v503: a rounded front lip in the top's own colour, laid over the join between the top and her strip
-   (osamu: the dark top edge of the painted strips looked off where the front connects). */
-html[data-mh] .plank::before { display: block; content: ""; position: absolute; left: 0; right: 0; top: -1px; height: var(--mhLip, 13px); z-index: 2; pointer-events: none;
-  border-radius: 0 0 3px 3px;
-  background: linear-gradient(to bottom, var(--mhT3) 0%, color-mix(in srgb, var(--mhT3) 40%, var(--mhT2)) 22%, var(--mhT2) 55%, color-mix(in srgb, var(--mhT2) 70%, #000) 100%);
-  box-shadow: 0 2px 3px rgba(0,0,0,.38); }
