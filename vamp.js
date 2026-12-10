@@ -768,7 +768,7 @@
     // switching on = the glass flares bright and settles, rings of light open, sparkles fly out and circle it
     const bdk = document.documentElement.dataset.bdk || "", name = (bdk.startsWith("winx") ? bdk.slice(4).toLowerCase() : "") || "bloom";
     const P = WXP[name] || WXP.bloom;
-    const phone = w < 600, ph = phone ? 132 : 158, pw = ph * P.w / 560, k = ph / 560, gap = phone ? 24 : 30;
+    const phone = w < 600, ph = phone ? 132 : 158, pw = ph * P.w / 560, k = ph / 560, gap = phone ? 50 : 56; // v489: clear of the 40px charm band (osamu: tops were cut)
     const cx = Math.round(w / 2), top = gap - P.st * k, left = cx - P.ax * pw; // the painting's box; its body starts `gap` below the shelf
     const gx = P.g[0] * pw, gy = P.g[1] * ph, gr = P.g[2] * pw;
     let hsh = 0; for (const ch of String(cfg.seed || "")) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
