@@ -27,7 +27,7 @@
     D.BACKDROPS[K] = { label, tone: "dark", fx: "", css: () => `url('bg/mh-${n}.jpg?v=1') center top / cover no-repeat, ${wall}` };
     // [bg, fg, surface, popup, muted, mutedFg, border, hover, starEmpty, scheme]
     D.PALETTES[K] = { label, t: [bg, fg, mix(bg, wall, 0.18), mix(bg, wall, 0.24), mix(bg, wall, 0.28), mix(fg, wall, 0.3), mix(bg, wall, 0.45), mix(bg, wall, 0.35), mix(bg, wall, 0.55), "dark"] };
-    D.LOOKS[K] = { label, set: { theme: K, accent, shelfMat: "mhBlack", backdrop: K, lights: { style: "none", colour: "warm", on: false }, headFont: "fredoka", tileInk: "#ffffff" } };
+    D.LOOKS[K] = { label, set: { theme: K, accent, shelfMat: "mhBlack", backdrop: K, lights: { style: "mhNeon", colour: "warm", on: true }, headFont: "fredoka", tileInk: "#ffffff" } };
     if (D.READER_PAGES) D.READER_PAGES[K] = { bg: mix(wall, "#ffffff", 0.82), fg: "#1a1020" };
   }
   // v493: the shelf front shows her wallpaper pattern (obj/mh-band-<name>.webp, a strip cut from her coffin
@@ -48,5 +48,33 @@
       const [ua, ud] = UI[n]; r.style.setProperty("--mhAcc", ua); r.style.setProperty("--mhDeep", ud); }
     else { delete r.dataset.mh; r.style.removeProperty("--mhBand"); r.style.removeProperty("--mhSt"); ["--mhShelf", "--mhShW", "--mhShH", "--mhT1", "--mhT2", "--mhT3", "--mhAcc", "--mhDeep"].forEach((v) => r.style.removeProperty(v)); }
   };
+  // v515 (osamu: hang the neon hearts in the middle under each shelf, like the Winx pendants): light style "mhNeon" = her
+  // neon heart sign (osamu's Gemini picture, obj/mh-neon-<name>.webp, all cut at the same height) floating under the middle
+  // of every shelf, just below her shelf strip. Tap = switch (on: the tubes stutter alight; off: they die back to dark glass).
+  D.LIGHT_STYLES.mhNeon = "Neon heart";
+  const NEON_W = { frankie: 521, draculaura: 831, clawdeen: 523, cleo: 545, lagoona: 596, ghoulia: 492, abbey: 515 }; // px at 480 tall
+  function neonEl(w, cfg) {
+    const k = document.documentElement.dataset.bdk || "", n = keys.has(k) ? k.slice(2).toLowerCase() : "frankie";
+    const phone = w < 600, ph = phone ? 92 : 112, pw = ph * (NEON_W[n] || 520) / 480, gap = (SHELF[n] ? SHELF[n][1] : 58) + 8;
+    let hsh = 0; for (const ch of String(cfg.seed || "")) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
+    const el = document.createElement("div");
+    el.className = "lights mhNeon" + (cfg.on ? " on" : "");
+    el.style.height = Math.ceil(gap + ph + 18) + "px";
+    el.innerHTML = `<div class="mhNF" style="left:${(w / 2 - pw / 2).toFixed(1)}px;top:${gap}px;width:${pw.toFixed(1)}px;height:${ph}px;animation-delay:${(-(hsh % 997) / 997 * 4.6).toFixed(2)}s">`
+      + `<img src="obj/mh-neon-${n}.webp?v=3" alt="" draggable="false" decoding="async"></div>`;
+    setTimeout(() => el.classList.add("tReady"), 1000);
+    el.style.pointerEvents = "auto"; el.style.touchAction = "pan-y";
+    el.addEventListener("click", (ev) => {
+      const r = el.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
+      if (Math.abs(x - w / 2) > pw / 2 || y < gap || y > gap + ph) return;
+      const cord = el.parentNode && el.parentNode.querySelector(".pullCord"); if (cord) cord.click();
+    });
+    let was = el.classList.contains("on");
+    new MutationObserver(() => { const on = el.classList.contains("on"); if (on === was) return; was = on;
+      el.classList.remove("nIn", "nOut"); void el.offsetWidth; el.classList.add(on ? "nIn" : "nOut"); }).observe(el, { attributes: true, attributeFilter: ["class"] });
+    return el;
+  }
+  const baseLights = D.lightsEl;
+  D.lightsEl = (w, cfg) => (cfg && cfg.style === "mhNeon" ? neonEl(w, cfg) : baseLights(w, cfg));
   new MutationObserver(flag).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bdk"] });
 })();
