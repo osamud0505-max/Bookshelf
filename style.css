@@ -3227,3 +3227,46 @@ html[data-bdk="bratz"] .plank::before { display: block; content: ""; position: a
 @keyframes bzBulbs { to { background-position: 120px 0, 120px 0, 120px 0, -120px 0, -120px 0, -120px 0; } }
 @keyframes bzBulbPulse { 0%, 100% { opacity: 1; } 50% { opacity: .82; } }
 @media (prefers-reduced-motion: reduce) { html[data-bdk="bratz"] .plank::before { animation: none; } }
+/* v488 (osamu: make them shine and look real, not just lines): the charm row, top edge and pearls are now rendered
+   3D tiles (obj/winx-band-<member>.png, 62x40 at 2x, made by render.py in project files bookshelf/winx/shelf/):
+   twisted gold rope on top, gold-bezel mother-of-pearl charm, pearls, pink candy-glass heart, seed-pearl strand, a pearl
+   in each scallop (scallops now 15.5px so four fit each tile), with soft contact shadows on the jelly. */
+/* ---- v487 Winx shelves (osamu: the plain lacquer shelves were boring, "not winx at all"): each shelf front is a candy
+   jelly band in the room's colours (--wxJ1 light, --wxJ2 deep from winx.js) with a pastel rainbow rim, a row of pearly
+   charms with gold edges (the member's sign, a pearl, a pink heart, a pearl), a scalloped bottom edge with a pearl in each
+   scallop, slow white sparkles and a jelly shine that sweeps along now and then. The top is pearly jelly with fine
+   iridescent glitter (obj/winx-glitter.png, make-glitter.py) and stepping sparkle flecks. Charm SVGs: make-css.py. */
+html[data-bdk="winxBloom"] { --wxCharm: url(obj/winx-band-bloom.png?v=1); }
+html[data-bdk="winxStella"] { --wxCharm: url(obj/winx-band-stella.png?v=1); }
+html[data-bdk="winxFlora"] { --wxCharm: url(obj/winx-band-flora.png?v=1); }
+html[data-bdk="winxMusa"] { --wxCharm: url(obj/winx-band-musa.png?v=1); }
+html[data-bdk="winxTecna"] { --wxCharm: url(obj/winx-band-tecna.png?v=1); }
+html[data-bdk="winxAisha"] { --wxCharm: url(obj/winx-band-aisha.png?v=1); }
+html[data-winx] .shelf .plank { background: transparent; box-shadow: 0 34px 14px -10px rgba(0,0,0,.28), 0 48px 34px -10px rgba(0,0,0,.14); }
+html[data-winx] .plank::after, html[data-winx] .plank::before { display: block; content: ""; position: absolute; left: 0; right: 0; top: 0; height: 40px; pointer-events: none; box-shadow: none; filter: none;
+  -webkit-mask: linear-gradient(#000, #000) 0 0 / 100% calc(100% - 7px) no-repeat, radial-gradient(circle at 50% 0, #000 6.4px, transparent 7px) 0 100% / 15.5px 7px repeat-x;
+  mask: linear-gradient(#000, #000) 0 0 / 100% calc(100% - 7px) no-repeat, radial-gradient(circle at 50% 0, #000 6.4px, transparent 7px) 0 100% / 15.5px 7px repeat-x; }
+html[data-winx] .plank::after { z-index: 1; opacity: 1; mix-blend-mode: normal;
+  background:
+    url(obj/bratz-sparkle.png) 0 0 / 64px 64px,
+    var(--wxCharm) 0 0 / 62px 40px repeat-x,
+    linear-gradient(to bottom, rgba(255,255,255,.55) 4px, rgba(255,255,255,.16) 12px, rgba(255,255,255,0) 19px, rgba(0,0,0,0) 22px, rgba(0,0,0,.16) 100%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--wxJ1) 70%, #fff), var(--wxJ1) 30%, var(--wxJ2) 100%);
+  animation: wxBandGlit 3.2s steps(8) infinite; }
+@keyframes wxBandGlit { to { background-position: 64px 22px, 0 0, 0 0, 0 0; } }
+/* the jelly shine: a soft white streak that glides along the band every 7s */
+html[data-winx] .plank::before { z-index: 2; mix-blend-mode: screen; opacity: 1;
+  background: linear-gradient(100deg, rgba(255,255,255,0) 0, rgba(255,255,255,0) 40%, rgba(255,255,255,.55) 48%, rgba(255,255,255,.75) 50%, rgba(255,255,255,.55) 52%, rgba(255,255,255,0) 60%, rgba(255,255,255,0) 100%) -150% 0 / 60% 100% no-repeat;
+  animation: wxShine 7s ease-in-out infinite; }
+@keyframes wxShine { 0%, 55% { background-position: -150% 0; } 100% { background-position: 250% 0; } }
+html[data-winx] .caption { padding-top: 44px; }
+html[data-winx] .track::before { display: none; }
+html[data-winx] .stage::before { content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none;
+  bottom: calc(var(--top-d) * -.5); height: var(--top-d);
+  background: url(obj/bratz-sparkle.png) 0 0 / 70px 70px, url(obj/bratz-sparkle.png) 31px 17px / 97px 97px, url(obj/winx-glitter.png) 0 0 / 100px 100px,
+    linear-gradient(100deg, rgba(255,180,220,.0) 0, rgba(255,180,220,.22) 20%, rgba(190,170,255,.22) 40%, rgba(160,220,255,.22) 60%, rgba(170,255,225,.2) 80%, rgba(255,240,170,0) 100%),
+    linear-gradient(to bottom, color-mix(in srgb, var(--wxJ2) 75%, #000) 0%, var(--wxJ2) 30%, var(--wxJ1) 78%, color-mix(in srgb, var(--wxJ1) 30%, #fff) 96%, var(--wxJ1) 100%);
+  animation: wxTopGlit 3s steps(9) infinite; }
+@keyframes wxTopGlit { to { background-position: 70px 26px, -66px 113px, 0 0, 0 0, 0 0; } }
+html[data-winx] .shelf.is3d .stage::before { bottom: calc(var(--b3off, 0px) * -1); }
+@media (prefers-reduced-motion: reduce) { html[data-winx] .plank::after, html[data-winx] .plank::before, html[data-winx] .stage::before { animation: none; } }
