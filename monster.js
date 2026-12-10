@@ -52,16 +52,16 @@
   // neon heart sign (osamu's Gemini picture, obj/mh-neon-<name>.webp, all cut at the same height) floating under the middle
   // of every shelf, just below her shelf strip. Tap = switch (on: the tubes stutter alight; off: they die back to dark glass).
   D.LIGHT_STYLES.mhNeon = "Neon heart";
-  const NEON_W = { frankie: 485, draculaura: 697, clawdeen: 572, cleo: 560, lagoona: 596, ghoulia: 532, abbey: 482 }; // px at 480 tall
+  const NEON_W = { frankie: [486, 480], draculaura: [916, 600], clawdeen: [587, 480], cleo: [574, 480], lagoona: [616, 480], ghoulia: [541, 480], abbey: [603, 600] }; // file px; 480 = one heart height (wings/caps go beyond)
   function neonEl(w, cfg) {
     const k = document.documentElement.dataset.bdk || "", n = keys.has(k) ? k.slice(2).toLowerCase() : "frankie";
-    const phone = w < 600, ph = phone ? 92 : 112, pw = ph * (NEON_W[n] || 520) / 480, gap = (SHELF[n] ? SHELF[n][1] : 58) + 8;
+    const phone = w < 600, ph = phone ? 92 : 112, nw = NEON_W[n] || [520, 480], pw = ph * nw[0] / 480, gap = (SHELF[n] ? SHELF[n][1] : 58) + 8;
     let hsh = 0; for (const ch of String(cfg.seed || "")) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
     const el = document.createElement("div");
     el.className = "lights mhNeon" + (cfg.on ? " on" : "");
-    el.style.height = Math.ceil(gap + ph + 18) + "px";
-    el.innerHTML = `<div class="mhNF" style="left:${(w / 2 - pw / 2).toFixed(1)}px;top:${gap}px;width:${pw.toFixed(1)}px;height:${ph}px;animation-delay:${(-(hsh % 997) / 997 * 4.6).toFixed(2)}s">`
-      + `<img src="obj/mh-neon-${n}.webp?v=4" alt="" draggable="false" decoding="async"></div>`;
+    el.style.height = Math.ceil(gap + ph * nw[1] / 480 + 18) + "px";
+    el.innerHTML = `<div class="mhNF" style="left:${(w / 2 - pw / 2).toFixed(1)}px;top:${gap}px;width:${pw.toFixed(1)}px;height:${(ph * nw[1] / 480).toFixed(1)}px;animation-delay:${(-(hsh % 997) / 997 * 4.6).toFixed(2)}s">`
+      + `<img src="obj/mh-neon-${n}.webp?v=5" alt="" draggable="false" decoding="async"></div>`;
     setTimeout(() => el.classList.add("tReady"), 1000);
     
     // v516 (osamu): always lit, no switch (in app.js NO_SWITCH)
