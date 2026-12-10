@@ -52,7 +52,7 @@
   // neon heart sign (osamu's Gemini picture, obj/mh-neon-<name>.webp, all cut at the same height) floating under the middle
   // of every shelf, just below her shelf strip. Tap = switch (on: the tubes stutter alight; off: they die back to dark glass).
   D.LIGHT_STYLES.mhNeon = "Neon heart";
-  const NEON_W = { frankie: [487, 480], draculaura: [925, 610], clawdeen: [588, 480], cleo: [572, 480], lagoona: [616, 480], ghoulia: [540, 480], abbey: [590, 586] }; // file px; 480 = one heart height (wings/caps go beyond)
+  const NEON_W = { frankie: [488, 480], draculaura: [928, 610], clawdeen: [588, 480], cleo: [572, 480], lagoona: [616, 480], ghoulia: [541, 480], abbey: [589, 586] }; // file px; 480 = one heart height (wings/caps go beyond)
   function neonEl(w, cfg) {
     const k = document.documentElement.dataset.bdk || "", n = keys.has(k) ? k.slice(2).toLowerCase() : "frankie";
     const phone = w < 600, ph = phone ? 92 : 112, nw = NEON_W[n] || [520, 480], pw = ph * nw[0] / 480, gap = (SHELF[n] ? SHELF[n][1] : 58) + 8;
@@ -61,7 +61,7 @@
     el.className = "lights mhNeon" + (cfg.on ? " on" : "");
     el.style.height = Math.ceil(gap + ph * nw[1] / 480 + 18) + "px";
     el.innerHTML = `<div class="mhNF" style="left:${(w / 2 - pw / 2).toFixed(1)}px;top:${gap}px;width:${pw.toFixed(1)}px;height:${(ph * nw[1] / 480).toFixed(1)}px;animation-delay:${(-(hsh % 997) / 997 * 4.6).toFixed(2)}s">`
-      + `<img src="obj/mh-neon-${n}.webp?v=7" alt="" draggable="false" decoding="async"></div>`;
+      + `<img src="obj/mh-neon-${n}.webp?v=10" alt="" draggable="false" decoding="async"></div>`;
     setTimeout(() => el.classList.add("tReady"), 1000);
     
     // v516 (osamu): always lit, no switch (in app.js NO_SWITCH)
