@@ -3289,3 +3289,21 @@ html[data-mh] .sectionTitle { --tStroke: 2.4px; }
 html[data-mh] .subtitle, html[data-mh] .sectionHead .linkBtn { display: inline-block; width: fit-content; padding: 2px 9px; border-radius: 10px; color: #fff;
   background: rgba(12,8,14,.62); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 html[data-mh] .sectionTitle .count { -webkit-text-fill-color: #fff; color: #fff; opacity: .9; }
+/* v493 (osamu: work on the shelves): coffin-room shelves. Front = black lacquer band with her wallpaper pattern inset
+   (var(--mhBand), set by monster.js), a stitched seam in her colour along both edges of the pattern, gloss on top;
+   the top is glossy black lacquer with a soft reflection */
+html[data-mh] .shelf .plank { background: transparent; box-shadow: none; }
+html[data-mh] .plank::after { display: block; content: ""; position: absolute; left: 0; right: 0; top: 0; height: 40px; z-index: 1; pointer-events: none; opacity: 1; mix-blend-mode: normal;
+  box-shadow: 0 8px 16px rgba(0,0,0,.5); background:
+    repeating-linear-gradient(90deg, var(--mhSt) 0 6px, transparent 6px 10px) 0 8px / 100% 2px no-repeat,
+    repeating-linear-gradient(90deg, var(--mhSt) 0 6px, transparent 6px 10px) 0 calc(100% - 9px) / 100% 2px no-repeat,
+    linear-gradient(to bottom, rgba(255,255,255,.18), rgba(255,255,255,0) 35%, rgba(0,0,0,.28) 100%) 0 5px / 100% 30px no-repeat,
+    linear-gradient(to bottom, #6b6470 0, #1a161d 1.5px, #0d0b0f 4px, rgba(0,0,0,.9) 5px, transparent 5px, transparent 35px, rgba(0,0,0,.9) 35px, #141117 36px, #2b2630 calc(100% - 1px), #050406 100%),
+    var(--mhBand) 0 5px / auto 30px repeat-x; }
+html[data-mh] .caption { padding-top: 46px; }
+html[data-mh] .track::before { display: none; }
+html[data-mh] .stage::before { content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none;
+  bottom: calc(var(--top-d) * -.5); height: var(--top-d);
+  background: linear-gradient(90deg, rgba(255,255,255,0) 10%, rgba(255,255,255,.07) 35%, rgba(255,255,255,0) 55%),
+    linear-gradient(to bottom, #050406 0%, #121015 40%, #1d1a21 85%, #4a4450 97%, #17141a 100%); }
+html[data-mh] .shelf.is3d .stage::before { bottom: calc(var(--b3off, 0px) * -1); }

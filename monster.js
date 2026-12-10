@@ -30,9 +30,13 @@
     D.LOOKS[K] = { label, set: { theme: K, accent, shelfMat: "mhBlack", backdrop: K, lights: { style: "none", colour: "warm", on: false }, headFont: "fredoka", tileInk: "#ffffff" } };
     if (D.READER_PAGES) D.READER_PAGES[K] = { bg: mix(wall, "#ffffff", 0.82), fg: "#1a1020" };
   }
+  // v493: the shelf front shows her wallpaper pattern (obj/mh-band-<name>.webp, a strip cut from her coffin
+  // at the wall's scale: exactly whole repeats of the pattern where it repeats, ends crossfaded where it doesn't), in a black lacquer band with a row of stitches in her colour (style.css html[data-mh])
+  const STITCH = { frankie: "#9ff0dc", draculaura: "#ff9fd0", clawdeen: "#e6c46a", cleo: "#f2d27a", lagoona: "#bff6ee", ghoulia: "#ffffff", abbey: "#ff8cc6" };
   const flag = () => {
     const r = document.documentElement, k = r.dataset.bdk || "";
-    if (keys.has(k)) r.dataset.mh = "1"; else delete r.dataset.mh;
+    if (keys.has(k)) { r.dataset.mh = "1"; const n = k.slice(2).toLowerCase(); r.style.setProperty("--mhBand", `url(obj/mh-band-${n}.webp?v=2)`); r.style.setProperty("--mhSt", STITCH[n] || "#fff");  }
+    else { delete r.dataset.mh; r.style.removeProperty("--mhBand"); r.style.removeProperty("--mhSt"); }
   };
   new MutationObserver(flag).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bdk"] });
 })();
