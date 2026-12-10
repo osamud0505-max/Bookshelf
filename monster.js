@@ -33,10 +33,8 @@
   // v493: the shelf front shows her wallpaper pattern (obj/mh-band-<name>.webp, a strip cut from her coffin
   // at the wall's scale: exactly whole repeats of the pattern where it repeats, ends crossfaded where it doesn't), in a black lacquer band with a row of stitches in her colour (style.css html[data-mh])
   const STITCH = { frankie: "#9ff0dc", draculaura: "#ff9fd0", clawdeen: "#e6c46a", cleo: "#f2d27a", lagoona: "#bff6ee", ghoulia: "#ffffff", abbey: "#ff8cc6" };
-  // v497: shelf top in her colour (osamu: black top "doesn't really look good"): far, near, front-edge highlight
-  const TOP = { frankie: ["#244a45", "#4f8f84", "#9ff0dc"], draculaura: ["#4e0d2b", "#9a2560", "#ff9fd0"],
-    clawdeen: ["#2e1640", "#6b3f86", "#d9b6f5"], cleo: ["#5a431b", "#a88a4a", "#f7dc8a"], lagoona: ["#17454e", "#4f9aa3", "#c8f8f1"],
-    ghoulia: ["#4a1219", "#9a2a36", "#ff9a9a"], abbey: ["#4d6880", "#9db8cf", "#f2f8ff"] };
+  // v498: shelf top = her wall colour sampled from the backdrop at shelf height (osamu: match the background); v497: shelf top in her colour (osamu: black top "doesn't really look good"): far, near, front-edge highlight
+  const TOP = { frankie: ["#085a76", "#0e9fcf", "#93def6"], draculaura: ["#610e37", "#ab1861", "#e498be"], clawdeen: ["#29103a", "#481c66", "#b19bc0"], cleo: ["#5c4827", "#a17e45", "#dfcdaf"], lagoona: ["#123038", "#1f5563", "#9cb8bf"], ghoulia: ["#541218", "#941f29", "#d89ca1"], abbey: ["#626b71", "#adbcc7", "#e5edf2"] };
   // v495: osamu's Gemini shelf strips: one repeat of each, [css width, css height] (obj/mh-shelf-<name>.webp is 2x)
   const SHELF = { ghoulia: [110, 66], frankie: [78, 58], draculaura: [107.5, 58], clawdeen: [85.5, 58], cleo: [73, 58], lagoona: [118, 58], abbey: [75, 58] };
   const flag = () => {
