@@ -38,8 +38,9 @@
   // v495: osamu's Gemini shelf strips: one repeat of each, [css width, css height] (obj/mh-shelf-<name>.webp is 2x)
   const SHELF = { ghoulia: [110, 66], frankie: [78, 58], draculaura: [107.5, 58], clawdeen: [85.5, 58], cleo: [73, 58], lagoona: [118, 58], abbey: [75, 58] };
   // v505: interface colours per girl (osamu: "fix the rest of the theme, the fonts and all that"): [title + rim colour, deep shade]
-  const UI = { frankie: ["#7fe8c8", "#0a4d44"], draculaura: ["#ff8cc8", "#5c0a33"], clawdeen: ["#d4a6ff", "#2e0f47"], cleo: ["#f5d27a", "#4a3410"],
-    lagoona: ["#6ff0dc", "#0b3d44"], ghoulia: ["#c8f04a", "#3d4a08"], abbey: ["#ff9ad0", "#2c4a63"] };
+  // v524 (osamu): her interface colour = the colour of her neon heart's glow (sampled from obj/mh-neon-<n>.webp)
+  const UI = { frankie: ["#0feff8", "#0a4d44"], draculaura: ["#fa047c", "#5c0a33"], clawdeen: ["#aa2bee", "#2e0f47"], cleo: ["#f5cd05", "#4a3410"],
+    lagoona: ["#5adace", "#0b3d44"], ghoulia: ["#ee1b0c", "#4a0806"], abbey: ["#05d2f6", "#2c4a63"] };
   const flag = () => {
     const r = document.documentElement, k = r.dataset.bdk || "";
     if (keys.has(k)) { r.dataset.mh = "1"; const n = k.slice(2).toLowerCase(); r.style.setProperty("--mhBand", `url(obj/mh-band-${n}.webp?v=2)`); r.style.setProperty("--mhSt", STITCH[n] || "#fff");
