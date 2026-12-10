@@ -1121,6 +1121,61 @@
   // The picture carries everything that stands still; only moving parts stay as fx. Pieces that must sit on a spot in the
   // picture go in a .paintBox, a box with the picture's own shape, scaled and centred exactly like the cover background.
   const box = (inner, r = 0.4242, cls = "") => `<div class="paintBox ${cls}" style="--r:${r}">${inner}</div>`;
+  // v490 (osamu: make the fire look more real): a real-time flame shader in the firebox. Rising turbulent tongues
+  // (domain-warped noise scrolling upward, licking off at the tips), white-yellow at the roots, orange, then deep red
+  // smoke-edged tips; bright embers glowing between the logs; the room glow flickers with the fire's own brightness.
+  // Drawn small (240x112) and stretched (fire is soft), 30 fps, stops when the cabin closes. Falls back to the old
+  // SVG tongues if WebGL is missing.
+  function startFireGL() {
+    const cv = document.querySelector("#backdrop .fxHearth.painted canvas.fireGL"); if (!cv || cv.dataset.on) return;
+    const gl = cv.getContext("webgl", { premultipliedAlpha: true, alpha: true, antialias: false });
+    if (!gl) return; cv.dataset.on = "1";
+    const VS = "attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}";
+    const FS = `precision mediump float;varying vec2 uv;uniform float t;
+float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<5;i++){v+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return v;}
+void main(){
+  vec2 q=uv; float x=q.x, y=1.-q.y;                       // y: 0 top .. 1 bottom of the box
+  float base=.6;                                         // the flames' roots, just behind the top logs
+  float hgt=clamp((base-y)/base,0.,1.);                   // 0 at the roots, 1 at the box top
+  float spread=smoothstep(.16,.42,x)*smoothstep(.84,.58,x);
+  float centre=1.-abs(x-.5)*2.2;
+  vec2 w=vec2(fbm(vec2(x*3.,y*2.+t*.8)),fbm(vec2(x*3.+5.2,y*2.-t*.7)));
+  float f=fbm(vec2(x*13.+w.x*2.4, y*3.2+t*2.8+w.y*1.6));   // narrow tongues rising and licking
+  float tall=.55+.45*max(centre,0.);
+  float body=spread*(1.-hgt/tall);
+  float fire=body*1.15+(f-.55)*(1.5+1.6*hgt)*smoothstep(0.,.25,spread)-hgt*.2;
+  fire=smoothstep(.12,.9,fire);
+  fire*=smoothstep(.98,.6,y);                             // nothing at the grate
+  float inLogs=smoothstep(base-.1,base+.1,y);           // behind the log pile only glimpses show
+  fire*=1.-.78*inLogs;
+  vec3 col=vec3(.95,.24,.03)*smoothstep(.02,.35,fire)+vec3(.05,.36,.08)*smoothstep(.3,.7,fire)+vec3(0.,.18,.3)*smoothstep(.75,1.,fire);
+  float e=fbm(vec2(x*22.,y*12.)+vec2(0.,t*.3)); float em=smoothstep(.66,.82,e)*inLogs*spread*smoothstep(.95,.8,y);
+  col+=vec3(1.,.32,.05)*em*(.55+.45*sin(t*2.4+x*40.));
+  float a=clamp(max(col.r,max(col.g,col.b)),0.,1.);
+  gl_FragColor=vec4(col*a,a);
+}`;
+    const sh = (type, src) => { const o = gl.createShader(type); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+    const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+    if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { delete cv.dataset.on; return; }
+    gl.useProgram(pr); const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, "p"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const ut = gl.getUniformLocation(pr, "t"); gl.viewport(0, 0, cv.width, cv.height);
+    cv.parentNode.classList.add("gl");
+    const glow = cv.parentNode.querySelector(".fireGlow"), t0 = performance.now(); let last = 0, fl = 0.85;
+    const frame = (now) => {
+      if (!cv.isConnected) return;
+      requestAnimationFrame(frame);
+      if (document.hidden || now - last < 33) return; last = now;
+      const t = (now - t0) / 1000; gl.uniform1f(ut, t); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      // the room glow follows a flickering brightness (two slow waves and a quick random jitter)
+      fl += ((0.78 + 0.12 * Math.sin(t * 2.3) + 0.08 * Math.sin(t * 5.7 + 1) + (Math.random() - 0.5) * 0.12) - fl) * 0.35;
+      if (glow) glow.style.opacity = fl.toFixed(3);
+    };
+    requestAnimationFrame(frame);
+  }
   FX.paintedFire = () => {
     // many small soft tongues with a hot base and a fading tip, rising between the logs; all kept inside the firebox
     const R = rng(19); let flames = "";
@@ -1130,7 +1185,8 @@
     }
     const grad = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff2c0" stop-opacity="0"/><stop offset=".12" stop-color="#fff2c0" stop-opacity=".85"/><stop offset=".3" stop-color="${a}"/><stop offset=".6" stop-color="${b}" stop-opacity=".75"/><stop offset="1" stop-color="#c02800" stop-opacity="0"/></linearGradient>`;
     let sparks = ""; for (let i = 0; i < 8; i++) sparks += `<i class="spark" style="left:${f1(38 + R() * 24)}%;--t:${f1(1.6 + R() * 1.8)}s;--d:-${f1(R() * 4)}s;--dx:${f1((R() - 0.5) * 30)}px"></i>`;
-    return box(`<div class="fxHearth painted"><div class="fireGlow"></div><svg viewBox="0 0 300 140" preserveAspectRatio="none" aria-hidden="true"><defs>${grad("pfG0", "#ffc04a", "#ff6a10")}${grad("pfG1", "#ffd36a", "#ff7a1a")}${grad("pfG2", "#ffb030", "#ff5a0c")}</defs><g class="flames">${flames}</g></svg>${sparks}</div>`, 0.4242, "bottom");
+    setTimeout(startFireGL, 0);
+    return box(`<div class="fxHearth painted"><div class="fireGlow"></div><canvas class="fireGL" width="240" height="112" aria-hidden="true"></canvas><svg viewBox="0 0 300 140" preserveAspectRatio="none" aria-hidden="true"><defs>${grad("pfG0", "#ffc04a", "#ff6a10")}${grad("pfG1", "#ffd36a", "#ff7a1a")}${grad("pfG2", "#ffb030", "#ff5a0c")}</defs><g class="flames">${flames}</g></svg>${sparks}</div>`, 0.4242, "bottom");
   };
   // the garland's own fairy lights (spots found in bg/cabin3.jpg): each bulb glows softly, some breathe slowly, some twinkle
   FX.cabinLights = () => {

@@ -3270,3 +3270,8 @@ html[data-winx] .stage::before { content: ""; position: absolute; left: 0; right
 @keyframes wxTopGlit { to { background-position: 70px 26px, -66px 113px, 0 0, 0 0, 0 0; } }
 html[data-winx] .shelf.is3d .stage::before { bottom: calc(var(--b3off, 0px) * -1); }
 @media (prefers-reduced-motion: reduce) { html[data-winx] .plank::after, html[data-winx] .plank::before, html[data-winx] .stage::before { animation: none; } }
+/* v490: the cabin fire is a flame shader (scenes.js startFireGL); the old SVG tongues stay only as the no-WebGL fallback */
+#backdrop .fxHearth.painted canvas.fireGL { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#backdrop .fxHearth.painted.gl svg { display: none; }
+#backdrop .fxHearth.painted.gl .fireGlow { animation: none; }
+#backdrop .fxHearth.painted.gl { top: 81.6%; height: 13%; }
