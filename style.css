@@ -3307,3 +3307,8 @@ html[data-mh] .stage::before { content: ""; position: absolute; left: 0; right: 
   background: linear-gradient(90deg, rgba(255,255,255,0) 10%, rgba(255,255,255,.07) 35%, rgba(255,255,255,0) 55%),
     linear-gradient(to bottom, #050406 0%, #121015 40%, #1d1a21 85%, #4a4450 97%, #17141a 100%); }
 html[data-mh] .shelf.is3d .stage::before { bottom: calc(var(--b3off, 0px) * -1); }
+/* v494 (osamu's Gemini shelf for Ghoulia): pink brains between black-white-red striped trims with lime slime dripping
+   off the bottom; one section (obj/mh-shelf-ghoulia.webp, magenta keyed, 2x) repeated along the shelf */
+html[data-bdk="mhGhoulia"] .plank::after { height: 66px; box-shadow: none; background: url(obj/mh-shelf-ghoulia.webp?v=1) 0 0 / 110px auto repeat-x;
+  filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
+html[data-bdk="mhGhoulia"] .caption { padding-top: 70px; }
