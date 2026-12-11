@@ -3570,4 +3570,6 @@ html[data-bdk="closet"] { --uFont: 'Princess Sofia C', 'Princess Sofia', 'Playfa
 html[data-bdk="closet"] .searchBox .input { text-indent: .25em; }
 html[data-bdk="closet"] .searchBox .input::placeholder { text-indent: .25em; }
 /* v559: the twinkling light inside the shelf hearts (princess.js), behind the heart apron (plank::after, z 1) */
-.prHearts { position: absolute; left: 0; top: 0; height: 60px; z-index: 1; pointer-events: none; mix-blend-mode: screen; }
+.prHearts { position: absolute; left: 0; top: 0; height: 60px; z-index: 1; pointer-events: none; }
+/* v560: the light and glitter spilling out of the hearts, over the apron */
+.prHeartsOut { position: absolute; left: 0; top: -26px; z-index: 2; pointer-events: none; }
