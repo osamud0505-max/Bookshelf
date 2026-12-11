@@ -3561,3 +3561,11 @@ html[data-bdk="closet"] :is(.title, .sectionTitle).prPic { font-size: 0 !importa
 html[data-bdk="closet"] .title.prPic { margin-top: 8px !important; }
 .prPicBox { display: inline-block; position: relative; vertical-align: middle; }
 html[data-bdk="closet"] .sectionTitle.prPic .count { font-size: 1.02rem; margin-left: 6px; vertical-align: middle; }
+/* v557 (osamu: princess text sat off-centre in the pills and the search's curly F was cut off): Princess Sofia's own line
+   metrics are lopsided (a deep 0.56em descent), so the pills' text sat low; this copy of the same font has balanced metrics so
+   the letters centre. The search text starts a little in, so the swash of a capital that reaches left isn't clipped */
+@font-face { font-family: 'Princess Sofia C'; src: url(https://fonts.gstatic.com/s/princesssofia/v27/qWczB6yguIb8DZ_GXZst16n7GRz7.ttf) format("truetype");
+  font-display: swap; ascent-override: 92%; descent-override: 38%; line-gap-override: 0%; }
+html[data-bdk="closet"] { --uFont: 'Princess Sofia C', 'Princess Sofia', 'Playfair Display', cursive; --uSmallFont: 'Princess Sofia C', 'Princess Sofia', 'Playfair Display', cursive; }
+html[data-bdk="closet"] .searchBox .input { text-indent: .25em; }
+html[data-bdk="closet"] .searchBox .input::placeholder { text-indent: .25em; }
