@@ -149,7 +149,7 @@
       const k = (document.documentElement.dataset.bdk || "").slice(2).toLowerCase();
       if (el !== cv || el.width !== Math.round(w * dpr) || k !== girl) {
         cv = el; ctx = cv.getContext("2d"); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); girl = k; built = "";
-        motes = Array.from({ length: 90 }, () => mote(w, h, true)); things = Array.from({ length: MOTIF[girl] === "gold" ? 14 : 8 }, () => thing(w, h, true));
+        motes = []; // v532: beam dust removed (osamu: "the sparkle coming down from the light got to go") things = Array.from({ length: MOTIF[girl] === "gold" ? 14 : 8 }, () => thing(w, h, true));
       }
       if (girl) loadPix(girl);
       const sig = girl + w + "x" + h; if (built !== sig && PIX[girl] && buildCoat(w, h, dpr)) built = sig;
