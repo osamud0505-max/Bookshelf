@@ -83,23 +83,47 @@
   // top, so the light spot (x .505, y .071 of the picture, v530) lines up with the painted light.
   const mhSparkle = () => `<div class="paintBox pinTop mhDust" style="--r:${(1170 / 2500).toFixed(4)}"><canvas></canvas></div>`;
   const MOTIF = { frankie: "spark", draculaura: "heart", clawdeen: "star", cleo: "gold", lagoona: "bubble", ghoulia: "ember", abbey: "flake" };
-  let dustOn = false, tilt = 0; const FLECKS = {};
-  // v527 (osamu: make the pattern inside the coffin sparkly): glitter flecks spread over her coffin pattern (obj/mh-glitter-<n>.json,
-  // made by project files monsterhigh/glitter/flecks.py: [x, y per mille, r, g, b, phase, speed], colour from the print under it);
-  // each one flashes briefly, and scrolling turns them like tilting a glittery surface. The light is never changed.
+  let dustOn = false, tilt = 0;
+  // v531 (osamu: fit everything to the pattern on the back wall, and make it look COATED in glitter, in the pattern's colours):
+  // the back wall outline in picture px (1170x2500, same for all seven door pictures); every effect is clipped to it.
+  const BACK = [[358, 222], [796, 222], [864, 460], [1000, 903], [827, 2316], [320, 2316], [147, 896], [270, 460]];
+  const inBack = (x, y) => { let c = false; for (let i = 0, j = BACK.length - 1; i < BACK.length; j = i++) { const [xi, yi] = BACK[i], [xj, yj] = BACK[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+  const PIX = {};   // girl -> ImageData of her picture at 1170x2500 (colour of the print under each fleck)
+  const loadPix = (g) => { if (g in PIX) return; PIX[g] = null; const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = 1170; c.height = 2500;
+    const x = c.getContext("2d"); x.drawImage(im, 0, 0, 1170, 2500); try { PIX[g] = x.getImageData(0, 0, 1170, 2500); } catch (e) {} }; im.src = `bg/mh-${g}.jpg?v=3`; };
+  // scrolling turns the glitter like tilting a glittery surface
   addEventListener("scroll", (e) => { const t = e.target; tilt += Math.abs((t.scrollTop || 0) - (t._mhLast || 0)); t._mhLast = t.scrollTop || 0; }, { capture: true, passive: true });
   const dustLoop = () => {
     if (dustOn) return; dustOn = true;
-    let cv = null, ctx = null, last = 0, motes = [], things = [], girl = "";
+    let cv = null, ctx = null, last = 0, motes = [], things = [], girl = "", gl = null, coat = null, sprites = new Map(), built = "";
     const rnd = (a, b) => a + Math.random() * (b - a);
-    const mote = (w, h, fresh) => {   // a glitter fleck inside the beam: starts near the light, drifts down and spreads out
-      const d = fresh ? Math.random() : 0, y = h * (0.045 + d * 0.62), spread = (y / h) * w * 0.42;
-      return { x: w * 0.5 + rnd(-1, 1) * spread * Math.random(), y, vy: rnd(5, 13), vx: rnd(-3, 3), ph: rnd(0, 6.3), sp: rnd(1.2, 3.4), r: rnd(0.6, 1.5), hot: Math.random() < 0.12 };
+    const mote = (w, h, fresh) => {   // a glitter fleck inside the beam: starts at the light, drifts down and spreads out
+      const d = fresh ? Math.random() : 0, y = h * (0.08 + d * 0.6), spread = ((y / h) - 0.06) * w * 0.5;
+      return { x: w * 0.505 + rnd(-1, 1) * spread * Math.random(), y, vy: rnd(5, 13), vx: rnd(-3, 3), ph: rnd(0, 6.3), sp: rnd(1.2, 3.4), r: rnd(0.6, 1.5), hot: Math.random() < 0.12 };
     };
     const thing = (w, h, fresh) => {
       const up = MOTIF[girl] === "bubble";
-      return { x: w * rnd(0.22, 0.78), y: fresh ? h * rnd(0.1, 0.9) : (up ? h * 1.02 : h * 0.06), vy: (up ? -1 : 1) * rnd(8, 16), ph: rnd(0, 6.3), s: rnd(0.8, 1.35), spin: rnd(-0.6, 0.6), a: 0, life: 0, flash: 0 };
+      return { x: w * rnd(0.25, 0.75), y: fresh ? h * rnd(0.12, 0.88) : (up ? h * 0.93 : h * 0.09), vy: (up ? -1 : 1) * rnd(8, 16), ph: rnd(0, 6.3), s: rnd(0.8, 1.35), spin: rnd(-0.6, 0.6), a: 0, life: 0, flash: 0 };
     };
+    // a glint sprite per colour: white-hot centre, her print's colour round it, fading out, faint 4-point star
+    const sprite = (r, g, b, star) => { const key = ((r >> 3) * 1024 + (g >> 3) * 32 + (b >> 3)) * 2 + (star ? 1 : 0); let s = sprites.get(key); if (s) return s;
+      s = document.createElement("canvas"); s.width = s.height = 24; const x = s.getContext("2d"), gr = x.createRadialGradient(12, 12, 0, 12, 12, 12);
+      gr.addColorStop(0, "rgba(255,255,255,1)"); gr.addColorStop(0.18, `rgba(${r},${g},${b},.95)`); gr.addColorStop(0.45, `rgba(${r},${g},${b},.3)`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      x.fillStyle = gr; x.fillRect(0, 0, 24, 24); if (star) { x.globalCompositeOperation = "lighter"; x.fillStyle = "rgba(255,255,255,.35)"; x.fillRect(11.5, 2, 1, 20); x.fillRect(2, 11.5, 20, 1); }
+      sprites.set(key, s); return s; };
+    // build the glitter coat: ~11000 flecks inside the back wall, each the colour of the print under it, lifted towards white.
+    // The coat (all flecks, faint) is drawn once to its own canvas; each frame only the flecks that catch the light are drawn.
+    const buildCoat = (w, h, dpr) => {
+      const P = PIX[girl]; if (!P) return false; const sx = w / 1170, sy = h / 2500, n = 11000; gl = new Float32Array(n * 7);
+      coat = document.createElement("canvas"); coat.width = Math.round(w * dpr); coat.height = Math.round(h * dpr); const cx = coat.getContext("2d"); cx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      for (let i = 0; i < n; i++) { let X, Y; do { X = rnd(140, 1010); Y = rnd(215, 2320); } while (!inBack(X, Y));
+        const o = (((Y | 0) * 1170) + (X | 0)) * 4, d = P.data, lift = 0.32;
+        const r = d[o] + (255 - d[o]) * lift, g = d[o + 1] + (255 - d[o + 1]) * lift, b = d[o + 2] + (255 - d[o + 2]) * lift;
+        gl.set([X * sx, Y * sy, r, g, b, rnd(0, 6.283), rnd(0.5, 1.7)], i * 7);
+        const sz = rnd(0.55, 1.15); cx.fillStyle = `rgba(${r | 0},${g | 0},${b | 0},${rnd(0.12, 0.34).toFixed(2)})`; cx.fillRect(X * sx - sz / 2, Y * sy - sz / 2, sz, sz); }
+      sprites = new Map(); return true; };
+    const clipBack = (w, h) => { const sx = w / 1170, sy = h / 2500; ctx.beginPath(); BACK.forEach(([x, y], i) => ctx[i ? "lineTo" : "moveTo"](x * sx, y * sy)); ctx.closePath(); ctx.clip(); };
     const shape = (k, t, x, y, s, acc, a) => {
       ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a; ctx.fillStyle = acc; ctx.strokeStyle = acc; ctx.lineCap = "round"; ctx.lineJoin = "round";
       ctx.shadowColor = acc; ctx.shadowBlur = 6 * s;
@@ -124,30 +148,33 @@
       const dpr = Math.min(devicePixelRatio || 1, 2.5), w = el.clientWidth, h = el.clientHeight;
       const k = (document.documentElement.dataset.bdk || "").slice(2).toLowerCase();
       if (el !== cv || el.width !== Math.round(w * dpr) || k !== girl) {
-        cv = el; ctx = cv.getContext("2d"); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); girl = k;
-        motes = Array.from({ length: 110 }, () => mote(w, h, true)); things = Array.from({ length: MOTIF[girl] === "gold" ? 14 : 8 }, () => thing(w, h, true));
+        cv = el; ctx = cv.getContext("2d"); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); girl = k; built = "";
+        motes = Array.from({ length: 90 }, () => mote(w, h, true)); things = Array.from({ length: MOTIF[girl] === "gold" ? 14 : 8 }, () => thing(w, h, true));
       }
+      if (girl) loadPix(girl);
+      const sig = girl + w + "x" + h; if (built !== sig && PIX[girl] && buildCoat(w, h, dpr)) built = sig;
       const acc0 = getComputedStyle(document.documentElement).getPropertyValue("--mhAcc").trim() || "#ffffff", t = now / 1000, acc = mix(acc0, "#ffffff", 0.45);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); ctx.globalCompositeOperation = "lighter";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); ctx.save(); clipBack(w, h);
       const lx = w * 0.505, ly = h * 0.071;
-      if (girl && !(girl in FLECKS)) { FLECKS[girl] = null; fetch(`obj/mh-glitter-${girl}.json?v=2`).then((r) => r.json()).then((d) => { FLECKS[girl] = d; }).catch(() => {}); }
-      const fl = FLECKS[girl];
-      if (fl) { const kx = w / 1000, ky = h / 1000, tl = tilt * 0.01, unit = Math.max(0.75, w / 560);
-        for (let i = 0; i < fl.length; i++) {
-          const f = fl[i], v = Math.sin(f[5] + t * f[6] * 1.3 + tl * f[6]);
-          if (v < 0.88) continue;
-          const p = Math.pow((v - 0.88) / 0.12, 3), x = f[0] * kx, y = f[1] * ky, wm = 0.3 + p * 0.7;
-          const r = Math.round(f[2] + (255 - f[2]) * wm), g = Math.round(f[3] + (255 - f[3]) * wm), b = Math.round(f[4] + (255 - f[4]) * wm);
-          const rad = (0.5 + p * 0.95) * unit, gr = ctx.createRadialGradient(x, y, 0, x, y, rad * 2.4);
-          gr.addColorStop(0, `rgba(${r},${g},${b},${0.9 * p + 0.15})`); gr.addColorStop(0.4, `rgba(${r},${g},${b},${0.35 * p})`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
-          ctx.fillStyle = gr; ctx.fillRect(x - rad * 2.4, y - rad * 2.4, rad * 4.8, rad * 4.8);
-          if (p > 0.9) { const L = rad * 2.6; ctx.strokeStyle = `rgba(255,255,255,${(p - 0.9) * 4})`; ctx.lineWidth = 0.4;
-            ctx.beginPath(); ctx.moveTo(x - L, y); ctx.lineTo(x + L, y); ctx.moveTo(x, y - L); ctx.lineTo(x, y + L); ctx.stroke(); }
-        } }
+      if (built === sig) {
+        ctx.globalCompositeOperation = "screen"; ctx.drawImage(coat, 0, 0, w, h); ctx.globalCompositeOperation = "lighter";
+        // glints: each fleck catches the light now and then (random phase), tilting while scrolling, and a soft diagonal
+        // shimmer sweeps down the wall every ~6s so a band of glitter lights up together
+        const tl = tilt * 0.012, unit = Math.max(0.8, w / 520), S = ((t % 6.5) / 6.5) * (h * 1.5 + w) - w * 0.5, bw = h * 0.07;
+        for (let i = 0, n = gl.length; i < n; i += 7) {
+          const x = gl[i], y = gl[i + 1], sp = gl[i + 6], dd = (y + x * 0.55 - S) / bw, band = dd > -3 && dd < 3 ? Math.exp(-dd * dd) : 0;
+          const v = Math.sin(gl[i + 5] + t * sp * 1.4 + tl * sp), thr = 0.955 - band * 0.3;
+          if (v < thr) continue;
+          const p = (v - thr) / (1 - thr), star = p > 0.82 && sp > 1.45, sz = (star ? 1.6 + p * 4.6 : 1.2 + p * 2.6) * unit;
+          ctx.globalAlpha = Math.min(1, 0.25 + p * 0.85); ctx.drawImage(sprite(gl[i + 2] | 0, gl[i + 3] | 0, gl[i + 4] | 0, star), x - sz / 2, y - sz / 2, sz, sz);
+        }
+        ctx.globalAlpha = 1;
+      }
+      ctx.globalCompositeOperation = "lighter";
       for (let i = 0; i < motes.length; i++) {
         const m = motes[i]; m.y += m.vy * dt; m.x += (m.vx + Math.sin(t * 0.7 + m.ph) * 2) * dt;
         const spread = ((m.y - ly) / h) * w * 0.46;
-        if (m.y > h * 0.72 || Math.abs(m.x - lx) > spread + 6) { motes[i] = mote(w, h, false); continue; }
+        if (m.y > h * 0.7 || Math.abs(m.x - lx) > spread + 6) { motes[i] = mote(w, h, false); continue; }
         const beam = 1 - Math.min(1, Math.abs(m.x - lx) / (spread + 1)), fall = 1 - (m.y - ly) / (h * 0.68);
         const tw = Math.pow(0.5 + 0.5 * Math.sin(t * m.sp + m.ph), 3), a = Math.min(1, (0.35 + 0.85 * tw) * (0.35 + 0.65 * beam) * fall);
         if (a < 0.02) continue;
@@ -168,6 +195,7 @@
         if (a < 0.02) continue;
         shape(kind, t * o.spin + o.ph, o.x, o.y, o.s * Math.max(1, w / 420), kind === "gold" ? "#ffd970" : acc, a);
       }
+      ctx.restore();
     };
     requestAnimationFrame(frame);
   };
