@@ -48,16 +48,18 @@
   }
   // v536 (osamu: sprayed edges): the page block's edges painted for this book, as a canvas: x along the book's height,
   // y across its thickness. style solid | ombre (c1 at the top fading to c2 at the bottom) | speckle (c2 flecks on c1)
-  function edgeTex(e) {
-    const W = 256, H = 64, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
-    if (e.style === "ombre") { const gr = g.createLinearGradient(W, 0, 0, 0); gr.addColorStop(0, e.c1); gr.addColorStop(1, e.c2 || e.c1); g.fillStyle = gr; }
+  // v537: x across the thickness, y down the height (top of the picture = top of the book); style "art" = osamu's Gemini picture
+  function edgeTex(e, onload) {
+    if (e.style === "art") { const t = urlTex(e.url, onload); return t && t.userData.ok ? t : t; }
+    const W = 64, H = 256, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+    if (e.style === "ombre") { const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, e.c1); gr.addColorStop(1, e.c2 || e.c1); g.fillStyle = gr; }
     else g.fillStyle = e.c1;
     g.fillRect(0, 0, W, H);
     // sprayed paint: a fine grain, and the leaves showing through as faint lines across the thickness
     const img = g.getImageData(0, 0, W, H), p = img.data;
     for (let i = 0; i < p.length; i += 4) { const n = (Math.random() - 0.5) * 18; p[i] += n; p[i + 1] += n; p[i + 2] += n; }
     g.putImageData(img, 0, 0);
-    for (let y = 0; y < H; y += 2) { g.fillStyle = `rgba(255,255,255,${0.03 + Math.random() * 0.05})`; g.fillRect(0, y, W, 1); }
+    for (let x = 0; x < W; x += 2) { g.fillStyle = `rgba(255,255,255,${0.03 + Math.random() * 0.05})`; g.fillRect(x, 0, 1, H); }
     if (e.style === "speckle") for (let k = 0; k < 900; k++) { g.fillStyle = e.c2 || "#000"; g.globalAlpha = 0.5 + Math.random() * 0.5; const r = Math.random() < 0.85 ? 0.6 : 1.3; g.beginPath(); g.arc(Math.random() * W, Math.random() * H, r, 0, 6.3); g.fill(); }
     g.globalAlpha = 1;
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -125,7 +127,7 @@
     const PH = h - sq * 2;
     const pagesGeo = new THREE.ExtrudeGeometry(p, { depth: PH, bevelEnabled: false, curveSegments: 16 });
     { const pos = pagesGeo.attributes.position, uv = pagesGeo.attributes.uv;
-      for (let k = 0; k < pos.count; k++) { const z = pos.getZ(k); if (Math.abs(z) < 1e-3 || Math.abs(z - PH) < 1e-3) uv.setXY(k, (pos.getX(k) + d / 2) / d, 1 - pos.getY(k) / w); else uv.setXY(k, z / PH, (pos.getX(k) + d / 2) / d); }
+      for (let k = 0; k < pos.count; k++) { const z = pos.getZ(k); if (Math.abs(z) < 1e-3 || Math.abs(z - PH) < 1e-3) uv.setXY(k, (pos.getX(k) + d / 2) / d, 1 - pos.getY(k) / w); else uv.setXY(k, (pos.getX(k) + d / 2) / d, 1 - z / PH); }
       uv.needsUpdate = true; }
     pagesGeo.rotateX(Math.PI / 2); pagesGeo.translate(0, h - sq, -w / 2);
     // the page top, painted for this book: leaf lines, and the shade the raised covers throw on it, shaped like the spine's curve
@@ -149,7 +151,7 @@
     }
     const topTex = new THREE.CanvasTexture(tc); topTex.colorSpace = THREE.SRGBColorSpace; topTex.flipY = false;
     const pageTop = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.95, map: topTex });
-    const pageSide = spray ? new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.7, map: edgeTex(spray) }) : new THREE.MeshStandardMaterial({ color: "#ece2cc", roughness: 0.95 });
+    const pageSide = spray ? new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.7, map: edgeTex(spray, o.onTex) }) : new THREE.MeshStandardMaterial({ color: "#ece2cc", roughness: 0.95 });
     mats.push(pageTop, pageSide);
     const pages = new THREE.Mesh(pagesGeo, [pageTop, pageSide]); pages.castShadow = pages.receiveShadow = true; g.add(pages);
 
