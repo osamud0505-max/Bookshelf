@@ -711,6 +711,36 @@ BACK (left panel): continue the front cover's own artwork and background so the 
 Spell every word exactly as written here. Back and front are the same width. The spine is exactly in the centre.
 Around the whole cover: a thin margin of flat pure green #00FF00. Landscape image, 3:2.`;
   }
+  /** v543: books that already have a full cover, other volumes of the same series first (same author, then most title words shared) */
+  function matchCandidates(b) {
+    const words = (t) => new Set(String(t || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(" ").filter((w) => w.length > 2));
+    const mine = words(b.title), au = String(b.author || "").split(",")[0].trim().toLowerCase();
+    return state.books.filter((o) => o.id !== b.id && o.wrapArt && wrapUrl(o)).map((o) => {
+      let sc = 0; for (const w of words(o.title)) if (mine.has(w)) sc++;
+      if (au && String(o.author || "").toLowerCase().includes(au)) sc += 5;
+      return { o, sc };
+    }).sort((p, q) => q.sc - p.sc || String(p.o.title).localeCompare(String(q.o.title))).map((x) => x.o);
+  }
+  /** v543: the same layout as another volume's finished full cover (picture 1), with this book's front (picture 2) */
+  function matchPrompt(b, o) {
+    const { w, d } = dims({ ...b, spineArt: null, wrapArt: null }, 230), pct = Math.max(6, Math.round((d / (2 * w + d)) * 100));
+    const au = b.author ? b.author.split(",")[0].trim() : "", passage = backPassage(b);
+    return `I am attaching two pictures.
+Picture 1: the finished full cover (back, spine and front laid out flat) of another volume in the same series, "${o.title}".
+Picture 2: the front cover of "${b.title}"${au ? ` by ${au}` : ""}.
+
+Make the full cover of "${b.title}" as ONE flat piece of artwork in EXACTLY the same layout as picture 1: BACK on the left, SPINE in the middle, FRONT on the right, the same proportions, the same green margin around it, landscape 3:2.
+
+Keep exactly the same from picture 1: where every piece of text sits on the spine and the back, the order of the text, the fonts, the letter sizes, the letter spacing, the alignment, the direction the spine text runs, any lines, rules or ornaments, and the width of the spine (about ${pct}% of the total width). Do not add, remove or move anything.
+
+Change only:
+- FRONT: picture 2, reproduced exactly as it is.
+- The background, artwork and colours of the spine and back: continue picture 2's own artwork and colours around the book, the way picture 1 continues its own front. Text colours follow picture 2's colours where picture 1's text colours follow its front.
+- The words: the spine says "${b.title}"${au ? ` and "${au}"` : ""}, split into lines the same way picture 1 splits its title and series/volume words.${passage ? ` The passage on the back, spelled exactly: "${passage}"` : ""} The back's title line says "${b.title}".
+
+This is a flat digital design, NOT a photograph: no perspective, no shadows, no folds, no book thickness. Spell every word exactly as written here. No barcode, no price, no other text.
+Around the whole cover: a thin margin of flat pure green #00FF00, like picture 1.`;
+  }
   /** v537 (osamu): a Gemini prompt for this book's own sprayed / decorated page edges, painted as the fore-edge seen head-on. */
   function edgePrompt(b) {
     const { h: hh, d } = dims(b, 230), ratio = Math.max(3, Math.round(hh / d));
@@ -2395,7 +2425,7 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
   function openBook(id) {
     const sheet = document.getElementById("bookSheet");
     let draft = {};
-    let promptOpen = false, wrapOpen = false;
+    let promptOpen = false, wrapOpen = false, wrapMatch = "";
     const dirty = () => Object.keys(draft).length > 0;
     const view = () => { const b = byId(id); return b ? { ...b, ...draft } : null; };
     let bar = null;
@@ -2518,7 +2548,10 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
             <div class="row"><button type="button" class="btn small primary" id="w-gen" aria-expanded="${wrapOpen}">Prompt for Gemini</button><label class="btn small" for="w-up">${wrapUrl(b) ? "Upload a new cover" : "Upload cover"}<input type="file" id="w-up" accept="image/*" hidden></label>${b.wrapArt ? `<button type="button" class="linkBtn" id="w-del">Remove</button>` : ""}</div>
             ${b.wrapArt ? `<div class="row" style="margin-top:6px"><span class="hint" style="flex:1">Edges and spine on the picture</span><button type="button" class="btn small" id="w-adj">Adjust the cuts</button></div>` : ""}
             <div id="w-prompt" ${wrapOpen ? "" : "hidden"}>
-              <p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture here. It goes round the whole book: back, spine and front. A spine picture, if the book has one, still wins on the spine.</p>
+              ${(() => { const others = matchCandidates(b); return others.length ? `<label class="hint" for="w-match" style="display:block;margin-bottom:4px">Same layout as another volume</label>
+              <div class="row" style="margin-bottom:6px"><select class="input" id="w-match" style="flex:1;min-width:0"><option value="">No, a new layout</option>${others.map((o) => `<option value="${o.id}" ${String(o.id) === String(wrapMatch) ? "selected" : ""}>${esc(o.title)}</option>`).join("")}</select>
+              <button type="button" class="btn small" id="w-dl" ${wrapMatch ? "" : "hidden"}>Save its cover</button></div>` : ""; })()}
+              <p class="hint" id="w-how">${wrapMatch ? "In Gemini: attach the other volume's full cover FIRST (tap Save its cover to get it), then this book's cover, paste the prompt, and upload the picture here." : "In Gemini: attach this book's cover, paste the prompt, then upload the picture here. It goes round the whole book: back, spine and front."}</p>
               <textarea class="input" id="w-text" rows="7" readonly spellcheck="false"></textarea>
               <div class="row" style="margin-top:6px"><button type="button" class="btn small primary" id="w-copy">Copy prompt</button></div>
             </div>
@@ -2562,7 +2595,25 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
       // v536: the full cover wrap (back + spine + front)
       const wMsg = look.querySelector("#w-msg"), wText = look.querySelector("#w-text");
       wText.value = wrapPrompt(view());
-      look.querySelector("#w-gen").onclick = () => { wrapOpen = !wrapOpen; look.querySelector("#w-prompt").hidden = !wrapOpen; look.querySelector("#w-gen").setAttribute("aria-expanded", wrapOpen); if (wrapOpen) wText.value = wrapPrompt(view()); };
+      look.querySelector("#w-gen").onclick = () => { wrapOpen = !wrapOpen; look.querySelector("#w-prompt").hidden = !wrapOpen; look.querySelector("#w-gen").setAttribute("aria-expanded", wrapOpen); if (wrapOpen) wText.value = wrapText(); };
+      // v543 (osamu: volumes of a series must share one layout): pick a book that already has its full cover, and the prompt asks
+      // Gemini to copy that cover's spine and back layout exactly, with only this book's art, colours and words
+      const wrapText = () => { const o = wrapMatch && state.books.find((x) => String(x.id) === String(wrapMatch)); return o && o.wrapArt ? matchPrompt(view(), o) : wrapPrompt(view()); };
+      const wSel = look.querySelector("#w-match"), wDl = look.querySelector("#w-dl"), wHow = look.querySelector("#w-how");
+      if (wSel) wSel.onchange = () => {
+        wrapMatch = wSel.value; wText.value = wrapText(); if (wDl) wDl.hidden = !wrapMatch;
+        if (wHow) wHow.textContent = wrapMatch ? "In Gemini: attach the other volume's full cover FIRST (tap Save its cover to get it), then this book's cover, paste the prompt, and upload the picture here." : "In Gemini: attach this book's cover, paste the prompt, then upload the picture here. It goes round the whole book: back, spine and front.";
+      };
+      if (wDl) wDl.onclick = async () => {
+        const o = state.books.find((x) => String(x.id) === String(wrapMatch)), u = o && wrapUrl(o); if (!u) return;
+        try {
+          const blob = await (await fetch(u)).blob(), name = `${(o.title || "cover").replace(/[^\w\- ]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "cover"}-full-cover.${blob.type === "image/webp" ? "webp" : "jpg"}`;
+          const file = new File([blob], name, { type: blob.type });
+          if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); return; }
+          const a = document.createElement("a"), href = URL.createObjectURL(blob); a.href = href; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(href), 4000);
+          toast("Saved. Attach it in Gemini first.");
+        } catch (e) { if (e && e.name !== "AbortError") toast("Couldn't save the picture"); }
+      };
       look.querySelector("#w-copy").onclick = async () => {
         let ok = false;
         try { await navigator.clipboard.writeText(wText.value); ok = true; } catch (e) { wText.focus(); wText.select(); try { ok = document.execCommand("copy"); } catch (e2) { /* manual */ } }
