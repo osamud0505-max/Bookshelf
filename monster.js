@@ -82,7 +82,11 @@
   // top, so the light spot (x .5, y .037 of the picture) lines up with the painted light.
   const mhSparkle = () => `<div class="paintBox pinTop mhDust" style="--r:${(1170 / 2612).toFixed(4)}"><canvas></canvas></div>`;
   const MOTIF = { frankie: "spark", draculaura: "heart", clawdeen: "star", cleo: "gold", lagoona: "bubble", ghoulia: "ember", abbey: "flake" };
-  let dustOn = false;
+  let dustOn = false, tilt = 0; const FLECKS = {};
+  // v527 (osamu: make the pattern inside the coffin sparkly): glitter flecks spread over her coffin pattern (obj/mh-glitter-<n>.json,
+  // made by project files monsterhigh/glitter/flecks.py: [x, y per mille, r, g, b, phase, speed], colour from the print under it);
+  // each one flashes briefly, and scrolling turns them like tilting a glittery surface. The light is never changed.
+  addEventListener("scroll", (e) => { const t = e.target; tilt += Math.abs((t.scrollTop || 0) - (t._mhLast || 0)); t._mhLast = t.scrollTop || 0; }, { capture: true, passive: true });
   const dustLoop = () => {
     if (dustOn) return; dustOn = true;
     let cv = null, ctx = null, last = 0, motes = [], things = [], girl = "";
@@ -125,6 +129,20 @@
       const acc0 = getComputedStyle(document.documentElement).getPropertyValue("--mhAcc").trim() || "#ffffff", t = now / 1000, acc = mix(acc0, "#ffffff", 0.45);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); ctx.globalCompositeOperation = "lighter";
       const lx = w * 0.5, ly = h * 0.037;
+      if (girl && !(girl in FLECKS)) { FLECKS[girl] = null; fetch(`obj/mh-glitter-${girl}.json?v=1`).then((r) => r.json()).then((d) => { FLECKS[girl] = d; }).catch(() => {}); }
+      const fl = FLECKS[girl];
+      if (fl) { const kx = w / 1000, ky = h / 1000, tl = tilt * 0.01, unit = Math.max(0.75, w / 560);
+        for (let i = 0; i < fl.length; i++) {
+          const f = fl[i], v = Math.sin(f[5] + t * f[6] * 1.3 + tl * f[6]);
+          if (v < 0.88) continue;
+          const p = Math.pow((v - 0.88) / 0.12, 3), x = f[0] * kx, y = f[1] * ky, wm = 0.3 + p * 0.7;
+          const r = Math.round(f[2] + (255 - f[2]) * wm), g = Math.round(f[3] + (255 - f[3]) * wm), b = Math.round(f[4] + (255 - f[4]) * wm);
+          const rad = (0.5 + p * 0.95) * unit, gr = ctx.createRadialGradient(x, y, 0, x, y, rad * 2.4);
+          gr.addColorStop(0, `rgba(${r},${g},${b},${0.9 * p + 0.15})`); gr.addColorStop(0.4, `rgba(${r},${g},${b},${0.35 * p})`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+          ctx.fillStyle = gr; ctx.fillRect(x - rad * 2.4, y - rad * 2.4, rad * 4.8, rad * 4.8);
+          if (p > 0.9) { const L = rad * 2.6; ctx.strokeStyle = `rgba(255,255,255,${(p - 0.9) * 4})`; ctx.lineWidth = 0.4;
+            ctx.beginPath(); ctx.moveTo(x - L, y); ctx.lineTo(x + L, y); ctx.moveTo(x, y - L); ctx.lineTo(x, y + L); ctx.stroke(); }
+        } }
       for (let i = 0; i < motes.length; i++) {
         const m = motes[i]; m.y += m.vy * dt; m.x += (m.vx + Math.sin(t * 0.7 + m.ph) * 2) * dt;
         const spread = ((m.y - ly) / h) * w * 0.46;
