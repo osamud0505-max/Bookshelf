@@ -1577,9 +1577,14 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
     const LIFT_MS = 560, DROP_MS = 480;
     function step3(now) {
       let moving = false;
+      // v551 (osamu: switching books, the two passed through each other in front of the shelf): the new book waits until the
+      // one going back is mostly home, so they never share the space in front of the row
+      let away = 0;
+      for (let j = 0; j < count; j++) if (j !== pick && (op3[j] || 0) > away) away = op3[j];
       for (let i = 0; i < count; i++) {
         const target = i === pick ? 1 : moveDrag && i === moveDrag.i ? MOVE_LIFT : 0, v = op3[i] || 0;
         if (v === target && !tw3[i]) continue;
+        if (i === pick && v < 0.05 && away > 0.3) { tw3[i] = null; moving = true; continue; }
         let t = tw3[i];
         if (!t || t.to !== target) t = tw3[i] = { from: v, to: target, t0: now, dur: (target ? LIFT_MS : DROP_MS) * Math.abs(target - v) };
         const k = t.dur > 0 ? Math.min(1, (now - t.t0) / t.dur) : 1;
