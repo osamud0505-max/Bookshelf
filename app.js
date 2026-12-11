@@ -2802,7 +2802,7 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
           try {
             // v549 (osamu: see the sprayed edges next to the spine): a second view turned round to the fore-edge
             const o3 = book3dOpts(view(), base), next = window.Books3D.hero(preview, o3, 0.78, true);
-            const nextE = o3.edges ? window.Books3D.hero(preview, o3, 2.38, true) : null;
+            const nextE = o3.edges ? window.Books3D.hero(preview, o3, 0, "edge") : null;
             [...preview.children].forEach((n) => { if (n !== next.canvas && (!nextE || n !== nextE.canvas)) n.remove(); });
             if (pv3) pv3.dispose(); if (pv3e) pv3e.dispose(); pv3 = next; pv3e = nextE; preview.classList.add("is3d"); preview.classList.toggle("two", !!nextE); window.Books3D.sweep(); return;
           } catch (e) { console.warn("3D spine preview failed", e); }
