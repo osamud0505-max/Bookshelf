@@ -24,7 +24,7 @@
     const K = "mh" + label;
     keys.add(K);
     const bg = mix(wall, "#000000", 0.72), fg = "#ffffff";
-    D.BACKDROPS[K] = { label, tone: "dark", fx: "", css: () => `url('bg/mh-${n}.jpg?v=1') center top / cover no-repeat, ${wall}` };
+    D.BACKDROPS[K] = { label, tone: "dark", fx: "mhSparkle", css: () => `url('bg/mh-${n}.jpg?v=1') center top / cover no-repeat, ${wall}` };
     // [bg, fg, surface, popup, muted, mutedFg, border, hover, starEmpty, scheme]
     D.PALETTES[K] = { label, t: [bg, fg, mix(bg, wall, 0.18), mix(bg, wall, 0.24), mix(bg, wall, 0.28), mix(fg, wall, 0.3), mix(bg, wall, 0.45), mix(bg, wall, 0.35), mix(bg, wall, 0.55), "dark"] };
     D.LOOKS[K] = { label, set: { theme: K, accent, shelfMat: "mhBlack", backdrop: K, lights: { style: "mhNeon", colour: "warm", on: true }, headFont: "fredoka", tileInk: "#ffffff" } };
@@ -74,4 +74,84 @@
   const baseLights = D.lightsEl;
   D.lightsEl = (w, cfg) => (cfg && cfg.style === "mhNeon" ? neonEl(w, cfg) : baseLights(w, cfg));
   new MutationObserver(flag).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bdk"] });
+
+  // v526 (osamu: "sparkle coming from the light on the top of the coffin, or something for each girl"): the ceiling
+  // light never changes; fine glitter dust drifts down through its beam (twinkling, now and then a tiny star glint) and a
+  // few of her own little things float in the coffin, faint and slow: Frankie sparks, Draculaura hearts, Clawdeen stars,
+  // Cleo gold dust, Lagoona bubbles (rising), Ghoulia embers, Abbey snowflakes. One canvas in a .paintBox pinned to the
+  // top, so the light spot (x .5, y .037 of the picture) lines up with the painted light.
+  const mhSparkle = () => `<div class="paintBox pinTop mhDust" style="--r:${(1170 / 2612).toFixed(4)}"><canvas></canvas></div>`;
+  const MOTIF = { frankie: "spark", draculaura: "heart", clawdeen: "star", cleo: "gold", lagoona: "bubble", ghoulia: "ember", abbey: "flake" };
+  let dustOn = false;
+  const dustLoop = () => {
+    if (dustOn) return; dustOn = true;
+    let cv = null, ctx = null, last = 0, motes = [], things = [], girl = "";
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const mote = (w, h, fresh) => {   // a glitter fleck inside the beam: starts near the light, drifts down and spreads out
+      const d = fresh ? Math.random() : 0, y = h * (0.045 + d * 0.62), spread = (y / h) * w * 0.42;
+      return { x: w * 0.5 + rnd(-1, 1) * spread * Math.random(), y, vy: rnd(5, 13), vx: rnd(-3, 3), ph: rnd(0, 6.3), sp: rnd(1.2, 3.4), r: rnd(0.6, 1.5), hot: Math.random() < 0.12 };
+    };
+    const thing = (w, h, fresh) => {
+      const up = MOTIF[girl] === "bubble";
+      return { x: w * rnd(0.22, 0.78), y: fresh ? h * rnd(0.1, 0.9) : (up ? h * 1.02 : h * 0.06), vy: (up ? -1 : 1) * rnd(8, 16), ph: rnd(0, 6.3), s: rnd(0.8, 1.35), spin: rnd(-0.6, 0.6), a: 0, life: 0, flash: 0 };
+    };
+    const shape = (k, t, x, y, s, acc, a) => {
+      ctx.save(); ctx.translate(x, y); ctx.globalAlpha = a; ctx.fillStyle = acc; ctx.strokeStyle = acc; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.shadowColor = acc; ctx.shadowBlur = 6 * s;
+      if (k === "heart") { ctx.rotate(Math.sin(t) * 0.25); ctx.scale(s, s); ctx.beginPath(); ctx.moveTo(0, 3); ctx.bezierCurveTo(-6, -1, -3.5, -6, 0, -2.6); ctx.bezierCurveTo(3.5, -6, 6, -1, 0, 3); ctx.fill(); }
+      else if (k === "star" || k === "gold") { const L = (k === "gold" ? 2.6 : 4.2) * s; ctx.rotate(t * 0.3); ctx.beginPath();
+        for (let i = 0; i < 8; i++) { const r = i % 2 ? L * 0.28 : L, an = i * Math.PI / 4; ctx[i ? "lineTo" : "moveTo"](Math.cos(an) * r, Math.sin(an) * r); } ctx.closePath(); ctx.fill(); }
+      else if (k === "bubble") { ctx.shadowBlur = 0; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.arc(0, 0, 3.6 * s, 0, 6.3); ctx.stroke();
+        ctx.globalAlpha = a * 0.9; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(-1.2 * s, -1.3 * s, 0.8 * s, 0, 6.3); ctx.fill(); }
+      else if (k === "flake") { ctx.rotate(t * 0.4); ctx.lineWidth = 0.8; ctx.strokeStyle = "#fff"; ctx.beginPath();
+        for (let i = 0; i < 6; i++) { const an = i * Math.PI / 3, c = Math.cos(an), sn = Math.sin(an), L = 4 * s; ctx.moveTo(0, 0); ctx.lineTo(c * L, sn * L);
+          ctx.moveTo(c * L * 0.55, sn * L * 0.55); ctx.lineTo(c * L * 0.55 + Math.cos(an + 0.8) * 1.3 * s, sn * L * 0.55 + Math.sin(an + 0.8) * 1.3 * s); } ctx.stroke(); }
+      else if (k === "spark") { ctx.lineWidth = 1; ctx.rotate(t); ctx.beginPath(); ctx.moveTo(-4 * s, -2 * s); ctx.lineTo(-0.5 * s, 0.6 * s); ctx.lineTo(0.6 * s, -0.8 * s); ctx.lineTo(4 * s, 2 * s); ctx.stroke(); }
+      else if (k === "ember") { ctx.beginPath(); ctx.arc(0, 0, 1.3 * s, 0, 6.3); ctx.fill(); }
+      ctx.restore();
+    };
+    const frame = (now) => {
+      const el = document.querySelector("#backdrop .mhDust canvas");
+      if (!el) { dustOn = false; return; }
+      requestAnimationFrame(frame);
+      if (document.hidden || now - last < 33) return;
+      const dt = Math.min(0.1, (now - (last || now)) / 1000); last = now;
+      const dpr = Math.min(devicePixelRatio || 1, 2.5), w = el.clientWidth, h = el.clientHeight;
+      const k = (document.documentElement.dataset.bdk || "").slice(2).toLowerCase();
+      if (el !== cv || el.width !== Math.round(w * dpr) || k !== girl) {
+        cv = el; ctx = cv.getContext("2d"); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); girl = k;
+        motes = Array.from({ length: 110 }, () => mote(w, h, true)); things = Array.from({ length: MOTIF[girl] === "gold" ? 14 : 8 }, () => thing(w, h, true));
+      }
+      const acc0 = getComputedStyle(document.documentElement).getPropertyValue("--mhAcc").trim() || "#ffffff", t = now / 1000, acc = mix(acc0, "#ffffff", 0.45);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); ctx.globalCompositeOperation = "lighter";
+      const lx = w * 0.5, ly = h * 0.037;
+      for (let i = 0; i < motes.length; i++) {
+        const m = motes[i]; m.y += m.vy * dt; m.x += (m.vx + Math.sin(t * 0.7 + m.ph) * 2) * dt;
+        const spread = ((m.y - ly) / h) * w * 0.46;
+        if (m.y > h * 0.72 || Math.abs(m.x - lx) > spread + 6) { motes[i] = mote(w, h, false); continue; }
+        const beam = 1 - Math.min(1, Math.abs(m.x - lx) / (spread + 1)), fall = 1 - (m.y - ly) / (h * 0.68);
+        const tw = Math.pow(0.5 + 0.5 * Math.sin(t * m.sp + m.ph), 3), a = Math.min(1, (0.35 + 0.85 * tw) * (0.35 + 0.65 * beam) * fall);
+        if (a < 0.02) continue;
+        const r = m.r * (1 + tw * 0.6), g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, r * 3);
+        g.addColorStop(0, `rgba(255,248,236,${0.9 * a})`); g.addColorStop(0.45, `rgba(255,236,210,${0.3 * a})`); g.addColorStop(1, "rgba(255,236,210,0)");
+        ctx.fillStyle = g; ctx.fillRect(m.x - r * 3, m.y - r * 3, r * 6, r * 6);
+        if (m.hot && tw > 0.85) { const L = r * 4.5 * (tw - 0.85) / 0.15; ctx.strokeStyle = `rgba(255,255,255,${0.7 * a})`; ctx.lineWidth = 0.45;
+          ctx.beginPath(); ctx.moveTo(m.x - L, m.y); ctx.lineTo(m.x + L, m.y); ctx.moveTo(m.x, m.y - L); ctx.lineTo(m.x, m.y + L); ctx.stroke(); }
+      }
+      const kind = MOTIF[girl];
+      if (kind) for (let i = 0; i < things.length; i++) {
+        const o = things[i]; o.life += dt; o.y += o.vy * dt; o.x += Math.sin(t * 0.6 + o.ph) * 6 * dt;
+        if (o.y < -20 || o.y > h + 20) { things[i] = thing(w, h, false); continue; }
+        let a = Math.min(1, o.life / 2) * (kind === "bubble" ? 0.7 : 0.6);
+        if (kind === "spark") { a *= Math.pow(Math.max(0, Math.sin(t * 2.2 + o.ph * 3)), 12); }          // short electric flicks
+        else if (kind === "star" || kind === "gold") a *= 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.6 + o.ph), 2);
+        else if (kind === "ember") a *= 0.5 + 0.5 * Math.sin(t * 3 + o.ph);
+        if (a < 0.02) continue;
+        shape(kind, t * o.spin + o.ph, o.x, o.y, o.s * Math.max(1, w / 420), kind === "gold" ? "#ffd970" : acc, a);
+      }
+    };
+    requestAnimationFrame(frame);
+  };
+  const baseFx = D.backdropFx;
+  D.backdropFx = (kinds) => String(kinds).split(" ").map((k) => (k === "mhSparkle" ? (setTimeout(dustLoop, 0), mhSparkle()) : baseFx(k))).join("");
 })();
