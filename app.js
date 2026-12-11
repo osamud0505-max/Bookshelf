@@ -1536,24 +1536,55 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
       if (i >= count || (i >= 0 && !books[i])) return; // v473 (osamu): books lying in a pile lift out too
       pick = i; userMoved = true; follow3 = false;
       if (i >= 0) liftMemory.set(key, books[i].id); else liftMemory.delete(key);
+      if (i >= 0 && window.Books3D && window.Books3D.spin) window.Books3D.spin.set(books[i].id, { yaw: 0, pitch: 0, live: false }); // a new lift starts facing you
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) { for (let j = 0; j < count; j++) { op3[j] = j === pick ? 1 : 0; tw3[j] = null; } layout(); return; }
       if (!anim3) anim3 = requestAnimationFrame(step3);
     }
     const putBack = () => { if (pick >= 0) pick3(-1); };
-    // the floating book: tap it for its page, swipe it down (or tap the shelf beside it) to put it back, swipe it sideways for
-    // the next book. Its box comes back from the 3D frame, so the touch area matches the book wherever it is drawn
+    // the floating book: tap it for its page, drag it to turn it (v542), flick it down (or tap the shelf beside it) to put it back. Its box comes back from the 3D frame, so the touch area matches the book wherever it is drawn
     const liftHit = h(`<button type="button" class="liftHit" hidden aria-label="Open book"></button>`);
     if (is3dMode) {
       stage.append(liftHit);
-      let st = null;
-      liftHit.addEventListener("pointerdown", (e) => { tapOk = false; st = { x: e.clientX, y: e.clientY, id: e.pointerId }; try { liftHit.setPointerCapture(e.pointerId); } catch (_) {} });
-      liftHit.addEventListener("pointercancel", () => (st = null));
+      // v542 (osamu: "spin the book when you pick it up"): drag the floating book to turn it any way you like (sideways turns it
+      // right round, up and down tips it); let go mid-swipe and it keeps turning and slows down. A quick flick down still puts
+      // it back, a tap still opens its page. (The old sideways swipe to the next book is now the spin.)
+      let st = null, coast = 0;
+      const SPIN_K = 0.0125, PITCH_MAX = 0.75;
+      const spinOf = () => { const S = window.Books3D && window.Books3D.spin, b = books[pick]; if (!S || !b) return null; let v = S.get(b.id); if (!v) S.set(b.id, (v = { yaw: 0, pitch: 0, live: false })); return v; };
+      const kick = () => { if (b3d && b3d.spinKick) b3d.spinKick(); };
+      const wrapYaw = (v) => { v.yaw = Math.atan2(Math.sin(v.yaw), Math.cos(v.yaw)); };
+      liftHit.addEventListener("pointerdown", (e) => {
+        tapOk = false; cancelAnimationFrame(coast); coast = 0;
+        st = { x: e.clientX, y: e.clientY, id: e.pointerId, lx: e.clientX, ly: e.clientY, lt: performance.now(), t0: performance.now(), vx: 0, vy: 0, moved: false };
+        try { liftHit.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+      liftHit.addEventListener("pointermove", (e) => {
+        if (!st || e.pointerId !== st.id) return;
+        if (!st.moved && Math.hypot(e.clientX - st.x, e.clientY - st.y) < 8) return;
+        const sp = spinOf(); if (!sp) return;
+        const now = performance.now(), dt = Math.max(1, now - st.lt), mx = e.clientX - st.lx, my = e.clientY - st.ly;
+        st.moved = true; sp.live = true;
+        sp.yaw += mx * SPIN_K; sp.pitch = Math.max(-PITCH_MAX, Math.min(PITCH_MAX, sp.pitch + my * SPIN_K * 0.6));
+        st.vx = st.vx * 0.6 + (mx / dt) * 0.4; st.vy = st.vy * 0.6 + (my / dt) * 0.4; st.lx = e.clientX; st.ly = e.clientY; st.lt = now;
+        kick();
+      });
+      const endSpin = (sp) => { sp.live = false; wrapYaw(sp); kick(); };
+      liftHit.addEventListener("pointercancel", () => { const sp = st && st.moved ? spinOf() : null; st = null; if (sp) endSpin(sp); });
       liftHit.addEventListener("pointerup", (e) => {
         if (!st || e.pointerId !== st.id) return;
-        const dx = e.clientX - st.x, dy = e.clientY - st.y; st = null;
-        if (dy > 34 && dy > Math.abs(dx)) putBack();
-        else if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) goTo(pick + (dx < 0 ? 1 : -1), false, dx < 0 ? 1 : -1);
-        else if (Math.abs(dx) < 12 && Math.abs(dy) < 12) tapOk = true;
+        const dx = e.clientX - st.x, dy = e.clientY - st.y, s0 = st; st = null;
+        if (!s0.moved) { if (Math.abs(dx) < 12 && Math.abs(dy) < 12) tapOk = true; return; }
+        const sp = spinOf(); if (!sp) return;
+        // a quick flick straight down: back on the shelf (it unwinds as it goes)
+        if (dy > 60 && s0.vy > 0.9 && dy > Math.abs(dx) * 1.5 && performance.now() - s0.t0 < 400) { endSpin(sp); putBack(); return; }
+        // otherwise it coasts on, slowing down; the tip eases back a little so it settles upright-ish
+        let v = s0.vx * SPIN_K, last = performance.now();
+        const run = () => {
+          const now = performance.now(), dt = Math.min(48, now - last); last = now;
+          sp.yaw += v * dt; v *= Math.exp(-dt / 420); sp.pitch *= Math.exp(-dt / 900);
+          if (Math.abs(v) > 0.00004 || Math.abs(sp.pitch) > 0.01) { kick(); coast = requestAnimationFrame(run); } else { coast = 0; endSpin(sp); }
+        };
+        coast = requestAnimationFrame(run);
       });
       // v474 (osamu: a tap only flashed the page open and shut; only a long press kept it): the page was opened on the finger's
       // lift, then the browser's own click landed on the page's dark backdrop, which closes it. The page now opens on that click
