@@ -685,19 +685,32 @@ Shape: the spine stands upright in the centre of the image and fills about 90% o
 Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no shadow, no gradient, no green reflections on the book. Portrait image, 9:16.`;
   }
 
-  /** v536 (osamu): a Gemini prompt for the book's whole cover laid out flat: back, spine and front side by side. */
+  /** v538 (osamu's reference: a collector's-edition cover proof): a Gemini prompt for the book's whole cover laid out flat,
+   *  back | spine | front, each panel with its own ornamental border, the back carrying a short passage, the spine boxed. */
+  // the back's passage: the book's own summary (from Open Library or written by you on the book page), cut to about 45 words
+  function backPassage(b) {
+    const t = String(b.summary || "").replace(/\s+/g, " ").trim(); if (!t) return "";
+    const sents = t.match(/[^.!?]+[.!?]+["”’)]?/g) || [t]; let out = "";
+    for (const x of sents) { if ((out + x).split(" ").length > 48 && out) break; out += x; }
+    out = out.trim(); const words = out.split(" "); return words.length > 55 ? words.slice(0, 50).join(" ") + "…" : out;
+  }
   function wrapPrompt(b) {
     const { h: hh, w, d } = dims({ ...b, spineArt: null, wrapArt: null }, 230);
-    const tot = 2 * w + d, pct = Math.round((d / tot) * 100);
-    return `Make the full printed cover of the book "${b.title}"${b.author ? ` by ${b.author}` : ""}, laid out completely flat and seen straight on, like a printer's cover proof: BACK cover on the left, SPINE in the middle, FRONT cover on the right, all joined as one piece. Use the attached front cover as the reference for the front: same art, colours, typefaces and edition. Carry the same style round the spine and the back so all three read as one design.
+    const tot = 2 * w + d, pct = Math.max(6, Math.round((d / tot) * 100)), au = b.author ? b.author.split(",")[0].trim() : "", passage = backPassage(b);
+    return `Create the complete printed cover of the book "${b.title}"${au ? ` by ${au}` : ""} as ONE flat piece of graphic artwork, like the print-ready file of a collector's edition: BACK cover on the left, SPINE in the middle, FRONT cover on the right, side by side, edge to edge, all exactly the same height.
 
-${b.binding === "paper" ? "This is a PAPERBACK: printed card, flat square spine." : "This is a HARDCOVER: printed case, slightly rounded spine."} Make it look like a real, gently read copy: realistic, soft rubbed corners, faint scuffs. Not an illustration of a book, the flat cover itself.
+This is a flat digital design, NOT a photograph: no perspective, no shadows, no folds, no hinges, no creases, no wear, no table, no book thickness. Straight-on and perfectly rectangular.
 
-Spine: about ${pct}% of the total width, exactly in the centre, with the title "${b.title}"${b.author ? ` and the author "${b.author.split(",")[0].trim()}"` : ""} running top to bottom, spelled exactly.
-Back cover: same width and height as the front, the same design and border as the front, with only the title and author on it. No paragraphs of text, no quotes, no barcode, no price.
+Style: use the attached front cover for the colours, the artwork and the title lettering, and give the whole cover one elegant collector's-edition look: a single background colour taken from the cover running across all three panels, and every panel framed by its own ornamental border (thin double lines in the cover's accent colour, with decorative corner flourishes).
 
-Size: the whole cover is ${tot} wide by ${hh} tall (each cover about ${w} wide, the spine about ${d} wide). Fill about 94% of the image width with it, centred.
-Background: flat pure green #00FF00 above and below, evenly lit, no shadow, no gradient, no green on the cover. Landscape image, 16:9.`;
+FRONT (right panel): the attached cover's artwork and lettering, redrawn cleanly inside its border: the title "${b.title}"${au ? ` and the author "${au}"` : ""}.
+
+SPINE (middle, about ${pct}% of the total width): a small ornament at the top; ${au ? `the author "${au}" in a small framed box; ` : ""}then the title "${b.title}" running from top to bottom in the same lettering as the front, large and filling the spine; a small round emblem drawn from the cover's main motif below it; a thin double rule near the bottom.
+
+BACK (left panel): the same background and border as the front. A small motif from the cover near the top. ${passage ? `In the centre, in an elegant serif with a large decorative first letter, this passage, spelled exactly: "${passage}" Under it, centred and small: "— ${au || "the author"} —" and the title "${b.title}" in italics.` : `In the centre, the title "${b.title}" in italics${au ? ` and "— ${au} —" under it` : ""}, small and elegant.`} No barcode, no price, no other text.
+
+Spell every word exactly as written here. Back and front are the same width. The spine is exactly in the centre.
+Around the whole cover: a thin margin of flat pure green #00FF00. Landscape image, 3:2.`;
   }
   /** v537 (osamu): a Gemini prompt for this book's own sprayed / decorated page edges, painted as the fore-edge seen head-on. */
   function edgePrompt(b) {
