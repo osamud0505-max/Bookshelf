@@ -1526,6 +1526,9 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
 
   // ---------------------------------------------------------------- the turning shelf
   const scrollMemory = new Map(); // section key -> front index
+  // v546 (osamu: after editing a book, putting it back sent it flying off to the left): a save rebuilds the shelf, and the
+  // rebuilt row started scrolled to the very left, so the book's place had moved off screen. Each 3D row now keeps where it was
+  const scroll3Memory = new Map(); // section key -> scrollLeft
   const liftMemory = new Map(); // v469: section key -> id of the book taken out of that shelf
   const geom3 = new Map(); // section key -> the 3D floor's depth last time, so a rebuilt shelf starts at the right size
   function shelfEl(key, books, opts = {}) {
@@ -2230,7 +2233,8 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
     const swipeOff = () => { clearTimeout(swipeT); swipeT = setTimeout(() => document.documentElement.classList.remove("swiping"), 350); };
     scroller.addEventListener("pointerdown", swipeOn, { passive: true });
     ["pointerup", "pointercancel"].forEach((ev) => scroller.addEventListener(ev, swipeOff, { passive: true }));
-    scroller.addEventListener("scroll", () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(layout); }, { passive: true });
+    let scroll3Back = is3dMode && scroll3Memory.has(key) ? scroll3Memory.get(key) : null;
+    scroller.addEventListener("scroll", () => { if (is3dMode && scroll3Back === null) scroll3Memory.set(key, scroller.scrollLeft); cancelAnimationFrame(raf); raf = requestAnimationFrame(layout); }, { passive: true });
     function easePanHome() {
       if (!panX || panEase) return;
       const from = panX, t0 = performance.now();
@@ -2249,7 +2253,7 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
       else if (e.key === "Enter" && books[front]) openBook(books[front].id);
       else if (e.key === "Escape" && pick >= 0) { e.preventDefault(); putBack(); }
     });
-    const ro = new ResizeObserver(() => { if (is3dMode) { build(); layout(); return; } const keep = front < 0 ? scrollMemory.get(key) || 0 : front; build(); front = -1; goTo(keep, true); layout(); });
+    const ro = new ResizeObserver(() => { if (is3dMode) { build(); if (scroll3Back !== null) { const v = scroll3Back; scroll3Back = null; scroller.scrollLeft = v; } layout(); return; } const keep = front < 0 ? scrollMemory.get(key) || 0 : front; build(); front = -1; goTo(keep, true); layout(); });
     ro.observe(scroller);
     root._dispose = () => ro.disconnect();
     // the ✦ menu adds a decoration next to the book in front
