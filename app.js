@@ -685,7 +685,7 @@ Shape: the spine stands upright in the centre of the image and fills about 90% o
 Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no shadow, no gradient, no green reflections on the book. Portrait image, 9:16.`;
   }
 
-  /** v538 (osamu's reference: a collector's-edition cover proof): a Gemini prompt for the book's whole cover laid out flat,
+  /** v540 (osamu: most covers have no frames, so none are added; the front stays as the attached cover). v538: a Gemini prompt for the book's whole cover laid out flat,
    *  back | spine | front, each panel with its own ornamental border, the back carrying a short passage, the spine boxed. */
   // the back's passage: the book's own summary (from Open Library or written by you on the book page), cut to about 45 words
   function backPassage(b) {
@@ -697,17 +697,15 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
   function wrapPrompt(b) {
     const { h: hh, w, d } = dims({ ...b, spineArt: null, wrapArt: null }, 230);
     const tot = 2 * w + d, pct = Math.max(6, Math.round((d / tot) * 100)), au = b.author ? b.author.split(",")[0].trim() : "", passage = backPassage(b);
-    return `Create the complete printed cover of the book "${b.title}"${au ? ` by ${au}` : ""} as ONE flat piece of graphic artwork, like the print-ready file of a collector's edition: BACK cover on the left, SPINE in the middle, FRONT cover on the right, side by side, edge to edge, all exactly the same height.
+    return `Create the complete printed cover of the book "${b.title}"${au ? ` by ${au}` : ""} as ONE flat piece of artwork, like a printer's full-cover file: BACK cover on the left, SPINE in the middle, FRONT cover on the right, side by side, edge to edge, all exactly the same height.
 
 This is a flat digital design, NOT a photograph: no perspective, no shadows, no folds, no hinges, no creases, no wear, no table, no book thickness. Straight-on and perfectly rectangular.
 
-Style: use the attached front cover for the colours, the artwork and the title lettering, and give the whole cover one elegant collector's-edition look: a single background colour taken from the cover running across all three panels, and every panel framed by its own ornamental border (thin double lines in the cover's accent colour, with decorative corner flourishes).
+FRONT (right panel): the attached cover, reproduced exactly as it is: same artwork, same colours, same lettering and layout. Do not add anything to it: no frames, no borders, no ornaments, no corner flourishes that the original cover doesn't have.
 
-FRONT (right panel): the attached cover's artwork and lettering, redrawn cleanly inside its border: the title "${b.title}"${au ? ` and the author "${au}"` : ""}.
+SPINE (middle, about ${pct}% of the total width): continue the front cover's own background and colours onto the spine. ${au ? `The author "${au}" small near the top, then ` : ""}the title "${b.title}" running from top to bottom in the same lettering and colours as the front, large and filling the spine. Keep it in the cover's own style: only use lines or ornaments if the front cover itself has them.
 
-SPINE (middle, about ${pct}% of the total width): a small ornament at the top; ${au ? `the author "${au}" in a small framed box; ` : ""}then the title "${b.title}" running from top to bottom in the same lettering as the front, large and filling the spine; a small round emblem drawn from the cover's main motif below it; a thin double rule near the bottom.
-
-BACK (left panel): the same background and border as the front. A small motif from the cover near the top. ${passage ? `In the centre, in an elegant serif with a large decorative first letter, this passage, spelled exactly: "${passage}" Under it, centred and small: "— ${au || "the author"} —" and the title "${b.title}" in italics.` : `In the centre, the title "${b.title}" in italics${au ? ` and "— ${au} —" under it` : ""}, small and elegant.`} No barcode, no price, no other text.
+BACK (left panel): continue the front cover's own artwork and background so the back, spine and front read as one wraparound design, in the same style and colours, with no frames or borders the front doesn't have. ${passage ? `On it, in a clean serif that suits the cover, this passage, spelled exactly: "${passage}" Under it, centred and small: "— ${au || "the author"} —" and the title "${b.title}" in italics.` : `On it, the title "${b.title}" in italics${au ? ` and "— ${au} —" under it` : ""}, small and elegant.`} No barcode, no price, no other text.
 
 Spell every word exactly as written here. Back and front are the same width. The spine is exactly in the centre.
 Around the whole cover: a thin margin of flat pure green #00FF00. Landscape image, 3:2.`;
