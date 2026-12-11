@@ -54,7 +54,7 @@
   // its stones (found offline by sources in project files princess/titles: centre + radius, as fractions of the width), so the
   // sparkle lands on real stones. Other shelf names keep the drawn stones below
   const PICS = { "reading": "reading", "to read": "toread", "read": "read", "did not finish": "dnf" };
-  const PIC_V = 1, picCache = new Map();
+  const PIC_V = 2, picCache = new Map();
   function picData(name) {
     if (picCache.has(name)) return picCache.get(name);
     const img = new Image(); img.decoding = "async"; img.src = `obj/pr-t-${name}.webp?v=${PIC_V}`;
