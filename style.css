@@ -3545,3 +3545,13 @@ html[data-bdk="night"] .tabs, html[data-bdk="vampireMirror"] .tabs { padding-bot
 
 /* v549: book page preview shows the spine and, beside it, the sprayed page edges */
 .lookPreview.two { width: auto; gap: 6px; }
+
+/* v552 (osamu: princess lettering): rhinestone titles. The page lays the words out in the script, invisible; princess.js
+   draws the crystal stones over them on a canvas (.prStones) */
+html[data-bdk="closet"] :is(.title, .sectionTitle) { font-family: 'Dancing Script', cursive !important; font-weight: 700 !important; letter-spacing: .01em !important;
+  position: relative; background: none !important; color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; }
+html[data-bdk="closet"] .title { font-size: clamp(2.4rem, 11vw, 3.6rem); margin-top: .5em; }
+html[data-bdk="closet"] .sectionTitle { font-size: 2.1rem; }
+html[data-bdk="closet"] :is(.title, .sectionTitle)[data-text]::before { display: none !important; }
+html[data-bdk="closet"] .sectionTitle .count { -webkit-text-fill-color: #ffe6f3 !important; color: #ffe6f3 !important; position: relative; z-index: 1; }
+.prStones { position: absolute; pointer-events: none; z-index: 0; }
