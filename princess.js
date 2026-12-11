@@ -68,7 +68,7 @@
   function buildPic(el, name, key, data, img) {
     const main = name === "princess";
     // one stone size for every title so they match: a median stone is R css px across its radius
-    const R = main ? 2.5 : 1.75, cssW = Math.round(R / data.med), cssH = Math.round(cssW / data.ar), pad = 14;
+    const R = main ? 1.7 : 1.2, cssW = Math.round(R / data.med), cssH = Math.round(cssW / data.ar), pad = 14;
     const dpr = Math.min(3, devicePixelRatio || 1);
     const box = document.createElement("span"); box.className = "prPicBox"; box.setAttribute("aria-hidden", "true");
     box.style.cssText = `width:${cssW}px;height:${cssH}px`;
