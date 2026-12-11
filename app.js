@@ -1709,6 +1709,8 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       }
       // v469: the row closes up where a book has been taken out, starting just after it has slid clear of its neighbours
       const gapK = (L) => { const t = Math.max(0, Math.min(1, (L - 0.2) / 0.8)); return t * t * (3 - 2 * t); };
+      const pileSettle = (L) => { const t = Math.max(0, Math.min(1, (L - 0.55) / 0.45)); return t * t * (3 - 2 * t); };
+      const easeIO3 = (t) => t * t * (3 - 2 * t), pileRide = (d) => d * 0.12 + H * 0.012, PILE_TIP = 0.45; // PILE_TIP: same as books3d (rise per unit slid out = eye height / camera distance on a phone)
       const fullW = widths.slice();
       if (is3dMode) for (let i = 0; i < count; i++) if (op3[i] > 0 && !groupOf.has(i)) widths[i] *= 1 - gapK(op3[i]);
       const ornW = (o) => (onPile.has(o) ? 0 : o.w);
@@ -1765,12 +1767,16 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
         if (groupOf.has(i)) {
           // in a pile: lying on the books below it; while it is chosen it stands up beside the pile and turns its cover to you
           const g = groupOf.get(i);
-          if (i === g.start) { g.L = left; g.y = -SINK; g.ex = 0; }
+          if (i === g.start) { g.L = left; g.y = -SINK; g.ex = 0; g.ride = 0; }
           const h_ = dm[i].h, d_ = dm[i].d, jit = ((hash(books[i].id) % 7) - 3) * H * 0.01;
           // lying books keep a small gap from the books either side and never stick out past the pile
-          const lyX = Math.max(g.L + PILE_GAP, Math.min(g.L + PILE_GAP + g.S - h_, g.L + PILE_GAP + (g.S - h_) / 2 + jit)), lyY = g.y;
+          const lyX = Math.max(g.L + PILE_GAP, Math.min(g.L + PILE_GAP + g.S - h_, g.L + PILE_GAP + (g.S - h_) / 2 + jit)), lyY = g.y + g.ride;
           const stX = g.L + g.S + PILE_GAP * 2 + g.ex + 4;
-          g.y += d_ * (1 - open) * (is3dMode ? 1 - gapK(op3[i] || 0) : 1); g.ex += open * (base[i] + 8);
+          // v535 (osamu: a book taken from a pile passed through the books on top of it): the books above ride up on it a little,
+          // it slides straight out from under them, and only once it is clear do they settle down onto the pile (pileSettle)
+          const L3 = is3dMode ? op3[i] || 0 : 0;
+          if (L3 > 0 && i < g.end) g.ride += (pileRide(d_) * easeIO3(Math.min(1, L3 / 0.22)) + (dm[i].w + H * 0.05) * PILE_TIP * easeIO3(Math.max(0, Math.min(1, (L3 - 0.18) / 0.37)))) * (1 - pileSettle(L3));
+          g.y += d_ * (1 - open) * (is3dMode ? 1 - pileSettle(L3) : 1); g.ex += open * (base[i] + 8);
           // centre of the book lying down and standing up, then the slot is moved and turned about its centre
           const W = base[i], cxL = lyX + h_ / 2, cyL = lyY + W / 2, cxS = stX + W / 2, cyS = h_ / 2;
           const cx = cxL + (cxS - cxL) * open, cy = cyL + (cyS - cyL) * open;
@@ -1875,7 +1881,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
           items.push({ id: b.id, h: D_.h, w: D_.w, d: D_.d, base: base[i], open: opens[i], A: [m.a, m.b, m.c, m.d, m.e, m.f],
             ox: base[i] * (isNaN(to[0]) ? 0.5 : to[0]), oy: D_.h * (isNaN(to[1]) ? 0.5 : to[1]),
             rec: parseFloat(slot.style.getPropertyValue("--rec") || 0) * 2, visible: slot.style.visibility !== "hidden" || op3[i] > 0,
-            lift: is3dMode ? op3[i] || 0 : 0, gapDx: (widths[i] - fullW[i]) / 2,
+            lift: is3dMode ? op3[i] || 0 : 0, gapDx: (widths[i] - fullW[i]) / 2, pile: groupOf.has(i), ride: groupOf.has(i) && i < groupOf.get(i).end ? pileRide(D_.d) : 0,
             color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor), font: FONTS[fk],
             title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h) });
         }
