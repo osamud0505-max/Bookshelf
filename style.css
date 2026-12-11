@@ -3515,3 +3515,9 @@ html[data-bdk="night"] .tabs, html[data-bdk="vampireMirror"] .tabs { padding-bot
 /* v526: Monster High coffin dust (monster.js mhSparkle canvas) */
 #backdrop .mhDust canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 @media (prefers-reduced-motion: reduce) { #backdrop .mhDust { display: none; } }
+/* v528: haunted-house flicker of the coffin's ceiling light (monster.js sets .mhDark opacity in quick steps): the room
+   drops dark, the light fixture itself goes out (dark disc over the painted light at x .5, y .037). */
+#backdrop .mhDark { position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  background: radial-gradient(ellipse 5.5% 1.6% at 50% 3.7%, rgba(20,16,22,.96) 55%, rgba(0,0,0,0) 100%),
+              radial-gradient(ellipse 70% 40% at 50% 8%, rgba(0,0,0,.72), rgba(0,0,0,.6) 60%, rgba(0,0,0,.55)); }
+@media (prefers-reduced-motion: reduce) { #backdrop .mhDark { display: none; } }

@@ -80,7 +80,7 @@
   // few of her own little things float in the coffin, faint and slow: Frankie sparks, Draculaura hearts, Clawdeen stars,
   // Cleo gold dust, Lagoona bubbles (rising), Ghoulia embers, Abbey snowflakes. One canvas in a .paintBox pinned to the
   // top, so the light spot (x .5, y .037 of the picture) lines up with the painted light.
-  const mhSparkle = () => `<div class="paintBox pinTop mhDust" style="--r:${(1170 / 2612).toFixed(4)}"><canvas></canvas></div>`;
+  const mhSparkle = () => `<div class="paintBox pinTop mhDust" style="--r:${(1170 / 2612).toFixed(4)}"><div class="mhDark"></div><canvas></canvas></div>`;
   const MOTIF = { frankie: "spark", draculaura: "heart", clawdeen: "star", cleo: "gold", lagoona: "bubble", ghoulia: "ember", abbey: "flake" };
   let dustOn = false, tilt = 0; const FLECKS = {};
   // v527 (osamu: make the pattern inside the coffin sparkly): glitter flecks spread over her coffin pattern (obj/mh-glitter-<n>.json,
@@ -90,6 +90,12 @@
   const dustLoop = () => {
     if (dustOn) return; dustOn = true;
     let cv = null, ctx = null, last = 0, motes = [], things = [], girl = "";
+    const flk = { next: performance.now() + 2500, steps: null, at: 0, shown: -1 };
+    const burst = () => {   // [ms, darkness]: quick stutters, sometimes a longer dead moment, always ending lit
+      const out = [], n = 2 + Math.floor(Math.random() * 5);
+      for (let i = 0; i < n; i++) { out.push([rnd(40, 120), rnd(.75, 1)]); out.push([rnd(30, 160), rnd(0, .25)]); }
+      if (Math.random() < 0.4) { out.push([rnd(350, 900), 1]); out.push([rnd(50, 90), .2]); out.push([rnd(60, 140), .9]); }
+      out.push([1, 0]); return out; };
     const rnd = (a, b) => a + Math.random() * (b - a);
     const mote = (w, h, fresh) => {   // a glitter fleck inside the beam: starts near the light, drifts down and spreads out
       const d = fresh ? Math.random() : 0, y = h * (0.045 + d * 0.62), spread = (y / h) * w * 0.42;
@@ -124,21 +130,30 @@
       const k = (document.documentElement.dataset.bdk || "").slice(2).toLowerCase();
       if (el !== cv || el.width !== Math.round(w * dpr) || k !== girl) {
         cv = el; ctx = cv.getContext("2d"); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); girl = k;
-        motes = Array.from({ length: 110 }, () => mote(w, h, true)); things = Array.from({ length: MOTIF[girl] === "gold" ? 14 : 8 }, () => thing(w, h, true));
+        motes = Array.from({ length: 0 }, () => mote(w, h, true)); things = Array.from({ length: MOTIF[girl] === "gold" ? 14 : 8 }, () => thing(w, h, true));
       }
       const acc0 = getComputedStyle(document.documentElement).getPropertyValue("--mhAcc").trim() || "#ffffff", t = now / 1000, acc = mix(acc0, "#ffffff", 0.45);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); ctx.globalCompositeOperation = "lighter";
       const lx = w * 0.5, ly = h * 0.037;
+      // v528 (osamu: "the light should flicker / turn on and off quickly like a haunted house in scary movies"): the beam dust
+      // is gone; instead the ceiling light stays on, then now and then stutters: a burst of quick off/on flicks, sometimes a
+      // short blackout, then back on. Darkness = .mhDark over her backdrop (opacity only); glitter and her floating bits dim with it.
+      if (now >= flk.next) { flk.steps = burst(); flk.next = Infinity; flk.at = now; }
+      let dark = 0;
+      if (flk.steps) { let el2 = now - flk.at, i = 0; while (i < flk.steps.length && el2 > flk.steps[i][0]) { el2 -= flk.steps[i][0]; i++; }
+        if (i >= flk.steps.length) { flk.steps = null; flk.next = now + rnd(4500, 11000); } else dark = flk.steps[i][1]; }
+      if (dark !== flk.shown) { flk.shown = dark; const dk = el.parentNode.querySelector(".mhDark"); if (dk) dk.style.opacity = dark; }
+      const lit = 1 - dark;
       if (girl && !(girl in FLECKS)) { FLECKS[girl] = null; fetch(`obj/mh-glitter-${girl}.json?v=1`).then((r) => r.json()).then((d) => { FLECKS[girl] = d; }).catch(() => {}); }
       const fl = FLECKS[girl];
-      if (fl) { const kx = w / 1000, ky = h / 1000, tl = tilt * 0.01, unit = Math.max(0.75, w / 560);
+      if (fl && lit > 0.3) { const kx = w / 1000, ky = h / 1000, tl = tilt * 0.01, unit = Math.max(0.75, w / 560);
         for (let i = 0; i < fl.length; i++) {
           const f = fl[i], v = Math.sin(f[5] + t * f[6] * 1.3 + tl * f[6]);
           if (v < 0.88) continue;
           const p = Math.pow((v - 0.88) / 0.12, 3), x = f[0] * kx, y = f[1] * ky, wm = 0.3 + p * 0.7;
           const r = Math.round(f[2] + (255 - f[2]) * wm), g = Math.round(f[3] + (255 - f[3]) * wm), b = Math.round(f[4] + (255 - f[4]) * wm);
           const rad = (0.5 + p * 0.95) * unit, gr = ctx.createRadialGradient(x, y, 0, x, y, rad * 2.4);
-          gr.addColorStop(0, `rgba(${r},${g},${b},${0.9 * p + 0.15})`); gr.addColorStop(0.4, `rgba(${r},${g},${b},${0.35 * p})`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
+          gr.addColorStop(0, `rgba(${r},${g},${b},${(0.9 * p + 0.15) * lit})`); gr.addColorStop(0.4, `rgba(${r},${g},${b},${0.35 * p * lit})`); gr.addColorStop(1, `rgba(${r},${g},${b},0)`);
           ctx.fillStyle = gr; ctx.fillRect(x - rad * 2.4, y - rad * 2.4, rad * 4.8, rad * 4.8);
           if (p > 0.9) { const L = rad * 2.6; ctx.strokeStyle = `rgba(255,255,255,${(p - 0.9) * 4})`; ctx.lineWidth = 0.4;
             ctx.beginPath(); ctx.moveTo(x - L, y); ctx.lineTo(x + L, y); ctx.moveTo(x, y - L); ctx.lineTo(x, y + L); ctx.stroke(); }
@@ -165,7 +180,7 @@
         else if (kind === "star" || kind === "gold") a *= 0.35 + 0.65 * Math.pow(0.5 + 0.5 * Math.sin(t * 1.6 + o.ph), 2);
         else if (kind === "ember") a *= 0.5 + 0.5 * Math.sin(t * 3 + o.ph);
         if (a < 0.02) continue;
-        shape(kind, t * o.spin + o.ph, o.x, o.y, o.s * Math.max(1, w / 420), kind === "gold" ? "#ffd970" : acc, a);
+        shape(kind, t * o.spin + o.ph, o.x, o.y, o.s * Math.max(1, w / 420), kind === "gold" ? "#ffd970" : acc, a * (0.35 + 0.65 * lit));
       }
     };
     requestAnimationFrame(frame);
