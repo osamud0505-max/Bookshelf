@@ -7,7 +7,7 @@
   const D = window.Decor; if (!D) return;
   // name, wall (from the picture), accent
   const ROOMS = [
-    ["frankie", "#11b8ec", "#7fe0c4"],
+    ["frankie", "#464951", "#7fe0c4"],
     ["draculaura", "#c51b71", "#ff7cc0"],
     ["clawdeen", "#5b277c", "#c9a0f0"],
     ["cleo", "#b8913f", "#2bb38a"],
@@ -24,7 +24,7 @@
     const K = "mh" + label;
     keys.add(K);
     const bg = mix(wall, "#000000", 0.72), fg = "#ffffff";
-    D.BACKDROPS[K] = { label, tone: "dark", fx: "mhSparkle", css: () => `url('bg/mh-${n}.jpg?v=1') center top / cover no-repeat, ${wall}` };
+    D.BACKDROPS[K] = { label, tone: "dark", fx: "mhSparkle", css: () => `url('bg/mh-${n}.jpg?v=${n === "frankie" ? 2 : 1}') center top / cover no-repeat, ${wall}` };
     // [bg, fg, surface, popup, muted, mutedFg, border, hover, starEmpty, scheme]
     D.PALETTES[K] = { label, t: [bg, fg, mix(bg, wall, 0.18), mix(bg, wall, 0.24), mix(bg, wall, 0.28), mix(fg, wall, 0.3), mix(bg, wall, 0.45), mix(bg, wall, 0.35), mix(bg, wall, 0.55), "dark"] };
     D.LOOKS[K] = { label, set: { theme: K, accent, shelfMat: "mhBlack", backdrop: K, lights: { style: "mhNeon", colour: "warm", on: true }, headFont: "fredoka", tileInk: "#ffffff" } };
@@ -34,7 +34,7 @@
   // at the wall's scale: exactly whole repeats of the pattern where it repeats, ends crossfaded where it doesn't), in a black lacquer band with a row of stitches in her colour (style.css html[data-mh])
   const STITCH = { frankie: "#9ff0dc", draculaura: "#ff9fd0", clawdeen: "#e6c46a", cleo: "#f2d27a", lagoona: "#bff6ee", ghoulia: "#ffffff", abbey: "#ff8cc6" };
   // v498: shelf top = her wall colour sampled from the backdrop at shelf height (osamu: match the background); v497: shelf top in her colour (osamu: black top "doesn't really look good"): far, near, front-edge highlight
-  const TOP = { frankie: ["#085a76", "#0e9fcf", "#93def6"], draculaura: ["#610e37", "#ab1861", "#e498be"], clawdeen: ["#29103a", "#481c66", "#b19bc0"], cleo: ["#5c4827", "#a17e45", "#dfcdaf"], lagoona: ["#123038", "#1f5563", "#9cb8bf"], ghoulia: ["#541218", "#941f29", "#d89ca1"], abbey: ["#626b71", "#adbcc7", "#e5edf2"] };
+  const TOP = { frankie: ["#1f2028", "#353742", "#c03a9c"], draculaura: ["#610e37", "#ab1861", "#e498be"], clawdeen: ["#29103a", "#481c66", "#b19bc0"], cleo: ["#5c4827", "#a17e45", "#dfcdaf"], lagoona: ["#123038", "#1f5563", "#9cb8bf"], ghoulia: ["#541218", "#941f29", "#d89ca1"], abbey: ["#626b71", "#adbcc7", "#e5edf2"] };
   // v495: osamu's Gemini shelf strips: one repeat of each, [css width, css height] (obj/mh-shelf-<name>.webp is 2x)
   const SHELF = { ghoulia: [110, 66], frankie: [78, 58], draculaura: [107.5, 58], clawdeen: [85.5, 58], cleo: [73, 58], lagoona: [118, 58], abbey: [75, 58] };
   // v505: interface colours per girl (osamu: "fix the rest of the theme, the fonts and all that"): [title + rim colour, deep shade]
@@ -80,7 +80,7 @@
   // few of her own little things float in the coffin, faint and slow: Frankie sparks, Draculaura hearts, Clawdeen stars,
   // Cleo gold dust, Lagoona bubbles (rising), Ghoulia embers, Abbey snowflakes. One canvas in a .paintBox pinned to the
   // top, so the light spot (x .5, y .037 of the picture) lines up with the painted light.
-  const mhSparkle = () => `<div class="paintBox pinTop mhDust" style="--r:${(1170 / 2612).toFixed(4)}"><canvas></canvas></div>`;
+  const mhSparkle = () => `<div class="paintBox pinTop mhDust" style="--r:${(document.documentElement.dataset.bdk === "mhFrankie" ? 1170 / 2080 : 1170 / 2612).toFixed(4)}"><canvas></canvas></div>`;
   const MOTIF = { frankie: "spark", draculaura: "heart", clawdeen: "star", cleo: "gold", lagoona: "bubble", ghoulia: "ember", abbey: "flake" };
   let dustOn = false, tilt = 0; const FLECKS = {};
   // v527 (osamu: make the pattern inside the coffin sparkly): glitter flecks spread over her coffin pattern (obj/mh-glitter-<n>.json,
@@ -129,7 +129,7 @@
       const acc0 = getComputedStyle(document.documentElement).getPropertyValue("--mhAcc").trim() || "#ffffff", t = now / 1000, acc = mix(acc0, "#ffffff", 0.45);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); ctx.globalCompositeOperation = "lighter";
       const lx = w * 0.5, ly = h * 0.037;
-      if (girl && !(girl in FLECKS)) { FLECKS[girl] = null; fetch(`obj/mh-glitter-${girl}.json?v=1`).then((r) => r.json()).then((d) => { FLECKS[girl] = d; }).catch(() => {}); }
+      if (girl && !(girl in FLECKS)) { FLECKS[girl] = null; fetch(`obj/mh-glitter-${girl}.json?v=${girl === "frankie" ? 2 : 1}`).then((r) => r.json()).then((d) => { FLECKS[girl] = d; }).catch(() => {}); }
       const fl = FLECKS[girl];
       if (fl) { const kx = w / 1000, ky = h / 1000, tl = tilt * 0.01, unit = Math.max(0.75, w / 560);
         for (let i = 0; i < fl.length; i++) {
