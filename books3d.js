@@ -37,6 +37,32 @@
     return t;
   }
 
+  // v536 (osamu: a whole cover wrap per book, back + spine + front in one picture): one strip of the wrap picture,
+  // u0..u1 across its width, as its own texture sharing the loaded image
+  function regionTex(url, u0, u1, onload) {
+    const base = urlTex(url, onload); if (!base) return null;
+    const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.repeat.set(Math.max(0.001, u1 - u0), 1); t.offset.set(u0, 0);
+    const take = () => { if (base.userData.ok) { t.image = base.image; t.needsUpdate = true; t.userData.ok = true; } else t.userData.failed = true; onload && onload(); };
+    if (base.userData.ok || base.userData.failed) take(); else base.userData.wait.push(take);
+    return t;
+  }
+  // v536 (osamu: sprayed edges): the page block's edges painted for this book, as a canvas: x along the book's height,
+  // y across its thickness. style solid | ombre (c1 at the top fading to c2 at the bottom) | speckle (c2 flecks on c1)
+  function edgeTex(e) {
+    const W = 256, H = 64, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+    if (e.style === "ombre") { const gr = g.createLinearGradient(W, 0, 0, 0); gr.addColorStop(0, e.c1); gr.addColorStop(1, e.c2 || e.c1); g.fillStyle = gr; }
+    else g.fillStyle = e.c1;
+    g.fillRect(0, 0, W, H);
+    // sprayed paint: a fine grain, and the leaves showing through as faint lines across the thickness
+    const img = g.getImageData(0, 0, W, H), p = img.data;
+    for (let i = 0; i < p.length; i += 4) { const n = (Math.random() - 0.5) * 18; p[i] += n; p[i + 1] += n; p[i + 2] += n; }
+    g.putImageData(img, 0, 0);
+    for (let y = 0; y < H; y += 2) { g.fillStyle = `rgba(255,255,255,${0.03 + Math.random() * 0.05})`; g.fillRect(0, y, W, 1); }
+    if (e.style === "speckle") for (let k = 0; k < 900; k++) { g.fillStyle = e.c2 || "#000"; g.globalAlpha = 0.5 + Math.random() * 0.5; const r = Math.random() < 0.85 ? 0.6 : 1.3; g.beginPath(); g.arc(Math.random() * W, Math.random() * H, r, 0, 6.3); g.fill(); }
+    g.globalAlpha = 1;
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  }
+
   // v464 (osamu: spines without generating each one): a book with a cover and no spine of its own gets a spine made from
   // its cover. The cover's left edge, as wide as the spine is in proportion, is laid on the spine mirrored, so the column
   // that meets the front board is the cover's own edge and the art seems to wrap round. Softened a little so cut-off
@@ -99,12 +125,13 @@
     const PH = h - sq * 2;
     const pagesGeo = new THREE.ExtrudeGeometry(p, { depth: PH, bevelEnabled: false, curveSegments: 16 });
     { const pos = pagesGeo.attributes.position, uv = pagesGeo.attributes.uv;
-      for (let k = 0; k < pos.count; k++) { const z = pos.getZ(k); if (Math.abs(z) < 1e-3 || Math.abs(z - PH) < 1e-3) uv.setXY(k, (pos.getX(k) + d / 2) / d, 1 - pos.getY(k) / w); }
+      for (let k = 0; k < pos.count; k++) { const z = pos.getZ(k); if (Math.abs(z) < 1e-3 || Math.abs(z - PH) < 1e-3) uv.setXY(k, (pos.getX(k) + d / 2) / d, 1 - pos.getY(k) / w); else uv.setXY(k, z / PH, (pos.getX(k) + d / 2) / d); }
       uv.needsUpdate = true; }
     pagesGeo.rotateX(Math.PI / 2); pagesGeo.translate(0, h - sq, -w / 2);
     // the page top, painted for this book: leaf lines, and the shade the raised covers throw on it, shaped like the spine's curve
     const tc = document.createElement("canvas"); tc.width = 96; tc.height = 256; const c = tc.getContext("2d"), W = 96, Hh = 256;
-    c.fillStyle = "#f1e8d5"; c.fillRect(0, 0, W, Hh);
+    const spray = o.edges && o.edges.style && o.edges.style !== "none" ? o.edges : null;
+    c.fillStyle = spray ? spray.c1 : "#f1e8d5"; c.fillRect(0, 0, W, Hh);
     for (let x = 0; x < W; x += 2) { c.fillStyle = `rgba(110,90,60,${0.05 + Math.random() * 0.1})`; c.fillRect(x, 0, 1, Hh); }
     if (hard) {
       const edge = W * 0.3;
@@ -122,7 +149,7 @@
     }
     const topTex = new THREE.CanvasTexture(tc); topTex.colorSpace = THREE.SRGBColorSpace; topTex.flipY = false;
     const pageTop = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.95, map: topTex });
-    const pageSide = new THREE.MeshStandardMaterial({ color: "#ece2cc", roughness: 0.95 });
+    const pageSide = spray ? new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.7, map: edgeTex(spray) }) : new THREE.MeshStandardMaterial({ color: "#ece2cc", roughness: 0.95 });
     mats.push(pageTop, pageSide);
     const pages = new THREE.Mesh(pagesGeo, [pageTop, pageSide]); pages.castShadow = pages.receiveShadow = true; g.add(pages);
 
@@ -136,7 +163,8 @@
     }
     const sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); sg.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2)); sg.setIndex(idx); sg.computeVertexNormals();
     // v424: a painted spine still loading (or one that failed) showed as a black spine; the title spine stands in until it is ready
-    const spinePlain = o.design ? designTex(o) : titleTex(o), spineUt = o.spineUrl ? urlTex(o.spineUrl, o.onTex) : null;
+    const wr = o.wrapUrl && o.wrap ? o.wrap : null;
+    const spinePlain = o.design ? designTex(o) : titleTex(o), spineUt = o.spineUrl ? urlTex(o.spineUrl, o.onTex) : wr ? regionTex(o.wrapUrl, wr[0], wr[1], o.onTex) : null;
     const spineMat = new THREE.MeshStandardMaterial({ map: spineUt && spineUt.userData.ok ? spineUt : spinePlain, roughness: o.glossy ? 0.4 : 0.8, color: "#ffffff" });
     spineMat.userData = { plain: spinePlain, ct: spineUt };
     mats.push(spineMat); g.userData.spine = spineMat;
@@ -146,7 +174,7 @@
     // a plain cloth cover with the title, like the flat books
     {
       const plain = plainCover(o);
-      const ct = o.coverUrl ? urlTex(o.coverUrl, o.onTex) : null;
+      const ct = wr ? regionTex(o.wrapUrl, wr[1], 1, o.onTex) : o.coverUrl ? urlTex(o.coverUrl, o.onTex) : null;
       const cw = w - bulge - 0.5;
       const cm = new THREE.MeshStandardMaterial({ map: ct && ct.userData.ok ? ct : plain, roughness: o.glossy ? 0.35 : 0.75 });
       cm.userData = { plain, ct }; mats.push(cm);
@@ -154,6 +182,15 @@
       cover.rotation.y = Math.PI / 2; cover.position.set(d / 2 + bev + 0.45, h / 2, -w / 2 + cw / 2);
       cover.receiveShadow = true; g.add(cover);
       g.userData.cover = cover; g.userData.geos_extra = cover.geometry;
+      // v536: with a full cover wrap, the back board shows the wrap's back cover too
+      if (wr) {
+        const bt = regionTex(o.wrapUrl, 0, wr[0], o.onTex);
+        const bm = new THREE.MeshStandardMaterial({ map: bt && bt.userData.ok ? bt : plain, roughness: o.glossy ? 0.35 : 0.75 });
+        bm.userData = { plain, ct: bt }; mats.push(bm);
+        const backM = new THREE.Mesh(cover.geometry, bm);
+        backM.rotation.y = -Math.PI / 2; backM.position.set(-(d / 2 + bev + 0.45), h / 2, -w / 2 + cw / 2);
+        backM.receiveShadow = true; g.add(backM); g.userData.back = bm;
+      }
     }
     g.userData.mats = mats; g.userData.geos = [caseGeo, pagesGeo, sg];
     return g;
@@ -763,7 +800,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
     }
     // a cover or painted spine that has loaded replaces its stand-in on the next frame
     function swapMaps() {
-      for (const rec of books.values()) for (const m of [rec.node.userData.cover && rec.node.userData.cover.material, rec.node.userData.spine]) {
+      for (const rec of books.values()) for (const m of [rec.node.userData.cover && rec.node.userData.cover.material, rec.node.userData.spine, rec.node.userData.back]) {
         if (!m || !m.userData) continue;
         const want = m.userData.ct && m.userData.ct.userData.ok ? m.userData.ct : m.userData.plain;
         if (want && m.map !== want) { m.map = want; m.needsUpdate = true; }
@@ -804,7 +841,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
         const seen = new Set();
         for (const it of items) {
           seen.add(it.id);
-          const sig = [it.h, it.w, it.d, it.hard, it.glossy, it.color, it.spineUrl, it.coverUrl, it.coverSpine, it.title, it.ink, it.design ? JSON.stringify(it.design) : ""].join("|");
+          const sig = [it.h, it.w, it.d, it.hard, it.glossy, it.color, it.spineUrl, it.coverUrl, it.coverSpine, it.wrapUrl, it.wrap ? it.wrap.join() : "", it.edges ? JSON.stringify(it.edges) : "", it.title, it.ink, it.design ? JSON.stringify(it.design) : ""].join("|");
           let rec = books.get(it.id);
           if (!rec || rec.sig !== sig) {
             if (rec) { scene.remove(rec.outer); disposeBook(rec.node); }
@@ -1098,7 +1135,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
     const draw = () => {
       raf = 0; if (dead) return;
       const r = shared(); if (r.getContext().isContextLost()) return;
-      for (const m of [node.userData.cover && node.userData.cover.material, node.userData.spine]) {
+      for (const m of [node.userData.cover && node.userData.cover.material, node.userData.spine, node.userData.back]) {
         if (!m || !m.userData) continue;
         const want = m.userData.ct && m.userData.ct.userData.ok ? m.userData.ct : m.userData.plain;
         if (want && m.map !== want) { m.map = want; m.needsUpdate = true; }
