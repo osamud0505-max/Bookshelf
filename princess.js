@@ -246,21 +246,31 @@
     o.setTransform(r.dpr, 0, 0, r.dpr, 0, r.dpr * OUT); o.clearRect(0, -OUT, r.W, 60 + OUT * 2);
     for (const h of r.holes) {
       const br = 0.8 + 0.2 * Math.sin(now / 1500 + h.ph), w = h.x1 - h.x0, H = h.y1 - h.y0;
-      // the glass: vibrant pink tint, a little see-through, a lit core and a glossy streak
+      // v563 (osamu: "the hearts need to look like light bulbs"): the glass is lit from inside: white-hot at the centre, vibrant
+      // pink towards the edge, the rail only a faint shadow through it, a bright inner rim and a glassy highlight
       g.save(); heartPath(g, h); g.clip();
-      g.fillStyle = "rgba(255,40,160,.58)"; g.fillRect(h.x0 - 1, h.y0 - 1, w + 2, H + 2);
-      let gr = g.createRadialGradient(h.cx, h.cy, 0, h.cx, h.cy, w * 0.55);
-      gr.addColorStop(0, `rgba(255,200,235,${0.55 * br})`); gr.addColorStop(0.6, `rgba(255,90,190,${0.25 * br})`); gr.addColorStop(1, "rgba(200,0,110,.15)");
+      let gr = g.createRadialGradient(h.cx, h.cy - H * 0.05, 0, h.cx, h.cy, w * 0.62);
+      gr.addColorStop(0, `rgba(255,250,253,${0.9 + 0.08 * br})`); gr.addColorStop(0.3, `rgba(255,185,232,${0.88})`);
+      gr.addColorStop(0.7, "rgba(255,70,185,.86)"); gr.addColorStop(1, "rgba(220,10,140,.9)");
       g.fillStyle = gr; g.fillRect(h.x0 - 1, h.y0 - 1, w + 2, H + 2);
-      g.globalAlpha = 0.55; g.fillStyle = "#fff"; g.beginPath(); // glossy streak across the upper left lobe
-      g.ellipse(h.x0 + w * 0.3, h.y0 + H * 0.3, w * 0.16, H * 0.07, -0.55, 0, 6.2832); g.fill();
-      g.globalAlpha = 0.25; g.beginPath(); g.ellipse(h.x0 + w * 0.72, h.y0 + H * 0.28, w * 0.07, H * 0.04, -0.4, 0, 6.2832); g.fill();
+      g.lineWidth = 2.2; g.strokeStyle = `rgba(255,215,245,${0.55 * br})`; heartPath(g, h); g.stroke(); // the glass edge catching the light
+      g.globalAlpha = 0.7; g.fillStyle = "#fff"; g.beginPath();
+      g.ellipse(h.x0 + w * 0.3, h.y0 + H * 0.28, w * 0.13, H * 0.06, -0.55, 0, 6.2832); g.fill();
       g.restore();
+      // the bulb's bloom over the shelf front: the heart's own shape glowing out (canvas blur), then a wide soft halo
+      o.save(); o.globalCompositeOperation = "lighter";
+      o.shadowColor = `rgba(255,60,190,${0.85 * br})`; o.shadowBlur = 14 * r.dpr; o.fillStyle = `rgba(255,170,230,${0.28 * br})`;
+      heartPath(o, h); o.fill(); o.shadowBlur = 26 * r.dpr; o.shadowColor = `rgba(255,90,200,${0.55 * br})`; heartPath(o, h); o.fill();
+      o.shadowBlur = 0; o.shadowColor = "transparent";
+      gr = o.createRadialGradient(h.cx, h.cy, w * 0.3, h.cx, h.cy, w * 1.35);
+      gr.addColorStop(0, `rgba(255,120,210,${0.3 * br})`); gr.addColorStop(0.55, `rgba(255,80,190,${0.1 * br})`); gr.addColorStop(1, "rgba(255,80,190,0)");
+      o.fillStyle = gr; o.beginPath(); o.arc(h.cx, h.cy, w * 1.35, 0, 6.2832); o.fill();
+      o.restore();
       // v562 (osamu: smoother, slower, more real; light coming from the hearts that moves like light): soft rays of pink light
       // fan out of each heart and slowly turn and swell, over a breathing halo
       o.save(); o.globalCompositeOperation = "lighter";
-      gr = o.createRadialGradient(h.cx, h.cy, w * 0.2, h.cx, h.cy, w * 1.05);
-      gr.addColorStop(0, `rgba(255,90,200,${0.34 * br})`); gr.addColorStop(0.5, `rgba(255,60,180,${0.13 * br})`); gr.addColorStop(1, "rgba(255,60,180,0)");
+      let gr2 = null; gr = o.createRadialGradient(h.cx, h.cy, w * 0.2, h.cx, h.cy, w * 1.05);
+      gr.addColorStop(0, `rgba(255,90,200,${0.12 * br})`); gr.addColorStop(0.5, `rgba(255,60,180,${0.05 * br})`); gr.addColorStop(1, "rgba(255,60,180,0)");
       o.fillStyle = gr; o.beginPath(); o.arc(h.cx, h.cy, w * 1.05, 0, 6.2832); o.fill();
       const rays = 7, rot = now / 9000 + h.ph;
       for (let k = 0; k < rays; k++) {
