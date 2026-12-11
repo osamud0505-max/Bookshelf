@@ -2140,7 +2140,7 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
           items.push({ id: b.id, h: D_.h, w: D_.w, d: D_.d, base: base[i], open: opens[i], A: [m.a, m.b, m.c, m.d, m.e, m.f],
             ox: base[i] * (isNaN(to[0]) ? 0.5 : to[0]), oy: D_.h * (isNaN(to[1]) ? 0.5 : to[1]),
             rec: parseFloat(slot.style.getPropertyValue("--rec") || 0) * 2, visible: slot.style.visibility !== "hidden" || op3[i] > 0,
-            lift: is3dMode ? op3[i] || 0 : 0, gapDx: (widths[i] - fullW[i]) / 2, pile: groupOf.has(i), ride: groupOf.has(i) && i < groupOf.get(i).end ? pileRide(D_.d) : 0,
+            lift: is3dMode ? op3[i] || 0 : 0, dx: moveDx(b.id, i), gapDx: (widths[i] - fullW[i]) / 2, pile: groupOf.has(i), ride: groupOf.has(i) && i < groupOf.get(i).end ? pileRide(D_.d) : 0,
             color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor), font: FONTS[fk], wrapUrl: wrapUrl(b), wrap: wrapOf(b), edges: edgesOf(b),
             title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h) });
         }
@@ -2233,12 +2233,26 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
     // scrolls; let go and the new order is kept (for this shelf, and in your library's order everywhere else)
     const MOVE_LIFT = 0.14, HOLD_MS = 420;
     let holdT = 0, holdAt = null;
+    // v548 (osamu: the moving looked bad: books jumped from place to place): the held book follows your finger exactly, and the
+    // books it passes glide aside (each starts from where it was drawn and eases into its new place) instead of jumping
+    const SLIDE_MS = 200, slideOff = new Map(); // book id -> { v: px still to cover, t0 }
+    const moveDx = (id, i) => {
+      const d = moveDrag;
+      if (d && i === d.i && bookPos[i]) return Math.max(-viewW, Math.min(viewW, d.x - bookPos[i].c));
+      const o = slideOff.get(id); if (!o) return 0;
+      const k = Math.min(1, (performance.now() - o.t0) / SLIDE_MS); if (k >= 1) { slideOff.delete(id); return 0; }
+      return o.v * (1 - (1 - Math.pow(1 - k, 3)));
+    };
     const moveTo = (j) => {
       const d = moveDrag; if (!d || j === d.i || j < 0 || j >= count) return;
+      const was = new Map(); books.forEach((b, k) => bookPos[k] && was.set(b.id, bookPos[k].c + moveDx(b.id, k)));
       const permute = (arr, fill) => { while (arr.length < count) arr.push(fill); const [x] = arr.splice(d.i, 1); arr.splice(j, 0, x); }; // (op3 / tw3 only grow as books move, so fill them out first)
       permute(books); permute(op3, 0); permute(tw3, null);
       if (pick >= 0) pick = -1;
-      d.i = j; build(); layout(); soundBookSlide();
+      d.i = j; build(); layout();
+      const now = performance.now();
+      books.forEach((b, k) => { if (k === j || !bookPos[k] || !was.has(b.id)) return; const v = was.get(b.id) - bookPos[k].c; if (Math.abs(v) > 0.5) slideOff.set(b.id, { v, t0: now }); });
+      layout(); soundBookSlide();
     };
     const dragAt = (x) => {
       const d = moveDrag; if (!d || !bookPos.length) return;
@@ -2251,11 +2265,15 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
       const d = moveDrag; if (!d) return;
       const v = d.x < 44 ? -(44 - d.x) * 0.35 : d.x > viewW - 44 ? (d.x - (viewW - 44)) * 0.35 : 0;
       if (v) { scroller.scrollLeft += v; dragAt(d.x); }
+      layout();
       d.raf = requestAnimationFrame(edgeScroll);
     };
     const endMove = () => {
       const d = moveDrag; if (!d) return;
-      cancelAnimationFrame(d.raf); moveDrag = null; root.classList.remove("moving");
+      cancelAnimationFrame(d.raf);
+      const off = bookPos[d.i] ? Math.max(-viewW, Math.min(viewW, d.x - bookPos[d.i].c)) : 0;
+      moveDrag = null; root.classList.remove("moving");
+      if (Math.abs(off) > 0.5 && books[d.i]) { slideOff.set(books[d.i].id, { v: off, t0: performance.now() }); const t1 = performance.now(); const go = () => { layout(); if (performance.now() - t1 < SLIDE_MS + 40) requestAnimationFrame(go); }; requestAnimationFrame(go); }
       if (!anim3) anim3 = requestAnimationFrame(step3);
       // the library keeps the new order: this shelf's books are written back into the places they held in it
       const mine = new Set(books.map((b) => b.id)), at = [];
