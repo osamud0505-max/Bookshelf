@@ -54,7 +54,7 @@
   // its stones (found offline by sources in project files princess/titles: centre + radius, as fractions of the width), so the
   // sparkle lands on real stones. Other shelf names keep the drawn stones below
   const PICS = { "reading": "reading", "to read": "toread", "read": "read", "did not finish": "dnf" };
-  const PIC_V = 2, picCache = new Map();
+  const PIC_V = 3, picCache = new Map();
   function picData(name) {
     if (picCache.has(name)) return picCache.get(name);
     const img = new Image(); img.decoding = "async"; img.src = `obj/pr-t-${name}.webp?v=${PIC_V}`;
@@ -68,7 +68,8 @@
   function buildPic(el, name, key, data, img) {
     const main = name === "princess";
     // one stone size for every title so they match: a median stone is R css px across its radius
-    const R = main ? 1.7 : 1.2, cssW = Math.round(R / data.med), cssH = Math.round(cssW / data.ar), pad = 14;
+    // v558: the main title (now "Princess closet") is sized by width, so the longer picture doesn't grow: at most 270 px or 70% of the screen
+    const R = 1.2, cssW = main ? Math.round(Math.min(270, innerWidth * 0.7)) : Math.round(R / data.med), cssH = Math.round(cssW / data.ar), pad = 14;
     const dpr = Math.min(3, devicePixelRatio || 1);
     const box = document.createElement("span"); box.className = "prPicBox"; box.setAttribute("aria-hidden", "true");
     box.style.cssText = `width:${cssW}px;height:${cssH}px`;
