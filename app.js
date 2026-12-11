@@ -757,7 +757,7 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
   /** v536: cut the full cover wrap out of Gemini's picture (green keyed out) and find the spine's two edges in it.
    *  v539 (osamu: "upload the cover manually so everything looks good"): the cuts are only a first guess; wrapEditor lets you
    *  drag the outside edges and the two spine lines yourself before anything is saved. */
-  function wrapLoad(file, b) {
+  function wrapLoad(file, b, tall) {
     return new Promise((resolve) => {
       const url = URL.createObjectURL(file), img = new Image();
       img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
@@ -791,7 +791,8 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
         const rowOk = (y) => { let n = 0; for (let x = x0; x <= x1; x += 2) if (op(x, y)) n++; return n > (x1 - x0) * 0.25; };
         let y0 = 0, y1 = H - 1; while (y0 < H && !rowOk(y0)) y0++; while (y1 > y0 && !rowOk(y1)) y1--;
         let cw = x1 - x0 + 1, ch = y1 - y0 + 1;
-        if (cw < 40 || ch < 40 || cw / ch < 1.1) { x0 = 0; y0 = 0; cw = W; ch = H; } // no clean green margin: start from the whole picture
+        if (cw < 20 || ch < 40 || (!tall && cw / ch < 1.1)) { x0 = 0; y0 = 0; cw = W; ch = H; } // no clean green margin: start from the whole picture
+        if (tall) return resolve({ c, guess: { l: x0, r: x0 + cw, t: y0, b: y0 + ch } }); // v549: page edges have no spine to find
         // where the spine should be: the covers keep the book's shape, the spine takes the rest, in the middle
         const { h: bh, w: bw, d: bd } = dims({ ...b, spineArt: null, wrapArt: null }, 230), OW = cw, OH = ch;
         const dat = g.getImageData(x0, y0, OW, OH).data, diff = new Float32Array(OW);
@@ -825,20 +826,33 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
       o.toBlob((bw2) => (bw2 && bw2.type === "image/webp" ? done(bw2) : o.toBlob(done, "image/jpeg", 0.9)), "image/webp", 0.9);
     });
   }
+  /** v549: cut the page-edge picture to the box you set (upright strip, at most 900px tall, like a spine) */
+  function edgeCut(c, k) {
+    return new Promise((resolve) => {
+      const cw = Math.max(2, Math.round(k.r - k.l)), ch = Math.max(2, Math.round(k.b - k.t)), z = Math.min(1, 900 / ch);
+      const o = document.createElement("canvas"); o.width = Math.max(2, Math.round(cw * z)); o.height = Math.max(2, Math.round(ch * z));
+      const og = o.getContext("2d", { willReadFrequently: true }); og.drawImage(c, k.l, k.t, cw, ch, 0, 0, o.width, o.height);
+      const mid = og.getImageData(0, Math.floor(o.height * 0.1), o.width, Math.floor(o.height * 0.8)).data;
+      let R = 0, G = 0, B = 0, n = 0; for (let i = 0; i < mid.length; i += 16) { if (mid[i + 3] < 200) continue; R += mid[i]; G += mid[i + 1]; B += mid[i + 2]; n++; }
+      const hex = n ? "#" + [R, G, B].map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join("") : null;
+      const done = (blob) => resolve(blob ? { blob, color: hex } : null);
+      o.toBlob((bw) => (bw && bw.type === "image/webp" ? done(bw) : o.toBlob(done, "image/png")), "image/webp", 0.9);
+    });
+  }
   /** full-screen cutter: drag the four outside edges and the two spine lines; ‹ › move the chosen line one pixel */
-  function wrapEditor(c, guess) {
+  function wrapEditor(c, guess, opt = {}) {
     return new Promise((resolve) => {
       const W = c.width, H = c.height, k = { ...guess };
       const ov = document.createElement("div"); ov.className = "wrapEd";
       ov.innerHTML = `<div class="weHead"><button type="button" class="btn small" data-a="cancel">Cancel</button><b>Place the cuts</b><button type="button" class="btn small primary" data-a="ok">Done</button></div>
         <div class="weBox"><div class="weArt"></div></div>
-        <p class="weHint">Drag the pink lines onto the edges of the cover and the gold lines onto the spine's two folds. Tap a line, then use ‹ › to move it a tiny bit.</p>
-        <div class="weNudge"><button type="button" class="btn" data-a="m">‹</button><span class="weSel">Spine left</span><button type="button" class="btn" data-a="p">›</button></div>`;
+        <p class="weHint">${opt.edges ? "Drag the pink lines onto the four sides of the page edges. Tap a line, then use ‹ › to move it a tiny bit." : "Drag the pink lines onto the edges of the cover and the gold lines onto the spine's two folds. Tap a line, then use ‹ › to move it a tiny bit."}</p>
+        <div class="weNudge"><button type="button" class="btn" data-a="m">‹</button><span class="weSel">${opt.edges ? "Left edge" : "Spine left"}</span><button type="button" class="btn" data-a="p">›</button></div>`;
       const art = ov.querySelector(".weArt"); c.classList.add("weCv"); art.appendChild(c);
       const shade = ["l", "r", "t", "b"].map((s) => { const d = document.createElement("div"); d.className = "weShade"; art.appendChild(d); return d; });
-      const labels = ["Back", "Spine", "Front"].map((t) => { const d = document.createElement("span"); d.className = "weLab"; d.textContent = t; art.appendChild(d); return d; });
-      const NAMES = { l: "Left edge", r: "Right edge", t: "Top edge", b: "Bottom edge", s0: "Spine left", s1: "Spine right" };
-      const lines = {}; let sel = "s0";
+      const labels = (opt.edges ? [] : ["Back", "Spine", "Front"]).map((t) => { const d = document.createElement("span"); d.className = "weLab"; d.textContent = t; art.appendChild(d); return d; });
+      const NAMES = opt.edges ? { l: "Left edge", r: "Right edge", t: "Top edge", b: "Bottom edge" } : { l: "Left edge", r: "Right edge", t: "Top edge", b: "Bottom edge", s0: "Spine left", s1: "Spine right" };
+      const lines = {}; let sel = opt.edges ? "l" : "s0";
       for (const n of Object.keys(NAMES)) { const d = document.createElement("div"); d.className = `weLine ${n === "t" || n === "b" ? "h" : "v"} ${n[0] === "s" ? "sp" : ""}`; d.dataset.n = n; art.appendChild(d); lines[n] = d; }
       const fit = () => {
         const box = ov.querySelector(".weBox"), bw = box.clientWidth, bh = box.clientHeight, s = Math.min(bw / W, bh / H);
@@ -846,19 +860,19 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
       };
       const pct = (v, T) => (100 * v) / T + "%";
       const draw = () => {
-        lines.l.style.left = pct(k.l, W); lines.r.style.left = pct(k.r, W); lines.s0.style.left = pct(k.s0, W); lines.s1.style.left = pct(k.s1, W);
+        lines.l.style.left = pct(k.l, W); lines.r.style.left = pct(k.r, W); if (!opt.edges) { lines.s0.style.left = pct(k.s0, W); lines.s1.style.left = pct(k.s1, W); }
         lines.t.style.top = pct(k.t, H); lines.b.style.top = pct(k.b, H);
         Object.assign(shade[0].style, { left: 0, top: 0, bottom: 0, width: pct(k.l, W) });
         Object.assign(shade[1].style, { right: 0, top: 0, bottom: 0, width: pct(W - k.r, W) });
         Object.assign(shade[2].style, { left: pct(k.l, W), width: pct(k.r - k.l, W), top: 0, height: pct(k.t, H) });
         Object.assign(shade[3].style, { left: pct(k.l, W), width: pct(k.r - k.l, W), bottom: 0, height: pct(H - k.b, H) });
-        [[k.l, k.s0], [k.s0, k.s1], [k.s1, k.r]].forEach(([a, z], i) => { labels[i].style.left = pct((a + z) / 2, W); labels[i].style.top = pct(k.t, H); });
+        if (!opt.edges) [[k.l, k.s0], [k.s0, k.s1], [k.s1, k.r]].forEach(([a, z], i) => { labels[i].style.left = pct((a + z) / 2, W); labels[i].style.top = pct(k.t, H); });
         for (const n in lines) lines[n].classList.toggle("on", n === sel);
         ov.querySelector(".weSel").textContent = NAMES[sel];
       };
       const gap = () => Math.max(4, W * 0.004);
       const setV = (n, v) => {
-        const g2 = gap(), lim = { l: [0, k.s0 - g2], s0: [k.l + g2, k.s1 - g2], s1: [k.s0 + g2, k.r - g2], r: [k.s1 + g2, W], t: [0, k.b - 20], b: [k.t + 20, H] }[n];
+        const g2 = gap(), lim = opt.edges ? { l: [0, k.r - 8], r: [k.l + 8, W], t: [0, k.b - 20], b: [k.t + 20, H] }[n] : { l: [0, k.s0 - g2], s0: [k.l + g2, k.s1 - g2], s1: [k.s0 + g2, k.r - g2], r: [k.s1 + g2, W], t: [0, k.b - 20], b: [k.t + 20, H] }[n];
         k[n] = Math.max(lim[0], Math.min(lim[1], v));
       };
       // a touch picks the nearest line (within ~22px on screen), so thin lines are still easy to grab
@@ -866,7 +880,7 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
       art.addEventListener("pointerdown", (e) => {
         const r = art.getBoundingClientRect(), s = r.width / W, x = (e.clientX - r.left) / s, y = (e.clientY - r.top) / s;
         let bestN = null, bd = 22 / s;
-        for (const n of ["s0", "s1", "l", "r"]) { const dd = Math.abs(k[n] - x); if (dd < bd) { bd = dd; bestN = n; } }
+        for (const n of opt.edges ? ["l", "r"] : ["s0", "s1", "l", "r"]) { const dd = Math.abs(k[n] - x); if (dd < bd) { bd = dd; bestN = n; } }
         for (const n of ["t", "b"]) { const dd = Math.abs(k[n] - y); if (dd < bd) { bd = dd; bestN = n; } }
         if (!bestN) return;
         sel = bestN; drag = { n: bestN, s }; art.setPointerCapture(e.pointerId); e.preventDefault(); draw();
@@ -2657,6 +2671,7 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
           </div>
           <div class="field"><span class="hint">Sprayed edges</span><div class="seg" id="f-edge" hidden>${[["none", "None"], ["solid", "Solid"], ["ombre", "Ombré"], ["speckle", "Speckled"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${!b.edgeArt && ((b.edges && b.edges.style) || "none") === k}">${l}</button>`).join("")}</div>
             <div class="row"><button type="button" class="btn small primary" id="e-gen">Design with Gemini</button><label class="btn small" for="e-up">${edgeUrl(b) ? "Upload new edges" : "Upload edges"}<input type="file" id="e-up" accept="image/*" hidden></label>${b.edgeArt || b.edges ? `<button type="button" class="linkBtn" id="e-del">Remove</button>` : ""}</div>
+            ${b.edgeArt ? `<div class="row" style="margin-top:6px"><span class="hint" style="flex:1">Sides of the edges on the picture</span><button type="button" class="btn small" id="e-adj">Adjust the cuts</button></div>` : ""}
             <div id="e-prompt" hidden><p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture here. Your picture wins over the simple styles above.</p>
               <textarea class="input" id="e-text" rows="7" readonly spellcheck="false"></textarea>
               <div class="row" style="margin-top:6px"><button type="button" class="btn small primary" id="e-copy">Copy prompt</button></div></div>
@@ -2754,13 +2769,25 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
       };
       look.querySelector("#e-up").onchange = async (e) => {
         const f = e.target.files && e.target.files[0]; if (!f) return;
-        eMsg.textContent = "Cutting out the edges…";
-        const got = await spineFromPhoto(f);
-        if (!got) { eMsg.textContent = "Couldn't find the edges in that picture. They need to stand on a plain green background."; return; }
+        e.target.value = "";
+        eMsg.textContent = "Opening the picture…";
+        const src = await wrapLoad(f, view(), true);
+        if (!src) { eMsg.textContent = "Couldn't open that picture."; return; }
+        await edgeSave(src);
+      };
+      // v549 (osamu: "edit it on my own just how we did with the cover"): every edge upload opens the cutter (four sides)
+      const edgeSave = async (src) => {
+        const k = await wrapEditor(src.c, src.guess, { edges: true });
+        if (!k) { eMsg.textContent = ""; return; }
+        eMsg.textContent = "Saving the edges…";
+        const got = await edgeCut(src.c, k);
+        if (!got) { eMsg.textContent = "Couldn't cut that picture."; return; }
         const key = `ed-${id}-${Date.now().toString(36)}`;
         try { await spinePut(key, got.blob); } catch (err) { eMsg.textContent = "This browser wouldn't store the picture."; return; }
         stage({ edgeArt: { key, color: got.color || null } }); toast("Edges added. Tap Save to keep them.");
       };
+      const eAdj = look.querySelector("#e-adj");
+      if (eAdj) eAdj.onclick = async () => { const u = edgeUrl(view()); if (!u) return; const src = await wrapReload(u, { s0: 0.4, s1: 0.6 }); if (src) await edgeSave(src); };
       const eDel = look.querySelector("#e-del");
       if (eDel) eDel.onclick = () => stage({ edgeArt: null, edges: null });
       const ec1 = look.querySelector("#f-ec1"), ec2 = look.querySelector("#f-ec2");
@@ -2768,14 +2795,16 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
       ec2.onchange = () => { const e0 = edgeNow(); if (e0.style !== "none") stage({ edges: { ...e0, c2: ec2.value } }); };
       const preview = look.querySelector(".lookPreview");
       // v428 (osamu): the spine preview is the 3D book too, turned so its spine faces you, drawn with the design being made
-      let pv3 = null;
+      let pv3 = null, pv3e = null;
       const drawPreview = () => {
         const base = innerWidth < 560 ? 330 : 380;
         if (can3d()) {
           try {
-            const next = window.Books3D.hero(preview, book3dOpts(view(), base), 0.78, true);
-            [...preview.children].forEach((n) => { if (n !== next.canvas) n.remove(); });
-            if (pv3) pv3.dispose(); pv3 = next; preview.classList.add("is3d"); window.Books3D.sweep(); return;
+            // v549 (osamu: see the sprayed edges next to the spine): a second view turned round to the fore-edge
+            const o3 = book3dOpts(view(), base), next = window.Books3D.hero(preview, o3, 0.78, true);
+            const nextE = o3.edges ? window.Books3D.hero(preview, o3, 2.38, true) : null;
+            [...preview.children].forEach((n) => { if (n !== next.canvas && (!nextE || n !== nextE.canvas)) n.remove(); });
+            if (pv3) pv3.dispose(); if (pv3e) pv3e.dispose(); pv3 = next; pv3e = nextE; preview.classList.add("is3d"); preview.classList.toggle("two", !!nextE); window.Books3D.sweep(); return;
           } catch (e) { console.warn("3D spine preview failed", e); }
         }
         preview.replaceChildren(bookEl(view(), base, 1));
