@@ -577,7 +577,8 @@
     await spineTx("readwrite", (s) => s.put(blob, key));
     spineUrls.set(key, URL.createObjectURL(blob));
   }
-  const spineUrl = (b) => (b && b.spineArt && spineUrls.get(b.spineArt.key)) || null;
+  // v541 (osamu): the full cover is the way now; once a book has one, its own spine wins over an older spine picture
+  const spineUrl = (b) => (b && b.spineArt && !(b.wrapArt && spineUrls.get(b.wrapArt.key)) && spineUrls.get(b.spineArt.key)) || null;
   // v536: a book's full cover wrap (back + spine + front, one picture) lives in the same store; b.wrapArt = { key, ar, s0, s1, sar }
   const wrapUrl = (b) => (b && b.wrapArt && spineUrls.get(b.wrapArt.key)) || null;
   const artKeys = (b) => [b.spineArt && b.spineArt.key, b.wrapArt && b.wrapArt.key, b.edgeArt && b.edgeArt.key].filter(Boolean);
@@ -868,7 +869,7 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
     const pages = b.pageCount || 280;
     let d = Math.max(8, Math.round(Math.max(24, Math.min(62, 14 + pages / 14)) * (hh / 230) * (b.thickness || 100) / 100));
     // a painted spine sets the thickness from its own shape
-    if (b.spineArt && b.spineArt.ar) d = Math.max(6, Math.round(hh * Math.min(0.45, b.spineArt.ar) * (b.thickness || 100) / 100));
+    if (b.spineArt && b.spineArt.ar && !(b.wrapArt && b.wrapArt.sar)) d = Math.max(6, Math.round(hh * Math.min(0.45, b.spineArt.ar) * (b.thickness || 100) / 100));
     else if (b.wrapArt && b.wrapArt.sar) d = Math.max(6, Math.round(hh * Math.min(0.45, b.wrapArt.sar) * (b.thickness || 100) / 100));
     return { h: hh, w, d };
   }
@@ -2473,7 +2474,7 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
       // look: the spine picture (painted in Gemini) and how the book sits
       const look = h(`<div class="group"><div class="row"><h3 class="label" style="flex:1">How it looks on the shelf</h3>${b.spineDesign ? `<button class="linkBtn" id="d-reset">Reset to automatic</button>` : ""}</div>
         <div class="lookRow"><div class="lookPreview"></div><div class="lookControls">
-          <div class="field paintSpine"><span class="hint">Spine picture</span>
+          <div class="field paintSpine" hidden><span class="hint">Spine picture</span>
             <div class="row"><button type="button" class="btn small primary" id="s-gen" aria-expanded="${promptOpen}">Prompt for Gemini</button><label class="btn small" for="s-up">${spineUrl(b) ? "Upload a new spine" : "Upload spine"}<input type="file" id="s-up" accept="image/*" hidden></label>${b.spineArt ? `<button type="button" class="linkBtn" id="s-del">Remove</button>` : ""}</div>
             <div id="s-prompt" ${promptOpen ? "" : "hidden"}>
               <p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture Gemini paints here. The green is cut away for you.</p>
@@ -2492,13 +2493,13 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
             </div>
             <p class="hint" id="w-msg"></p>
           </div>
-          <div class="field"><span class="hint">Sprayed edges</span><div class="seg" id="f-edge">${[["none", "None"], ["solid", "Solid"], ["ombre", "Ombré"], ["speckle", "Speckled"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${!b.edgeArt && ((b.edges && b.edges.style) || "none") === k}">${l}</button>`).join("")}</div>
-            <div class="row" style="margin-top:6px"><button type="button" class="btn small primary" id="e-gen">Design with Gemini</button><label class="btn small" for="e-up">${edgeUrl(b) ? "Upload new edges" : "Upload edges"}<input type="file" id="e-up" accept="image/*" hidden></label>${b.edgeArt ? `<button type="button" class="linkBtn" id="e-del">Remove</button>` : ""}</div>
+          <div class="field"><span class="hint">Sprayed edges</span><div class="seg" id="f-edge" hidden>${[["none", "None"], ["solid", "Solid"], ["ombre", "Ombré"], ["speckle", "Speckled"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${!b.edgeArt && ((b.edges && b.edges.style) || "none") === k}">${l}</button>`).join("")}</div>
+            <div class="row"><button type="button" class="btn small primary" id="e-gen">Design with Gemini</button><label class="btn small" for="e-up">${edgeUrl(b) ? "Upload new edges" : "Upload edges"}<input type="file" id="e-up" accept="image/*" hidden></label>${b.edgeArt || b.edges ? `<button type="button" class="linkBtn" id="e-del">Remove</button>` : ""}</div>
             <div id="e-prompt" hidden><p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture here. Your picture wins over the simple styles above.</p>
               <textarea class="input" id="e-text" rows="7" readonly spellcheck="false"></textarea>
               <div class="row" style="margin-top:6px"><button type="button" class="btn small primary" id="e-copy">Copy prompt</button></div></div>
             <p class="hint" id="e-msg"></p>
-            <div class="row" id="f-edgeCols" ${b.edges && b.edges.style && b.edges.style !== "none" && !b.edgeArt ? "" : "hidden"} style="margin-top:6px;gap:10px"><label class="hint">Colour <input type="color" id="f-ec1" value="${esc((b.edges && b.edges.c1) || b.spineColor || "#7a1020")}"></label><label class="hint" id="f-ec2w" ${b.edges && b.edges.style !== "solid" ? "" : "hidden"}>${b.edges && b.edges.style === "speckle" ? "Flecks" : "Fades to"} <input type="color" id="f-ec2" value="${esc((b.edges && b.edges.c2) || "#111111")}"></label></div></div>
+            <div class="row" id="f-edgeCols" hidden style="margin-top:6px;gap:10px"><label class="hint">Colour <input type="color" id="f-ec1" value="${esc((b.edges && b.edges.c1) || b.spineColor || "#7a1020")}"></label><label class="hint" id="f-ec2w" ${b.edges && b.edges.style !== "solid" ? "" : "hidden"}>${b.edges && b.edges.style === "speckle" ? "Flecks" : "Fades to"} <input type="color" id="f-ec2" value="${esc((b.edges && b.edges.c2) || "#111111")}"></label></div></div>
           <div class="field"><span class="hint">Thickness: <b id="thickVal">${b.thickness ? b.thickness + "%" : "Auto (from page count)"}</b></span><div class="row" style="flex-wrap:nowrap"><input type="range" id="f-thick" min="40" max="180" step="5" value="${b.thickness || 100}"><button class="btn small" id="f-thickAuto">Auto</button></div></div>
           <div class="field"><span class="hint">How it sits on the shelf</span><div class="seg" id="f-pose">${[["stand", "Standing"], ["lean", "Leaning"], ["lie", "Lying flat"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${(b.pose || "stand") === k}">${l}</button>`).join("")}</div></div>
           <div class="field"><span class="hint">Height: <b id="tallVal">${b.height ? b.height + "%" : "Auto"}</b></span><div class="row" style="flex-wrap:nowrap"><input type="range" id="f-tall" min="70" max="120" step="2" value="${b.height || 96}"><button class="btn small" id="f-tallAuto">Auto</button></div></div>
@@ -2581,7 +2582,7 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
         stage({ edgeArt: { key, color: got.color || null } }); toast("Edges added. Tap Save to keep them.");
       };
       const eDel = look.querySelector("#e-del");
-      if (eDel) eDel.onclick = () => stage({ edgeArt: null });
+      if (eDel) eDel.onclick = () => stage({ edgeArt: null, edges: null });
       const ec1 = look.querySelector("#f-ec1"), ec2 = look.querySelector("#f-ec2");
       ec1.onchange = () => { const e0 = edgeNow(); if (e0.style !== "none") stage({ edges: { ...e0, c1: ec1.value } }); };
       ec2.onchange = () => { const e0 = edgeNow(); if (e0.style !== "none") stage({ edges: { ...e0, c2: ec2.value } }); };
