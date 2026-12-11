@@ -1564,7 +1564,7 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
     function step3(now) {
       let moving = false;
       for (let i = 0; i < count; i++) {
-        const target = i === pick ? 1 : 0, v = op3[i] || 0;
+        const target = i === pick ? 1 : moveDrag && i === moveDrag.i ? MOVE_LIFT : 0, v = op3[i] || 0;
         if (v === target && !tw3[i]) continue;
         let t = tw3[i];
         if (!t || t.to !== target) t = tw3[i] = { from: v, to: target, t0: now, dur: (target ? LIFT_MS : DROP_MS) * Math.abs(target - v) };
@@ -1669,6 +1669,7 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
       return -1;
     }
     const slots = [], bookNodes = [];
+    let noTap = false, moveDrag = null; // v547: a long press on a book lets you move it along the row
     // decorations stand in the row between books and get pushed along when a book turns.
     // hold one to lift it and move it anywhere on the shelf, or onto the bin to take it away.
     const shelfIdx = opts.idx || 0;
@@ -1678,10 +1679,11 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
     let drag = null;
     let pileSpans = [], pileTops = []; // where each pile of lying books is, as last laid out
     let userMoved = false; // books only make a sound when you move them, not when the page lays out
-    books.forEach((b, i) => {
+    books.forEach((b0, i0) => {
       const slot = h(`<button type="button" class="slot" tabindex="-1"></button>`);
       // a lying book is never picked by swiping; a tap just opens it
-      slot.onclick = () => (i === front || (b.pose === "lie" && !is3dMode) ? openBook(b.id) : is3dMode ? pick3(i) : goTo(i));
+      // (v547: books can be moved along the row, so a slot always looks up the book that stands in it now)
+      slot.onclick = () => { if (noTap) return; const i = slots.indexOf(slot), b = books[i]; if (!b) return; (i === front || (b.pose === "lie" && !is3dMode) ? openBook(b.id) : is3dMode ? pick3(i) : goTo(i)); };
       // v469: in 3D the book's own place in the row is closed up while it floats; a tap on what is left of it opens its page
       stage.append(slot); slots.push(slot);
     });
@@ -2226,6 +2228,69 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
       scroller.scrollTo({ left: (Math.max(0, Math.min(count - 1, i)) + 1) * STEP, behavior: instant || reduce ? "auto" : "smooth" });
     }
 
+    // v547 (osamu: "tap and hold on a book to move its order in the shelf"): hold a book still for a moment and it rises a little
+    // out of the row; slide your finger and it moves along, the others making room as it passes them; near either end the row
+    // scrolls; let go and the new order is kept (for this shelf, and in your library's order everywhere else)
+    const MOVE_LIFT = 0.14, HOLD_MS = 420;
+    let holdT = 0, holdAt = null;
+    const moveTo = (j) => {
+      const d = moveDrag; if (!d || j === d.i || j < 0 || j >= count) return;
+      const permute = (arr, fill) => { while (arr.length < count) arr.push(fill); const [x] = arr.splice(d.i, 1); arr.splice(j, 0, x); }; // (op3 / tw3 only grow as books move, so fill them out first)
+      permute(books); permute(op3, 0); permute(tw3, null);
+      if (pick >= 0) pick = -1;
+      d.i = j; build(); layout(); soundBookSlide();
+    };
+    const dragAt = (x) => {
+      const d = moveDrag; if (!d || !bookPos.length) return;
+      // the book goes to the place whose middle is nearest the finger
+      let best = d.i, bd = Infinity;
+      for (let k = 0; k < count; k++) { const bp = bookPos[k]; if (!bp) continue; const dd = Math.abs(bp.c - x); if (dd < bd) { bd = dd; best = k; } }
+      if (best !== d.i) moveTo(best);
+    };
+    const edgeScroll = () => {
+      const d = moveDrag; if (!d) return;
+      const v = d.x < 44 ? -(44 - d.x) * 0.35 : d.x > viewW - 44 ? (d.x - (viewW - 44)) * 0.35 : 0;
+      if (v) { scroller.scrollLeft += v; dragAt(d.x); }
+      d.raf = requestAnimationFrame(edgeScroll);
+    };
+    const endMove = () => {
+      const d = moveDrag; if (!d) return;
+      cancelAnimationFrame(d.raf); moveDrag = null; root.classList.remove("moving");
+      if (!anim3) anim3 = requestAnimationFrame(step3);
+      // the library keeps the new order: this shelf's books are written back into the places they held in it
+      const mine = new Set(books.map((b) => b.id)), at = [];
+      state.books.forEach((b, k) => { if (mine.has(b.id)) at.push(k); });
+      if (at.length === books.length) { at.forEach((k, n) => (state.books[k] = byId(books[n].id) || books[n])); save(); }
+      setTimeout(() => (noTap = false), 0);
+    };
+    if (is3dMode) {
+      stage.addEventListener("pointerdown", (e) => {
+        const slot = e.target.closest(".slot"); if (!slot || moveDrag) return;
+        const i = slots.indexOf(slot); if (i < 0 || i === pick) return;
+        holdAt = { x: e.clientX, y: e.clientY, id: e.pointerId, i };
+        clearTimeout(holdT);
+        holdT = setTimeout(() => {
+          if (!holdAt) return;
+          if (pick >= 0) pick3(-1);
+          const r = stage.getBoundingClientRect();
+          moveDrag = { i: holdAt.i, id: holdAt.id, x: holdAt.x - r.left, raf: 0 }; noTap = true; root.classList.add("moving");
+          try { navigator.vibrate && navigator.vibrate(12); } catch (_) {}
+          try { slot.setPointerCapture(holdAt.id); } catch (_) {}
+          if (!anim3) anim3 = requestAnimationFrame(step3);
+          moveDrag.raf = requestAnimationFrame(edgeScroll);
+        }, HOLD_MS);
+      });
+      stage.addEventListener("pointermove", (e) => {
+        if (holdAt && !moveDrag && Math.hypot(e.clientX - holdAt.x, e.clientY - holdAt.y) > 9) { clearTimeout(holdT); holdAt = null; return; }
+        if (!moveDrag || e.pointerId !== moveDrag.id) return;
+        const r = stage.getBoundingClientRect(); moveDrag.x = e.clientX - r.left; dragAt(moveDrag.x);
+      });
+      const up = (e) => { clearTimeout(holdT); holdAt = null; if (moveDrag && e.pointerId === moveDrag.id) endMove(); };
+      stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
+      // while a book is being moved the page and the row must not scroll under the finger (and no long-press menu)
+      stage.addEventListener("touchmove", (e) => { if (moveDrag) e.preventDefault(); }, { passive: false });
+      stage.addEventListener("contextmenu", (e) => { if (holdAt || moveDrag) e.preventDefault(); });
+    }
     ["pointerdown", "wheel", "keydown"].forEach((ev) => scroller.addEventListener(ev, () => (userMoved = true), { passive: true }));
     // freeze the closet glints while a finger is on the shelf so swipes stay smooth
     let swipeT = 0;
