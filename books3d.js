@@ -881,7 +881,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
           if (!it.visible) continue;
           const [a, b, c, d2, e, f2] = it.A, ox = it.ox, oy = it.oy, h = it.h;
           const X0 = -a * ox + c * (h - oy) + e + ox, Y0 = h - oy - (-b * ox + d2 * (h - oy) + f2);
-          rec.outer.matrix.set(a, -c, 0, X0, -b, d2, 0, Y0, 0, 0, 1, 0, 0, 0, 0, 1);
+          rec.outer.matrix.set(a, -c, 0, X0 + (it.dx || 0), -b, d2, 0, Y0, 0, 0, 1, 0, 0, 0, 0, 1); // v548: it.dx = a book being moved along the row, or one sliding aside
           rec.outer.matrixWorldNeedsUpdate = true;
           const turn = 1 - it.open, q = (turn * Math.PI) / 2;
           rec.node.rotation.set(0, -it.open * Math.PI / 2, 0);
@@ -898,7 +898,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
           if (rec.lift > 0.001) {
             rec.node.updateMatrix();
             const rowW = new THREE.Matrix4().multiplyMatrices(rec.outer.matrix, rec.node.matrix), p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3();
-            rowW.decompose(p0, q0, s0); p0.x += it.gapDx || 0;
+            rowW.decompose(p0, q0, s0); p0.x += it.gapDx || 0; // (it.dx is already in the row matrix)
             // where it floats: a short way out past the shelf's front edge, its foot held just above the floor line on screen
             const yaw = LIFT_YAW, zT = H * 0.2, zFoot = zT + (it.w / 2) * Math.sin(yaw) + (it.d / 2) * Math.cos(yaw), want = H * 0.08;
             const yT = eyeY - (eyeY - want) * (Dc - zFoot) / Dc;
