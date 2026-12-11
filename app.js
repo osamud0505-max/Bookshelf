@@ -2530,9 +2530,11 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       // drop each shelf's own light switch, so the shelves follow the main setting again
       const clearShelfSwitches = () => Object.fromEntries(Object.entries(s.shelfDecor || {}).map(([k, v]) => { const { lightsOn, ...rest } = v; return [k, rest]; }));
       const lights = { style: "none", colour: "warm", on: false, ...(s.lights || {}) };
+      // v502: covers are square crops of the tall room picture; how far down each one centres so its best part shows
+      const COVER_Y = { cabin: 100, candle: 22, vampire: 30, teahouse: 12, witch: 25, bratz: 35, forest: 45, academia: 30, closet: 20 };
       const lookTile = (label, set_, key) => {
         // v501 (osamu): each ready-made look shows its own room wall (no shelves) as its cover, from obj/covers/<key>.webp
-        if (key && key !== "minimal" && D.LOOKS[key]) return h(`<span class="lookArt lookCover"><img alt="" loading="lazy" decoding="async" src="obj/covers/${key}.webp"><b style="font-family:${(D.HEAD_FONTS[set_.headFont] || D.HEAD_FONTS.bricolage)[1]}">${esc(label)}</b></span>`);
+        if (key && key !== "minimal" && D.LOOKS[key]) return h(`<span class="lookArt lookCover"><img alt="" loading="lazy" decoding="async" src="obj/covers/${key}.webp" style="object-position:50% ${COVER_Y[key] ?? 50}%"><b style="font-family:${(D.HEAD_FONTS[set_.headFont] || D.HEAD_FONTS.bricolage)[1]}">${esc(label)}</b></span>`);
         const t = THEMES[set_.theme] ? THEMES[set_.theme].t : set_.customBg ? derivePalette(set_.customBg) : THEMES.graphite.t;
         const bd = D.BACKDROPS[set_.backdrop] || D.BACKDROPS.none, mat = D.MATERIALS[set_.shelfMat] || D.MATERIALS.paint;
         const plank = mat.base ? [...mat.tex(), mat.base].join(",") : (set_.shelf || "#34343f");

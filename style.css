@@ -536,7 +536,7 @@ html[data-mat="glass"] .plank { backdrop-filter: blur(6px); -webkit-backdrop-fil
 .lookBtn.mine { display: flex; }
 .lookApply { flex: 1; padding: 0; border: 0; background: none; cursor: pointer; display: block; }
 .lookDel { position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 999px; border: 0; background: rgba(0,0,0,.45); color: #fff; font-size: .7rem; cursor: pointer; }
-.lookArt { position: relative; display: block; aspect-ratio: 3 / 5; background-size: auto; }
+.lookArt { position: relative; display: block; aspect-ratio: 1 / 1; background-size: auto; }
 .lookPlank { position: absolute; left: 0; right: 0; top: 52%; height: 8px; box-shadow: 0 6px 8px -4px rgba(0,0,0,.6); }
 .lookLights { position: absolute; left: 6%; right: 6%; top: calc(52% + 10px); height: 8px; background: radial-gradient(circle, var(--c) 0 2px, transparent 3px) 0 0 / 14px 8px; filter: drop-shadow(0 0 3px var(--c)); }
 .lookArt b { position: absolute; left: 8px; bottom: 6px; right: 8px; padding: 2px 6px; border-radius: 6px; font-size: .95rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
