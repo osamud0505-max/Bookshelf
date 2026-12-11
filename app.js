@@ -768,10 +768,21 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
         const c = document.createElement("canvas"); c.width = W; c.height = H;
         const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
         const id = g.getImageData(0, 0, W, H), px = id.data;
-        for (let i = 0; i < px.length; i += 4) {
-          const r = px[i], gg = px[i + 1], bl = px[i + 2], m = Math.max(r, bl), lead = gg - m;
-          const a = lead <= 28 ? 1 : lead >= 62 ? 0 : 1 - (lead - 28) / 34;
-          if (a < 1) { px[i + 1] = Math.min(gg, m + 10); px[i + 3] = Math.round(a * 255); }
+        // v545 (osamu: a green aurora on the cover was cut out as holes): only the green margin that is joined to the picture's
+        // edges is keyed out; green inside the artwork stays exactly as painted
+        const N = W * H, out = new Uint8Array(N), q = new Int32Array(N); let qh = 0, qt = 0;
+        const lead = (k) => { const i = k * 4; return px[i + 1] - Math.max(px[i], px[i + 2]); };
+        const seed = (k) => { if (!out[k] && px[k * 4 + 1] > 150 && lead(k) > 120) { out[k] = 1; q[qt++] = k; } }; // near-pure screen green only, so the fill can't leak into green art
+        for (let x = 0; x < W; x++) { seed(x); seed((H - 1) * W + x); }
+        for (let y = 0; y < H; y++) { seed(y * W); seed(y * W + W - 1); }
+        while (qh < qt) { const k = q[qh++], x = k % W; if (x > 0) seed(k - 1); if (x < W - 1) seed(k + 1); if (k >= W) seed(k - W); if (k < N - W) seed(k + W); }
+        for (let k = 0; k < N; k++) {
+          // the margin itself, and a soft 1px fringe next to it
+          const edge = out[k] || (k % W > 0 && out[k - 1]) || (k % W < W - 1 && out[k + 1]) || (k >= W && out[k - W]) || (k < N - W && out[k + W]);
+          if (!edge) continue;
+          const i = k * 4, r = px[i], gg = px[i + 1], bl = px[i + 2], m = Math.max(r, bl), ld = gg - m;
+          const al = ld <= 28 ? 1 : ld >= 62 ? 0 : 1 - (ld - 28) / 34;
+          if (al < 1) { px[i + 1] = Math.min(gg, m + 10); px[i + 3] = Math.round(al * 255); }
         }
         g.putImageData(id, 0, 0);
         const op = (x, y) => px[(y * W + x) * 4 + 3] > 200;
