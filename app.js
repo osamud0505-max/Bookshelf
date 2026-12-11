@@ -578,12 +578,18 @@
     spineUrls.set(key, URL.createObjectURL(blob));
   }
   const spineUrl = (b) => (b && b.spineArt && spineUrls.get(b.spineArt.key)) || null;
+  // v536: a book's full cover wrap (back + spine + front, one picture) lives in the same store; b.wrapArt = { key, ar, s0, s1, sar }
+  const wrapUrl = (b) => (b && b.wrapArt && spineUrls.get(b.wrapArt.key)) || null;
+  const artKeys = (b) => [b.spineArt && b.spineArt.key, b.wrapArt && b.wrapArt.key].filter(Boolean);
+  const wrapOf = (b) => (wrapUrl(b) ? [b.wrapArt.s0, b.wrapArt.s1] : null);
+  // v536 (osamu: sprayed edges): b.edges = { style: none | solid | ombre | speckle, c1, c2 }
+  const edgesOf = (b) => (b && b.edges && b.edges.style && b.edges.style !== "none" ? b.edges : null);
   /** Load every stored picture once at start; pictures no book (or the kept pre-restore shelf) points at are thrown away. */
   async function spineLoadAll() {
     try {
       const keys = await spineTx("readonly", (s) => s.getAllKeys()), vals = await spineTx("readonly", (s) => s.getAll());
-      const used = new Set(state.books.map((b) => b.spineArt && b.spineArt.key).filter(Boolean));
-      try { (JSON.parse(localStorage.getItem("shelf.v1.beforeRestore") || "null") || { books: [] }).books.forEach((b) => b.spineArt && used.add(b.spineArt.key)); } catch (e) { /* none kept */ }
+      const used = new Set(state.books.flatMap(artKeys));
+      try { (JSON.parse(localStorage.getItem("shelf.v1.beforeRestore") || "null") || { books: [] }).books.forEach((b) => artKeys(b).forEach((k) => used.add(k))); } catch (e) { /* none kept */ }
       let n = 0;
       keys.forEach((k, i) => { if (used.has(k)) { spineUrls.set(k, URL.createObjectURL(vals[i])); n++; } else spineTx("readwrite", (s) => s.delete(k)).catch(() => {}); });
       return n;
@@ -598,8 +604,8 @@
   /** The painted spines the given books use, as data URLs, for backup files. */
   async function spinesFor(books) {
     const out = {};
-    for (const b of books) {
-      const k = b.spineArt && b.spineArt.key; if (!k || out[k]) continue;
+    for (const b of books) for (const k of artKeys(b)) {
+      if (out[k]) continue;
       try { const blob = await spineTx("readonly", (s) => s.get(k)); if (blob) out[k] = await blobToDataUrl(blob); } catch (e) { /* skip */ }
     }
     return out;
@@ -677,6 +683,67 @@ Shape: the spine stands upright in the centre of the image and fills about 90% o
 Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no shadow, no gradient, no green reflections on the book. Portrait image, 9:16.`;
   }
 
+  /** v536 (osamu): a Gemini prompt for the book's whole cover laid out flat: back, spine and front side by side. */
+  function wrapPrompt(b) {
+    const { h: hh, w, d } = dims({ ...b, spineArt: null, wrapArt: null }, 230);
+    const tot = 2 * w + d, pct = Math.round((d / tot) * 100);
+    return `Make the full printed cover of the book "${b.title}"${b.author ? ` by ${b.author}` : ""}, laid out completely flat and seen straight on, like a printer's cover proof: BACK cover on the left, SPINE in the middle, FRONT cover on the right, all joined as one piece. Use the attached front cover as the reference for the front: same art, colours, typefaces and edition. Carry the same style round the spine and the back so all three read as one design.
+
+${b.binding === "paper" ? "This is a PAPERBACK: printed card, flat square spine." : "This is a HARDCOVER: printed case, slightly rounded spine."} Make it look like a real, gently read copy: realistic, soft rubbed corners, faint scuffs. Not an illustration of a book, the flat cover itself.
+
+Spine: about ${pct}% of the total width, exactly in the centre, with the title "${b.title}"${b.author ? ` and the author "${b.author.split(",")[0].trim()}"` : ""} running top to bottom, spelled exactly.
+Back cover: same width and height as the front, the same design and border as the front, with only the title and author on it. No paragraphs of text, no quotes, no barcode, no price.
+
+Size: the whole cover is ${tot} wide by ${hh} tall (each cover about ${w} wide, the spine about ${d} wide). Fill about 94% of the image width with it, centred.
+Background: flat pure green #00FF00 above and below, evenly lit, no shadow, no gradient, no green on the cover. Landscape image, 16:9.`;
+  }
+  /** v536: cut the full cover wrap out of Gemini's picture (green keyed out) and find the spine's two edges in it. */
+  function wrapFromPhoto(file, b) {
+    return new Promise((resolve) => {
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const sc = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+        const W = Math.round(img.naturalWidth * sc), H = Math.round(img.naturalHeight * sc);
+        const c = document.createElement("canvas"); c.width = W; c.height = H;
+        const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
+        const id = g.getImageData(0, 0, W, H), px = id.data;
+        for (let i = 0; i < px.length; i += 4) {
+          const r = px[i], gg = px[i + 1], bl = px[i + 2], m = Math.max(r, bl), lead = gg - m;
+          const a = lead <= 28 ? 1 : lead >= 62 ? 0 : 1 - (lead - 28) / 34;
+          if (a < 1) { px[i + 1] = Math.min(gg, m + 10); px[i + 3] = Math.round(a * 255); }
+        }
+        g.putImageData(id, 0, 0);
+        const op = (x, y) => px[(y * W + x) * 4 + 3] > 200;
+        const colOk = (x) => { let n = 0; for (let y = 0; y < H; y += 2) if (op(x, y)) n++; return n > H * 0.2; };
+        let x0 = 0, x1 = W - 1; while (x0 < W && !colOk(x0)) x0++; while (x1 > x0 && !colOk(x1)) x1--;
+        const rowOk = (y) => { let n = 0; for (let x = x0; x <= x1; x += 2) if (op(x, y)) n++; return n > (x1 - x0) * 0.25; };
+        let y0 = 0, y1 = H - 1; while (y0 < H && !rowOk(y0)) y0++; while (y1 > y0 && !rowOk(y1)) y1--;
+        const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+        if (cw < 40 || ch < 40 || cw / ch < 1.1) return resolve(null);
+        const k = Math.min(1, 2400 / cw), o = document.createElement("canvas"); o.width = Math.round(cw * k); o.height = Math.round(ch * k);
+        const og = o.getContext("2d", { willReadFrequently: true }); og.drawImage(c, x0, y0, cw, ch, 0, 0, o.width, o.height);
+        // where the spine should be: the covers keep the book's shape, the spine takes the rest, in the middle
+        const { h: bh, w: bw, d: bd } = dims({ ...b, spineArt: null, wrapArt: null }, 230), OW = o.width, OH = o.height;
+        let sp = OW - 2 * OH * (bw / bh); if (!(sp > OW * 0.02 && sp < OW * 0.3)) sp = OW * (bd / (2 * bw + bd));
+        let s0 = (OW - sp) / 2, s1 = (OW + sp) / 2;
+        // then each edge is moved onto the strongest straight up-and-down line close by (the fold, or where the art changes)
+        const dat = og.getImageData(0, 0, OW, OH).data, diff = new Float32Array(OW);
+        for (let x = 0; x < OW - 1; x++) { let t = 0, n = 0; for (let y = Math.floor(OH * 0.08); y < OH * 0.92; y += 3) { const i = (y * OW + x) * 4; t += Math.abs(dat[i] - dat[i + 4]) + Math.abs(dat[i + 1] - dat[i + 5]) + Math.abs(dat[i + 2] - dat[i + 6]); n++; } diff[x] = t / n; }
+        const snap = (e) => { const r = Math.round(OW * 0.015), a = Math.max(1, Math.round(e) - r), z = Math.min(OW - 2, Math.round(e) + r); let best = Math.round(e), bv = 0; const vals = [];
+          for (let x = a; x <= z; x++) { vals.push(diff[x]); if (diff[x] > bv) { bv = diff[x]; best = x; } } vals.sort((p, q) => p - q); return bv > vals[vals.length >> 1] * 2.5 ? best + 1 : e; };
+        const n0 = snap(s0), n1 = snap(s1); if (n1 - n0 > OW * 0.015 && n1 - n0 < OW * 0.35) { s0 = n0; s1 = n1; }
+        const mid = og.getImageData(Math.floor(s0), Math.floor(OH * 0.1), Math.max(1, Math.floor(s1 - s0)), Math.floor(OH * 0.8)).data;
+        let R = 0, G = 0, B = 0, n = 0; for (let i = 0; i < mid.length; i += 16) { R += mid[i]; G += mid[i + 1]; B += mid[i + 2]; n++; }
+        const hex = n ? "#" + [R, G, B].map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join("") : null;
+        const done = (blob) => resolve(blob ? { blob, ar: OW / OH, s0: +(s0 / OW).toFixed(4), s1: +(s1 / OW).toFixed(4), sar: +((s1 - s0) / OH).toFixed(4), color: hex } : null);
+        o.toBlob((bw2) => (bw2 && bw2.type === "image/webp" ? done(bw2) : o.toBlob(done, "image/jpeg", 0.9)), "image/webp", 0.9);
+      };
+      img.src = url;
+    });
+  }
+
   // v470 (osamu): spines come only from Gemini by hand (Prompt for Gemini + Upload spine); the in-app key painter is gone
   try { localStorage.removeItem("shelf.gemini.v1"); } catch (e) { /* private mode */ }
 
@@ -689,6 +756,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
     let d = Math.max(8, Math.round(Math.max(24, Math.min(62, 14 + pages / 14)) * (hh / 230) * (b.thickness || 100) / 100));
     // a painted spine sets the thickness from its own shape
     if (b.spineArt && b.spineArt.ar) d = Math.max(6, Math.round(hh * Math.min(0.45, b.spineArt.ar) * (b.thickness || 100) / 100));
+    else if (b.wrapArt && b.wrapArt.sar) d = Math.max(6, Math.round(hh * Math.min(0.45, b.wrapArt.sar) * (b.thickness || 100) / 100));
     return { h: hh, w, d };
   }
 
@@ -818,7 +886,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
   // one book's 3D description at a given size, for the book page and the spine preview
   function book3dOpts(b, base) {
     const D_ = dims(b, base), fk = FONTS[b.spineFont] ? b.spineFont : FONTS[state.settings.spineFont] ? state.settings.spineFont : "classic";
-    return { h: D_.h, w: D_.w, d: D_.d, color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor),
+    return { h: D_.h, w: D_.w, d: D_.d, color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor), wrapUrl: wrapUrl(b), wrap: wrapOf(b), edges: edgesOf(b),
       font: FONTS[fk], title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h) };
   }
   const can3d = () => !!(window.Books3D && window.Books3D.ready() && !window.Books3D.failed);
@@ -1882,7 +1950,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
             ox: base[i] * (isNaN(to[0]) ? 0.5 : to[0]), oy: D_.h * (isNaN(to[1]) ? 0.5 : to[1]),
             rec: parseFloat(slot.style.getPropertyValue("--rec") || 0) * 2, visible: slot.style.visibility !== "hidden" || op3[i] > 0,
             lift: is3dMode ? op3[i] || 0 : 0, gapDx: (widths[i] - fullW[i]) / 2, pile: groupOf.has(i), ride: groupOf.has(i) && i < groupOf.get(i).end ? pileRide(D_.d) : 0,
-            color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor), font: FONTS[fk],
+            color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor), font: FONTS[fk], wrapUrl: wrapUrl(b), wrap: wrapOf(b), edges: edgesOf(b),
             title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h) });
         }
         try {
@@ -2182,7 +2250,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
   function openBook(id) {
     const sheet = document.getElementById("bookSheet");
     let draft = {};
-    let promptOpen = false;
+    let promptOpen = false, wrapOpen = false;
     const dirty = () => Object.keys(draft).length > 0;
     const view = () => { const b = byId(id); return b ? { ...b, ...draft } : null; };
     let bar = null;
@@ -2301,6 +2369,17 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
             </div>
             <p class="hint" id="s-msg"></p>
           </div>
+          <div class="field paintSpine"><span class="hint">Full cover (back, spine and front)</span>
+            <div class="row"><button type="button" class="btn small primary" id="w-gen" aria-expanded="${wrapOpen}">Prompt for Gemini</button><label class="btn small" for="w-up">${wrapUrl(b) ? "Upload a new cover" : "Upload cover"}<input type="file" id="w-up" accept="image/*" hidden></label>${b.wrapArt ? `<button type="button" class="linkBtn" id="w-del">Remove</button>` : ""}</div>
+            <div id="w-prompt" ${wrapOpen ? "" : "hidden"}>
+              <p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture here. It goes round the whole book: back, spine and front. A spine picture, if the book has one, still wins on the spine.</p>
+              <textarea class="input" id="w-text" rows="7" readonly spellcheck="false"></textarea>
+              <div class="row" style="margin-top:6px"><button type="button" class="btn small primary" id="w-copy">Copy prompt</button></div>
+            </div>
+            <p class="hint" id="w-msg"></p>
+          </div>
+          <div class="field"><span class="hint">Sprayed edges</span><div class="seg" id="f-edge">${[["none", "None"], ["solid", "Solid"], ["ombre", "Ombré"], ["speckle", "Speckled"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${((b.edges && b.edges.style) || "none") === k}">${l}</button>`).join("")}</div>
+            <div class="row" id="f-edgeCols" ${edgesOf(b) ? "" : "hidden"} style="margin-top:6px;gap:10px"><label class="hint">Colour <input type="color" id="f-ec1" value="${esc((b.edges && b.edges.c1) || b.spineColor || "#7a1020")}"></label><label class="hint" id="f-ec2w" ${b.edges && b.edges.style !== "solid" ? "" : "hidden"}>${b.edges && b.edges.style === "speckle" ? "Flecks" : "Fades to"} <input type="color" id="f-ec2" value="${esc((b.edges && b.edges.c2) || "#111111")}"></label></div></div>
           <div class="field"><span class="hint">Thickness: <b id="thickVal">${b.thickness ? b.thickness + "%" : "Auto (from page count)"}</b></span><div class="row" style="flex-wrap:nowrap"><input type="range" id="f-thick" min="40" max="180" step="5" value="${b.thickness || 100}"><button class="btn small" id="f-thickAuto">Auto</button></div></div>
           <div class="field"><span class="hint">How it sits on the shelf</span><div class="seg" id="f-pose">${[["stand", "Standing"], ["lean", "Leaning"], ["lie", "Lying flat"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${(b.pose || "stand") === k}">${l}</button>`).join("")}</div></div>
           <div class="field"><span class="hint">Height: <b id="tallVal">${b.height ? b.height + "%" : "Auto"}</b></span><div class="row" style="flex-wrap:nowrap"><input type="range" id="f-tall" min="70" max="120" step="2" value="${b.height || 96}"><button class="btn small" id="f-tallAuto">Auto</button></div></div>
@@ -2329,6 +2408,34 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
       };
       const sDel = look.querySelector("#s-del");
       if (sDel) sDel.onclick = () => stage({ spineArt: null });
+      // v536: the full cover wrap (back + spine + front)
+      const wMsg = look.querySelector("#w-msg"), wText = look.querySelector("#w-text");
+      wText.value = wrapPrompt(view());
+      look.querySelector("#w-gen").onclick = () => { wrapOpen = !wrapOpen; look.querySelector("#w-prompt").hidden = !wrapOpen; look.querySelector("#w-gen").setAttribute("aria-expanded", wrapOpen); if (wrapOpen) wText.value = wrapPrompt(view()); };
+      look.querySelector("#w-copy").onclick = async () => {
+        let ok = false;
+        try { await navigator.clipboard.writeText(wText.value); ok = true; } catch (e) { wText.focus(); wText.select(); try { ok = document.execCommand("copy"); } catch (e2) { /* manual */ } }
+        toast(ok ? "Prompt copied. Paste it into Gemini with the cover." : "Select the prompt and copy it");
+      };
+      look.querySelector("#w-up").onchange = async (e) => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        wMsg.textContent = "Cutting out the cover…";
+        const got = await wrapFromPhoto(f, view());
+        if (!got) { wMsg.textContent = "Couldn't find a whole cover in that picture. It needs to lie flat on a plain green background, wider than it is tall."; return; }
+        const key = `wr-${id}-${Date.now().toString(36)}`;
+        try { await spinePut(key, got.blob); } catch (err) { wMsg.textContent = "This browser wouldn't store the picture."; return; }
+        const patch = { wrapArt: { key, ar: +got.ar.toFixed(4), s0: got.s0, s1: got.s1, sar: got.sar } };
+        if (got.color && !view().spineManual && !view().spineArt) patch.spineColor = got.color;
+        wrapOpen = false; stage(patch); toast("Cover added. Tap Save to keep it.");
+      };
+      const wDel = look.querySelector("#w-del");
+      if (wDel) wDel.onclick = () => stage({ wrapArt: null });
+      // v536: sprayed edges
+      const edgeNow = () => view().edges || { style: "none", c1: view().spineColor || "#7a1020", c2: "#111111" };
+      look.querySelectorAll("#f-edge button").forEach((btn) => (btn.onclick = () => { const e0 = edgeNow(); stage({ edges: btn.dataset.v === "none" ? null : { style: btn.dataset.v, c1: e0.c1 || view().spineColor || "#7a1020", c2: e0.c2 || "#111111" } }); }));
+      const ec1 = look.querySelector("#f-ec1"), ec2 = look.querySelector("#f-ec2");
+      ec1.onchange = () => { const e0 = edgeNow(); if (e0.style !== "none") stage({ edges: { ...e0, c1: ec1.value } }); };
+      ec2.onchange = () => { const e0 = edgeNow(); if (e0.style !== "none") stage({ edges: { ...e0, c2: ec2.value } }); };
       const preview = look.querySelector(".lookPreview");
       // v428 (osamu): the spine preview is the 3D book too, turned so its spine faces you, drawn with the design being made
       let pv3 = null;
