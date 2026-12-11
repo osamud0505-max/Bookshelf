@@ -683,9 +683,12 @@ vec2 gLayer(vec3 p, float d, float sz) {
     const easeOut = (t) => 1 - Math.pow(1 - t, 3), easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     function applyLift(rec, now) {
       const L = rec.lift, A = rec.liftFrom, T = rec.liftTo; if (!A) return;
-      const zK = easeOut(clamp01(L / 0.5)), mK = easeIO(clamp01((L - 0.12) / 0.88)), hold = mK * mK, t = now / 1000;
+      const zK = easeOut(clamp01((L - 0.06) / 0.5)), mK = easeIO(clamp01((L - 0.12) / 0.88)), hold = mK * mK, t = now / 1000;
+      // v534 (osamu: the book's bottom got cut by the shelf front while it came out / went back): it rises as fast as it slides
+      // forward (yK leads zK), so its foot never dips past the front edge of the shelf floor
+      const yK = easeOut(clamp01(L / 0.42));
       const bob = Math.sin(t * 1.9) * T.H * 0.012 * hold, sway = Math.sin(t * 1.3 + 0.7) * 0.035 * hold;
-      _p.set(A.p.x + (T.x - A.p.x) * mK, A.p.y + (T.y - A.p.y) * mK + Math.sin(Math.PI * mK) * T.H * 0.06 + bob, A.p.z + (T.z - A.p.z) * zK);
+      _p.set(A.p.x + (T.x - A.p.x) * mK, A.p.y + (T.y - A.p.y) * yK + Math.sin(Math.PI * mK) * T.H * 0.06 + bob, A.p.z + (T.z - A.p.z) * zK);
       _qT.setFromEuler(_e.set(-0.05, -Math.PI / 2 - LIFT_YAW + sway, LIFT_ROLL, "XYZ"));
       _q.copy(A.q).slerp(_qT, mK);
       rec.outer.matrix.compose(_p, _q, _sc.setScalar(1 + (T.s - 1) * mK)); rec.outer.matrixWorldNeedsUpdate = true;
