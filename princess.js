@@ -261,24 +261,31 @@
       gr = o.createRadialGradient(h.cx, h.cy, w * 0.2, h.cx, h.cy, w * 0.95);
       gr.addColorStop(0, `rgba(255,90,200,${0.32 * br})`); gr.addColorStop(0.5, `rgba(255,60,180,${0.12 * br})`); gr.addColorStop(1, "rgba(255,60,180,0)");
       o.fillStyle = gr; o.beginPath(); o.arc(h.cx, h.cy, w * 0.95, 0, 6.2832); o.fill();
-      // glitter pouring out of the hole: born inside, drifting out and down, twinkling
-      while (h.sp.length < 14) {
-        const a = Math.random() * 6.2832, sp = 4 + Math.random() * 10;
-        h.sp.push({ x: h.cx + (Math.random() - 0.5) * w * 0.5, y: h.cy + (Math.random() - 0.5) * H * 0.4, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp * 0.6 + 6,
-          t0: now - Math.random() * 900, life: 900 + Math.random() * 1100, white: Math.random() < 0.45, star: Math.random() < 0.3, tw: 8 + Math.random() * 10 });
+      // v561 (osamu's glitter-lights clip): dense glitter that flickers like a sparkle GIF: every ~90 ms each point picks a new
+      // brightness, many off, some lit, some flaring into long cross-shaped stars (wider than tall), pink with white-hot cores.
+      // Points cover the glass and its rim, and a short sparkling trail drips out of the heart's tip
+      if (!h.pts) {
+        h.pts = []; const tmp = o; // sample points inside the heart outline
+        while (h.pts.length < 34) { const x = h.x0 + Math.random() * w, y = h.y0 + Math.random() * H; heartPath(tmp, h); if (tmp.isPointInPath(x * r.dpr, (y + OUT) * r.dpr)) h.pts.push({ x, y }); }
+        for (let k = 0; k < 18; k++) { const t = k / 18 * 6.2832, rx = w * 0.5, ry = H * 0.5; // round the rim
+          h.pts.push({ x: h.cx + Math.sin(t) * rx * 1.02, y: h.cy - 1 - Math.cos(t) * ry * (Math.cos(t) > 0 ? 0.75 : 1.02) }); }
+        for (let k = 0; k < 7; k++) h.pts.push({ x: h.cx + (Math.random() - 0.5) * 2, y: h.y1 + 3 + k * 3.2, drip: true });
+        h.step = -1;
       }
-      for (let j = h.sp.length - 1; j >= 0; j--) {
-        const s = h.sp[j], t = (now - s.t0) / s.life;
-        if (t >= 1) { h.sp.splice(j, 1); continue; }
-        const sec = (now - s.t0) / 1000, x = s.x + s.vx * sec, y = s.y + s.vy * sec + 5 * sec * sec;
-        const a = Math.sin(t * Math.PI) * (0.55 + 0.45 * Math.abs(Math.sin(now / 1000 * s.tw))), col = s.white ? "255,255,255" : "255,120,220";
-        o.fillStyle = `rgba(${col},${a})`; o.beginPath(); o.arc(x, y, 0.5 + a * 0.55, 0, 6.2832); o.fill();
-        if (s.star) {
-          const L = 1.8 + a * 4; o.fillStyle = `rgba(${col},${a * 0.9})`;
-          o.fillRect(x - L, y - 0.3, L * 2, 0.6); o.fillRect(x - 0.3, y - L, 0.6, L * 2);
-          const gl = o.createRadialGradient(x, y, 0, x, y, L * 0.8); gl.addColorStop(0, `rgba(${col},${a * 0.5})`); gl.addColorStop(1, `rgba(${col},0)`);
-          o.fillStyle = gl; o.beginPath(); o.arc(x, y, L * 0.8, 0, 6.2832); o.fill();
-        }
+      const step = Math.floor(now / 90);
+      if (step !== h.step) { h.step = step; for (const p of h.pts) { const q = Math.random(); p.v = q < 0.42 ? 0 : q < 0.82 ? 0.35 + Math.random() * 0.4 : 1; p.white = Math.random() < 0.4; } }
+      for (const p of h.pts) {
+        if (!p.v) continue;
+        const col = p.white ? "255,255,255" : "255,70,200", a = p.v * (p.drip ? 0.85 : 1);
+        if (p.v < 1) { o.fillStyle = `rgba(${col},${a})`; o.beginPath(); o.arc(p.x, p.y, 0.7 + a * 0.6, 0, 6.2832); o.fill(); continue; }
+        const Lx = 7 + Math.random() * 6, Ly = Lx * 0.6;
+        let gl = o.createRadialGradient(p.x, p.y, 0, p.x, p.y, 4.5); gl.addColorStop(0, `rgba(${col},.75)`); gl.addColorStop(1, `rgba(${col},0)`);
+        o.fillStyle = gl; o.beginPath(); o.arc(p.x, p.y, 4.5, 0, 6.2832); o.fill();
+        let lg = o.createLinearGradient(p.x - Lx, 0, p.x + Lx, 0); lg.addColorStop(0, `rgba(${col},0)`); lg.addColorStop(0.5, `rgba(${col},1)`); lg.addColorStop(1, `rgba(${col},0)`);
+        o.fillStyle = lg; o.fillRect(p.x - Lx, p.y - 0.6, Lx * 2, 1.2);
+        lg = o.createLinearGradient(0, p.y - Ly, 0, p.y + Ly); lg.addColorStop(0, `rgba(${col},0)`); lg.addColorStop(0.5, `rgba(${col},1)`); lg.addColorStop(1, `rgba(${col},0)`);
+        o.fillStyle = lg; o.fillRect(p.x - 0.6, p.y - Ly, 1.2, Ly * 2);
+        o.fillStyle = "#fff"; o.beginPath(); o.arc(p.x, p.y, 1.1, 0, 6.2832); o.fill();
       }
       o.restore();
     }
