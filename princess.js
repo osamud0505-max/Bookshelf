@@ -50,6 +50,46 @@
     return { pts, jewels };
   }
 
+  // ---- v553: osamu's own Gemini rhinestone pictures for the main title and the four built-in shelves. Each picture comes with
+  // its stones (found offline by sources in project files princess/titles: centre + radius, as fractions of the width), so the
+  // sparkle lands on real stones. Other shelf names keep the drawn stones below
+  const PICS = { "reading": "reading", "to read": "toread", "read": "read", "did not finish": "dnf" };
+  const PIC_V = 1, picCache = new Map();
+  function picData(name) {
+    if (picCache.has(name)) return picCache.get(name);
+    const img = new Image(); img.decoding = "async"; img.src = `obj/pr-t-${name}.webp?v=${PIC_V}`;
+    const pr = Promise.all([fetch(`obj/pr-t-${name}.json?v=${PIC_V}`).then((r) => r.json()), img.decode().then(() => img)]);
+    picCache.set(name, pr); return pr;
+  }
+  function picName(el) {
+    if (el.classList.contains("title")) return "princess";
+    const tb = textBox(el); return tb ? PICS[tb.text.trim().toLowerCase()] || null : null;
+  }
+  function buildPic(el, name, key, data, img) {
+    const main = name === "princess";
+    // one stone size for every title so they match: a median stone is R css px across its radius
+    const R = main ? 2.5 : 1.75, cssW = Math.round(R / data.med), cssH = Math.round(cssW / data.ar), pad = 14;
+    const dpr = Math.min(3, devicePixelRatio || 1);
+    const box = document.createElement("span"); box.className = "prPicBox"; box.setAttribute("aria-hidden", "true");
+    box.style.cssText = `width:${cssW}px;height:${cssH}px`;
+    const cv = document.createElement("canvas"); cv.className = "prStones";
+    cv.width = Math.round((cssW + pad * 2) * dpr); cv.height = Math.round((cssH + pad * 2) * dpr);
+    cv.style.cssText = `width:${cssW + pad * 2}px;height:${cssH + pad * 2}px;left:${-pad}px;top:${-pad}px`;
+    box.append(cv); el.prepend(box); el.classList.add("prPic");
+    const stones = data.s.map(([x, y, r]) => ({ x: pad + x * cssW, y: pad + y * cssW, r: r * cssW, ph: Math.random() * 6.28 }));
+    let jewels = [];
+    if (main) { // the crown's big tip stones glint on their own
+      const big = stones.filter((s) => s.r >= data.med * cssW * 1.3 && s.y < pad + cssH * 0.55).sort((a, b) => a.y - b.y);
+      jewels = big.slice(0, 5);
+    }
+    const set = document.createElement("canvas"); set.width = cv.width; set.height = cv.height;
+    { const sg = set.getContext("2d"); sg.drawImage(img, pad * dpr, pad * dpr, cssW * dpr, cssH * dpr); }
+    const rec = { set, setAlpha: 1, el, cv, box, ctx: cv.getContext("2d"), dpr, cssW: cssW + pad * 2, cssH: cssH + pad * 2, stones, jewels, plainStones: true,
+      fs: main ? 40 : 26, key, t0: performance.now() - Math.random() * SWEEP_MS, vis: true };
+    if (io) io.observe(el);
+    return rec;
+  }
+
   function textBox(el) {
     // the words only, not the count beside them
     const r = document.createRange(); let tn = null;
@@ -133,7 +173,7 @@
 
   function draw(rec, now) {
     const g = rec.ctx, dpr = rec.dpr;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, rec.cv.width, rec.cv.height); g.globalAlpha = 0.75; g.drawImage(rec.set, 0, 0); g.globalAlpha = 1;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, rec.cv.width, rec.cv.height); g.globalAlpha = rec.setAlpha || 0.75; g.drawImage(rec.set, 0, 0); g.globalAlpha = 1;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     // the sweep: a band of light that travels left to right over SWEEP_MS * .55, then rests
     const t = ((now - rec.t0) % SWEEP_MS) / SWEEP_MS, run = t / 0.55, live = run <= 1;
@@ -143,9 +183,11 @@
       const near = live ? Math.max(0, 1 - Math.abs(s.x - bandX) / bandW) : 0;
       const tw = 0.5 + 0.5 * Math.sin(now / 900 + s.ph); // every stone breathes a little on its own
       const lit = Math.min(1, near * 1.15 + tw * 0.12);
-      const sp = sprite(s.r * dpr);
-      g.globalAlpha = 0.86 + lit * 0.14;
-      g.drawImage(sp.c, s.x - sp.R / dpr, s.y - sp.R / dpr, (sp.R * 2) / dpr, (sp.R * 2) / dpr);
+      if (!rec.plainStones) {
+        const sp = sprite(s.r * dpr);
+        g.globalAlpha = 0.86 + lit * 0.14;
+        g.drawImage(sp.c, s.x - sp.R / dpr, s.y - sp.R / dpr, (sp.R * 2) / dpr, (sp.R * 2) / dpr);
+      }
       if (lit > 0.05) {
         g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = lit * 0.75;
         const gr = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 2.6);
@@ -163,21 +205,34 @@
 
   function loop(now) {
     raf = 0; if (!on) return;
-    for (const rec of live.values()) if (rec.vis && rec.cv.isConnected) draw(rec, now);
+    for (const rec of live.values()) if (rec.ctx && rec.vis && rec.cv.isConnected) draw(rec, now);
     if (!reduce.matches) raf = requestAnimationFrame(loop);
   }
 
   function scan() {
     if (!on) return;
     for (const el of document.querySelectorAll(".title, .sectionTitle")) {
+      const pn = picName(el), old = live.get(el);
+      if (pn) {
+        const key = "pic:" + pn;
+        if (old && old.key === key && old.cv.isConnected) continue;
+        if (old && old.pending === key) continue;
+        if (old) { (old.box || old.cv).remove(); live.delete(el); el.classList.remove("prPic"); }
+        live.set(el, { pending: key, cv: { isConnected: true, remove() {} } });
+        picData(pn).then(([data, img]) => {
+          const cur = live.get(el); if (!on || !cur || cur.pending !== key || !el.isConnected) return;
+          live.set(el, buildPic(el, pn, key, data, img)); if (!raf) raf = requestAnimationFrame(loop);
+        }, () => { live.delete(el); });
+        continue;
+      }
+      el.classList.remove("prPic");
       const tb = textBox(el), fs = parseFloat(getComputedStyle(el).fontSize);
       const key = tb ? tb.text + "|" + fs + "|" + Math.round(tb.rect.width) : "";
-      const old = live.get(el);
       if (old && old.key === key && old.cv.isConnected) continue;
-      if (old) { old.cv.remove(); live.delete(el); }
+      if (old) { (old.box || old.cv).remove(); live.delete(el); }
       const rec = key ? build(el) : null; if (rec) live.set(el, rec);
     }
-    for (const [el, rec] of live) if (!el.isConnected) { rec.cv.remove(); live.delete(el); if (io) io.unobserve(el); }
+    for (const [el, rec] of live) if (!el.isConnected) { (rec.box || rec.cv).remove(); live.delete(el); if (io) io.unobserve(el); }
     if (!raf) raf = requestAnimationFrame(loop);
   }
 
@@ -187,7 +242,7 @@
     const want = isOn();
     if (want === on) { if (on) soon(); return; }
     on = want;
-    if (!on) { for (const rec of live.values()) rec.cv.remove(); live.clear(); cancelAnimationFrame(raf); raf = 0; return; }
+    if (!on) { for (const [el, rec] of live) { (rec.box || rec.cv).remove(); el.classList.remove("prPic"); } live.clear(); cancelAnimationFrame(raf); raf = 0; return; }
     if (!io && "IntersectionObserver" in window) io = new IntersectionObserver((es) => { for (const e of es) { const r = live.get(e.target); if (r) r.vis = e.isIntersecting; } });
     const go = () => soon();
     if (document.fonts && document.fonts.load) document.fonts.load(`${WEIGHT} 32px ${FONT}`).then(go, go); else go();
@@ -195,7 +250,7 @@
 
   new MutationObserver(setOn).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bdk"] });
   const startBody = () => {
-    new MutationObserver((ms) => { if (!on) return; for (const m of ms) if (m.target.nodeType === 1 && !(m.target.classList && m.target.classList.contains("prStones"))) { for (const n of m.addedNodes) if (n.nodeType === 1 && n.className !== "prStones") { soon(); return; } if (m.type === "characterData") { soon(); return; } } })
+    new MutationObserver((ms) => { if (!on) return; for (const m of ms) if (m.target.nodeType === 1 && !(m.target.classList && m.target.classList.contains("prStones"))) { for (const n of m.addedNodes) if (n.nodeType === 1 && n.className !== "prStones" && n.className !== "prPicBox") { soon(); return; } if (m.type === "characterData") { soon(); return; } } })
       .observe(document.body, { childList: true, subtree: true, characterData: true });
     addEventListener("resize", soon);
     setOn();

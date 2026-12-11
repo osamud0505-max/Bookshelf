@@ -3555,3 +3555,8 @@ html[data-bdk="closet"] .sectionTitle { font-size: 2.1rem; }
 html[data-bdk="closet"] :is(.title, .sectionTitle)[data-text]::before { display: none !important; }
 html[data-bdk="closet"] .sectionTitle .count { -webkit-text-fill-color: #ffe6f3 !important; color: #ffe6f3 !important; position: relative; z-index: 1; }
 .prStones { position: absolute; pointer-events: none; z-index: 0; }
+/* v553: osamu's rhinestone pictures as the titles (princess.js); the words stay for screen readers at size 0 */
+html[data-bdk="closet"] :is(.title, .sectionTitle).prPic { font-size: 0 !important; line-height: 0; margin-block: 0 !important; padding-block: 0 !important; }
+html[data-bdk="closet"] .title.prPic { margin-top: 8px !important; }
+.prPicBox { display: inline-block; position: relative; vertical-align: middle; }
+html[data-bdk="closet"] .sectionTitle.prPic .count { font-size: 1.02rem; margin-left: 6px; vertical-align: middle; }
