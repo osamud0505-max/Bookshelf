@@ -3569,3 +3569,5 @@ html[data-bdk="closet"] .sectionTitle.prPic .count { font-size: 1.02rem; margin-
 html[data-bdk="closet"] { --uFont: 'Princess Sofia C', 'Princess Sofia', 'Playfair Display', cursive; --uSmallFont: 'Princess Sofia C', 'Princess Sofia', 'Playfair Display', cursive; }
 html[data-bdk="closet"] .searchBox .input { text-indent: .25em; }
 html[data-bdk="closet"] .searchBox .input::placeholder { text-indent: .25em; }
+/* v559: the twinkling light inside the shelf hearts (princess.js), behind the heart apron (plank::after, z 1) */
+.prHearts { position: absolute; left: 0; top: 0; height: 60px; z-index: 1; pointer-events: none; mix-blend-mode: screen; }

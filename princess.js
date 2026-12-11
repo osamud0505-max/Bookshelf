@@ -204,9 +204,67 @@
     for (const j of rec.jewels) { const a = 0.35 + 0.65 * Math.max(0, Math.sin(now / 1400 + j.ph)); star(g, j.x, j.y, rec.fs * 0.2 * (0.7 + a * 0.3), a); }
   }
 
+
+  // ---- v559 (osamu: light and shine inside the shelf hearts, like their twinkling glitter-lights clip): a canvas behind the
+  // heart apron of every shelf (so it only shows through the heart holes) with a soft pink glow and glitter that twinkles in
+  // pink and white, a few specks flaring into little star crosses. The apron tile is 59.8 x 60 px, repeated "round", and its
+  // heart hole spans x 18.1-43.5, y 14.8-36.3 of a tile
+  const TILE = 59.8, HX0 = 18.1, HX1 = 43.5, HY0 = 14.8, HY1 = 36.3;
+  const hearts = new Map(); // plank -> rec
+  function heartRec(pl) {
+    const W = pl.clientWidth; if (W < 40) return null;
+    const n = Math.max(1, Math.round(W / TILE)), tw = W / n, dpr = Math.min(2, devicePixelRatio || 1);
+    const cv = document.createElement("canvas"); cv.className = "prHearts"; cv.setAttribute("aria-hidden", "true");
+    cv.width = Math.round(W * dpr); cv.height = Math.round(60 * dpr); cv.style.width = W + "px";
+    pl.prepend(cv);
+    const holes = [];
+    for (let i = 0; i < n; i++) {
+      const k = tw / TILE, x0 = i * tw + HX0 * k, x1 = i * tw + HX1 * k;
+      holes.push({ x0, x1, y0: HY0, y1: HY1, cx: (x0 + x1) / 2, cy: (HY0 + HY1) / 2 + 1, ph: Math.random() * 6.28, sp: [] });
+    }
+    return { pl, cv, ctx: cv.getContext("2d"), dpr, W, holes, last: 0 };
+  }
+  function drawHearts(r, now) {
+    if (now - r.last < 33) return; r.last = now; // ~30 fps is plenty for twinkles
+    const g = r.ctx; g.setTransform(r.dpr, 0, 0, r.dpr, 0, 0); g.clearRect(0, 0, r.W, 60);
+    for (const h of r.holes) {
+      // the light: a pink glow filling the heart, breathing slowly
+      const br = 0.72 + 0.18 * Math.sin(now / 1300 + h.ph), rw = (h.x1 - h.x0) * 0.62;
+      let gr = g.createRadialGradient(h.cx, h.cy - 2, 0, h.cx, h.cy, rw);
+      gr.addColorStop(0, `rgba(255,214,240,${0.95 * br})`); gr.addColorStop(0.45, `rgba(255,105,190,${0.75 * br})`); gr.addColorStop(1, `rgba(190,20,120,${0.55 * br})`);
+      g.fillStyle = gr; g.fillRect(h.x0 - 2, h.y0 - 2, h.x1 - h.x0 + 4, h.y1 - h.y0 + 4);
+      // glitter: specks are born, twinkle for a moment, and go
+      while (h.sp.length < 16) h.sp.push({ x: h.x0 + Math.random() * (h.x1 - h.x0), y: h.y0 + Math.random() * (h.y1 - h.y0), t0: now - Math.random() * 600, life: 380 + Math.random() * 700, white: Math.random() < 0.45, star: Math.random() < 0.22 });
+      g.save(); g.globalCompositeOperation = "lighter";
+      for (let j = h.sp.length - 1; j >= 0; j--) {
+        const s = h.sp[j], t = (now - s.t0) / s.life;
+        if (t >= 1) { h.sp.splice(j, 1); continue; }
+        const a = Math.sin(t * Math.PI), col = s.white ? "255,255,255" : "255,120,215";
+        g.fillStyle = `rgba(${col},${a})`; g.beginPath(); g.arc(s.x, s.y, 0.55 + a * 0.5, 0, 6.2832); g.fill();
+        if (s.star) {
+          const L = 2 + a * 4.5; g.fillStyle = `rgba(${col},${a * 0.9})`;
+          g.fillRect(s.x - L, s.y - 0.3, L * 2, 0.6); g.fillRect(s.x - 0.3, s.y - L, 0.6, L * 2);
+          const gl = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, L * 0.8); gl.addColorStop(0, `rgba(${col},${a * 0.5})`); gl.addColorStop(1, `rgba(${col},0)`);
+          g.fillStyle = gl; g.beginPath(); g.arc(s.x, s.y, L * 0.8, 0, 6.2832); g.fill();
+        }
+      }
+      g.restore();
+    }
+  }
+  function scanHearts() {
+    for (const pl of document.querySelectorAll(".shelf .plank")) {
+      const r = hearts.get(pl);
+      if (r && r.cv.isConnected && Math.abs(r.W - pl.clientWidth) < 2) continue;
+      if (r) { r.cv.remove(); hearts.delete(pl); }
+      const n = heartRec(pl); if (n) hearts.set(pl, n);
+    }
+    for (const [pl, r] of hearts) if (!pl.isConnected) { r.cv.remove(); hearts.delete(pl); }
+  }
+
   function loop(now) {
     raf = 0; if (!on) return;
     for (const rec of live.values()) if (rec.ctx && rec.vis && rec.cv.isConnected) draw(rec, now);
+    for (const r of hearts.values()) if (r.cv.isConnected) drawHearts(r, now);
     if (!reduce.matches) raf = requestAnimationFrame(loop);
   }
 
@@ -233,6 +291,7 @@
       if (old) { (old.box || old.cv).remove(); live.delete(el); }
       const rec = key ? build(el) : null; if (rec) live.set(el, rec);
     }
+    scanHearts();
     for (const [el, rec] of live) if (!el.isConnected) { (rec.box || rec.cv).remove(); live.delete(el); if (io) io.unobserve(el); }
     if (!raf) raf = requestAnimationFrame(loop);
   }
@@ -243,7 +302,7 @@
     const want = isOn();
     if (want === on) { if (on) soon(); return; }
     on = want;
-    if (!on) { for (const [el, rec] of live) { (rec.box || rec.cv).remove(); el.classList.remove("prPic"); } live.clear(); cancelAnimationFrame(raf); raf = 0; return; }
+    if (!on) { for (const r of hearts.values()) r.cv.remove(); hearts.clear(); for (const [el, rec] of live) { (rec.box || rec.cv).remove(); el.classList.remove("prPic"); } live.clear(); cancelAnimationFrame(raf); raf = 0; return; }
     if (!io && "IntersectionObserver" in window) io = new IntersectionObserver((es) => { for (const e of es) { const r = live.get(e.target); if (r) r.vis = e.isIntersecting; } });
     const go = () => soon();
     if (document.fonts && document.fonts.load) document.fonts.load(`${WEIGHT} 32px ${FONT}`).then(go, go); else go();
@@ -251,7 +310,7 @@
 
   new MutationObserver(setOn).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bdk"] });
   const startBody = () => {
-    new MutationObserver((ms) => { if (!on) return; for (const m of ms) if (m.target.nodeType === 1 && !(m.target.classList && m.target.classList.contains("prStones"))) { for (const n of m.addedNodes) if (n.nodeType === 1 && n.className !== "prStones" && n.className !== "prPicBox") { soon(); return; } if (m.type === "characterData") { soon(); return; } } })
+    new MutationObserver((ms) => { if (!on) return; for (const m of ms) if (m.target.nodeType === 1 && !(m.target.classList && m.target.classList.contains("prStones"))) { for (const n of m.addedNodes) if (n.nodeType === 1 && n.className !== "prStones" && n.className !== "prPicBox" && n.className !== "prHearts") { soon(); return; } if (m.type === "characterData") { soon(); return; } } })
       .observe(document.body, { childList: true, subtree: true, characterData: true });
     addEventListener("resize", soon);
     setOn();
