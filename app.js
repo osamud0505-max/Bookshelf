@@ -580,10 +580,12 @@
   const spineUrl = (b) => (b && b.spineArt && spineUrls.get(b.spineArt.key)) || null;
   // v536: a book's full cover wrap (back + spine + front, one picture) lives in the same store; b.wrapArt = { key, ar, s0, s1, sar }
   const wrapUrl = (b) => (b && b.wrapArt && spineUrls.get(b.wrapArt.key)) || null;
-  const artKeys = (b) => [b.spineArt && b.spineArt.key, b.wrapArt && b.wrapArt.key].filter(Boolean);
+  const artKeys = (b) => [b.spineArt && b.spineArt.key, b.wrapArt && b.wrapArt.key, b.edgeArt && b.edgeArt.key].filter(Boolean);
+  // v537 (osamu: each book's edges designed by Gemini too): b.edgeArt = { key, color } = the fore-edge picture, upright
+  const edgeUrl = (b) => (b && b.edgeArt && spineUrls.get(b.edgeArt.key)) || null;
   const wrapOf = (b) => (wrapUrl(b) ? [b.wrapArt.s0, b.wrapArt.s1] : null);
   // v536 (osamu: sprayed edges): b.edges = { style: none | solid | ombre | speckle, c1, c2 }
-  const edgesOf = (b) => (b && b.edges && b.edges.style && b.edges.style !== "none" ? b.edges : null);
+  const edgesOf = (b) => (edgeUrl(b) ? { style: "art", url: edgeUrl(b), c1: b.edgeArt.color || "#d8cfc0" } : b && b.edges && b.edges.style && b.edges.style !== "none" ? b.edges : null);
   /** Load every stored picture once at start; pictures no book (or the kept pre-restore shelf) points at are thrown away. */
   async function spineLoadAll() {
     try {
@@ -697,6 +699,19 @@ Back cover: same width and height as the front, the same design and border as th
 Size: the whole cover is ${tot} wide by ${hh} tall (each cover about ${w} wide, the spine about ${d} wide). Fill about 94% of the image width with it, centred.
 Background: flat pure green #00FF00 above and below, evenly lit, no shadow, no gradient, no green on the cover. Landscape image, 16:9.`;
   }
+  /** v537 (osamu): a Gemini prompt for this book's own sprayed / decorated page edges, painted as the fore-edge seen head-on. */
+  function edgePrompt(b) {
+    const { h: hh, d } = dims(b, 230), ratio = Math.max(3, Math.round(hh / d));
+    return `Design the SPRAYED PAGE EDGES for a special edition of the book "${b.title}"${b.author ? ` by ${b.author}` : ""}: the fore-edge, the side of the page block opposite the spine, seen perfectly straight on and flat.
+
+Use the attached cover only for its colours and mood. Make an original sprayed-edge design that suits this book: it can be a solid sprayed colour, a fade between two colours, a speckle, a repeating pattern, or a simple stencilled illustration. No text, no letters, no logos.
+
+Make it look real: ink sprayed onto the edges of many thin stacked pages, so the fine horizontal page lines show through the colour, with a slight sheen.
+
+Shape: the fore-edge stands upright in the centre of the image and fills about 90% of the image height. Its width is about 1/${ratio} of its height. Show only the page edge: no covers, no spine, no shelf, no hands.
+
+Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow, no gradient, no green on the edges. Portrait image, 9:16.`;
+  }
   /** v536: cut the full cover wrap out of Gemini's picture (green keyed out) and find the spine's two edges in it. */
   function wrapFromPhoto(file, b) {
     return new Promise((resolve) => {
@@ -731,9 +746,16 @@ Background: flat pure green #00FF00 above and below, evenly lit, no shadow, no g
         // then each edge is moved onto the strongest straight up-and-down line close by (the fold, or where the art changes)
         const dat = og.getImageData(0, 0, OW, OH).data, diff = new Float32Array(OW);
         for (let x = 0; x < OW - 1; x++) { let t = 0, n = 0; for (let y = Math.floor(OH * 0.08); y < OH * 0.92; y += 3) { const i = (y * OW + x) * 4; t += Math.abs(dat[i] - dat[i + 4]) + Math.abs(dat[i + 1] - dat[i + 5]) + Math.abs(dat[i + 2] - dat[i + 6]); n++; } diff[x] = t / n; }
-        const snap = (e) => { const r = Math.round(OW * 0.015), a = Math.max(1, Math.round(e) - r), z = Math.min(OW - 2, Math.round(e) + r); let best = Math.round(e), bv = 0; const vals = [];
-          for (let x = a; x <= z; x++) { vals.push(diff[x]); if (diff[x] > bv) { bv = diff[x]; best = x; } } vals.sort((p, q) => p - q); return bv > vals[vals.length >> 1] * 2.5 ? best + 1 : e; };
-        const n0 = snap(s0), n1 = snap(s1); if (n1 - n0 > OW * 0.015 && n1 - n0 < OW * 0.35) { s0 = n0; s1 = n1; }
+        // then the spine's two edges are found together: the strongest pair of straight up-and-down lines (the folds, or where
+        // the art changes) the same distance either side of the middle, preferring a width near the expected one
+        const D = (x) => Math.max(diff[x - 1] || 0, diff[x] || 0, diff[x + 1] || 0), hwE = (OW * bd) / (2 * bw + bd) / 2;
+        let best = null, all = [];
+        for (let cx = Math.round(OW * 0.48); cx <= Math.round(OW * 0.52); cx++) for (let hw = Math.round(OW * 0.008); hw <= Math.round(OW * 0.2); hw++) {
+          const v = Math.min(D(cx - hw), D(cx + hw)) * Math.max(0.5, 1 - (0.35 * Math.abs(hw - hwE)) / hwE); all.push(v);
+          if (!best || v > best.v) best = { v, cx, hw };
+        }
+        all.sort((p, q) => p - q);
+        if (best && best.v > all[all.length >> 1] * 2.5) { s0 = best.cx - best.hw + 1; s1 = best.cx + best.hw + 1; } else { s0 = OW / 2 - hwE; s1 = OW / 2 + hwE; }
         const mid = og.getImageData(Math.floor(s0), Math.floor(OH * 0.1), Math.max(1, Math.floor(s1 - s0)), Math.floor(OH * 0.8)).data;
         let R = 0, G = 0, B = 0, n = 0; for (let i = 0; i < mid.length; i += 16) { R += mid[i]; G += mid[i + 1]; B += mid[i + 2]; n++; }
         const hex = n ? "#" + [R, G, B].map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join("") : null;
@@ -2371,6 +2393,7 @@ Background: flat pure green #00FF00 above and below, evenly lit, no shadow, no g
           </div>
           <div class="field paintSpine"><span class="hint">Full cover (back, spine and front)</span>
             <div class="row"><button type="button" class="btn small primary" id="w-gen" aria-expanded="${wrapOpen}">Prompt for Gemini</button><label class="btn small" for="w-up">${wrapUrl(b) ? "Upload a new cover" : "Upload cover"}<input type="file" id="w-up" accept="image/*" hidden></label>${b.wrapArt ? `<button type="button" class="linkBtn" id="w-del">Remove</button>` : ""}</div>
+            ${b.wrapArt ? `<div class="row" style="margin-top:6px"><span class="hint" style="flex:1">Spine on the picture</span><button type="button" class="btn small" id="w-nar" aria-label="Spine narrower">Narrower</button><button type="button" class="btn small" id="w-wid" aria-label="Spine wider">Wider</button></div>` : ""}
             <div id="w-prompt" ${wrapOpen ? "" : "hidden"}>
               <p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture here. It goes round the whole book: back, spine and front. A spine picture, if the book has one, still wins on the spine.</p>
               <textarea class="input" id="w-text" rows="7" readonly spellcheck="false"></textarea>
@@ -2378,8 +2401,13 @@ Background: flat pure green #00FF00 above and below, evenly lit, no shadow, no g
             </div>
             <p class="hint" id="w-msg"></p>
           </div>
-          <div class="field"><span class="hint">Sprayed edges</span><div class="seg" id="f-edge">${[["none", "None"], ["solid", "Solid"], ["ombre", "Ombré"], ["speckle", "Speckled"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${((b.edges && b.edges.style) || "none") === k}">${l}</button>`).join("")}</div>
-            <div class="row" id="f-edgeCols" ${edgesOf(b) ? "" : "hidden"} style="margin-top:6px;gap:10px"><label class="hint">Colour <input type="color" id="f-ec1" value="${esc((b.edges && b.edges.c1) || b.spineColor || "#7a1020")}"></label><label class="hint" id="f-ec2w" ${b.edges && b.edges.style !== "solid" ? "" : "hidden"}>${b.edges && b.edges.style === "speckle" ? "Flecks" : "Fades to"} <input type="color" id="f-ec2" value="${esc((b.edges && b.edges.c2) || "#111111")}"></label></div></div>
+          <div class="field"><span class="hint">Sprayed edges</span><div class="seg" id="f-edge">${[["none", "None"], ["solid", "Solid"], ["ombre", "Ombré"], ["speckle", "Speckled"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${!b.edgeArt && ((b.edges && b.edges.style) || "none") === k}">${l}</button>`).join("")}</div>
+            <div class="row" style="margin-top:6px"><button type="button" class="btn small primary" id="e-gen">Design with Gemini</button><label class="btn small" for="e-up">${edgeUrl(b) ? "Upload new edges" : "Upload edges"}<input type="file" id="e-up" accept="image/*" hidden></label>${b.edgeArt ? `<button type="button" class="linkBtn" id="e-del">Remove</button>` : ""}</div>
+            <div id="e-prompt" hidden><p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture here. Your picture wins over the simple styles above.</p>
+              <textarea class="input" id="e-text" rows="7" readonly spellcheck="false"></textarea>
+              <div class="row" style="margin-top:6px"><button type="button" class="btn small primary" id="e-copy">Copy prompt</button></div></div>
+            <p class="hint" id="e-msg"></p>
+            <div class="row" id="f-edgeCols" ${b.edges && b.edges.style && b.edges.style !== "none" && !b.edgeArt ? "" : "hidden"} style="margin-top:6px;gap:10px"><label class="hint">Colour <input type="color" id="f-ec1" value="${esc((b.edges && b.edges.c1) || b.spineColor || "#7a1020")}"></label><label class="hint" id="f-ec2w" ${b.edges && b.edges.style !== "solid" ? "" : "hidden"}>${b.edges && b.edges.style === "speckle" ? "Flecks" : "Fades to"} <input type="color" id="f-ec2" value="${esc((b.edges && b.edges.c2) || "#111111")}"></label></div></div>
           <div class="field"><span class="hint">Thickness: <b id="thickVal">${b.thickness ? b.thickness + "%" : "Auto (from page count)"}</b></span><div class="row" style="flex-wrap:nowrap"><input type="range" id="f-thick" min="40" max="180" step="5" value="${b.thickness || 100}"><button class="btn small" id="f-thickAuto">Auto</button></div></div>
           <div class="field"><span class="hint">How it sits on the shelf</span><div class="seg" id="f-pose">${[["stand", "Standing"], ["lean", "Leaning"], ["lie", "Lying flat"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${(b.pose || "stand") === k}">${l}</button>`).join("")}</div></div>
           <div class="field"><span class="hint">Height: <b id="tallVal">${b.height ? b.height + "%" : "Auto"}</b></span><div class="row" style="flex-wrap:nowrap"><input type="range" id="f-tall" min="70" max="120" step="2" value="${b.height || 96}"><button class="btn small" id="f-tallAuto">Auto</button></div></div>
@@ -2430,9 +2458,33 @@ Background: flat pure green #00FF00 above and below, evenly lit, no shadow, no g
       };
       const wDel = look.querySelector("#w-del");
       if (wDel) wDel.onclick = () => stage({ wrapArt: null });
+      // the spine's edges on the picture can be nudged by hand if the cut landed on a border inside the spine
+      const nudge = (k) => { const w0 = view().wrapArt; if (!w0) return; const c = (w0.s0 + w0.s1) / 2, hw = Math.max(0.005, Math.min(0.25, (w0.s1 - w0.s0) / 2 + k));
+        stage({ wrapArt: { ...w0, s0: +(c - hw).toFixed(4), s1: +(c + hw).toFixed(4), sar: +((w0.sar || 0.1) * hw / ((w0.s1 - w0.s0) / 2)).toFixed(4) } }); };
+      const wN = look.querySelector("#w-nar"), wW = look.querySelector("#w-wid");
+      if (wN) wN.onclick = () => nudge(-0.004); if (wW) wW.onclick = () => nudge(0.004);
       // v536: sprayed edges
       const edgeNow = () => view().edges || { style: "none", c1: view().spineColor || "#7a1020", c2: "#111111" };
-      look.querySelectorAll("#f-edge button").forEach((btn) => (btn.onclick = () => { const e0 = edgeNow(); stage({ edges: btn.dataset.v === "none" ? null : { style: btn.dataset.v, c1: e0.c1 || view().spineColor || "#7a1020", c2: e0.c2 || "#111111" } }); }));
+      look.querySelectorAll("#f-edge button").forEach((btn) => (btn.onclick = () => { const e0 = edgeNow(); stage({ edgeArt: null, edges: btn.dataset.v === "none" ? null : { style: btn.dataset.v, c1: e0.c1 || view().spineColor || "#7a1020", c2: e0.c2 || "#111111" } }); }));
+      // v537: the book's own edge design, painted in Gemini (cut out like a spine: an upright strip on green)
+      const eMsg = look.querySelector("#e-msg"), eText = look.querySelector("#e-text");
+      look.querySelector("#e-gen").onclick = () => { const pp = look.querySelector("#e-prompt"); pp.hidden = !pp.hidden; if (!pp.hidden) eText.value = edgePrompt(view()); };
+      look.querySelector("#e-copy").onclick = async () => {
+        let ok = false;
+        try { await navigator.clipboard.writeText(eText.value); ok = true; } catch (e) { eText.focus(); eText.select(); try { ok = document.execCommand("copy"); } catch (e2) { /* manual */ } }
+        toast(ok ? "Prompt copied. Paste it into Gemini with the cover." : "Select the prompt and copy it");
+      };
+      look.querySelector("#e-up").onchange = async (e) => {
+        const f = e.target.files && e.target.files[0]; if (!f) return;
+        eMsg.textContent = "Cutting out the edges…";
+        const got = await spineFromPhoto(f);
+        if (!got) { eMsg.textContent = "Couldn't find the edges in that picture. They need to stand on a plain green background."; return; }
+        const key = `ed-${id}-${Date.now().toString(36)}`;
+        try { await spinePut(key, got.blob); } catch (err) { eMsg.textContent = "This browser wouldn't store the picture."; return; }
+        stage({ edgeArt: { key, color: got.color || null } }); toast("Edges added. Tap Save to keep them.");
+      };
+      const eDel = look.querySelector("#e-del");
+      if (eDel) eDel.onclick = () => stage({ edgeArt: null });
       const ec1 = look.querySelector("#f-ec1"), ec2 = look.querySelector("#f-ec2");
       ec1.onchange = () => { const e0 = edgeNow(); if (e0.style !== "none") stage({ edges: { ...e0, c1: ec1.value } }); };
       ec2.onchange = () => { const e0 = edgeNow(); if (e0.style !== "none") stage({ edges: { ...e0, c2: ec2.value } }); };
