@@ -725,8 +725,10 @@ Shape: the fore-edge stands upright in the centre of the image and fills about 9
 
 Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow, no gradient, no green on the edges. Portrait image, 9:16.`;
   }
-  /** v536: cut the full cover wrap out of Gemini's picture (green keyed out) and find the spine's two edges in it. */
-  function wrapFromPhoto(file, b) {
+  /** v536: cut the full cover wrap out of Gemini's picture (green keyed out) and find the spine's two edges in it.
+   *  v539 (osamu: "upload the cover manually so everything looks good"): the cuts are only a first guess; wrapEditor lets you
+   *  drag the outside edges and the two spine lines yourself before anything is saved. */
+  function wrapLoad(file, b) {
     return new Promise((resolve) => {
       const url = URL.createObjectURL(file), img = new Image();
       img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
@@ -748,37 +750,115 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
         let x0 = 0, x1 = W - 1; while (x0 < W && !colOk(x0)) x0++; while (x1 > x0 && !colOk(x1)) x1--;
         const rowOk = (y) => { let n = 0; for (let x = x0; x <= x1; x += 2) if (op(x, y)) n++; return n > (x1 - x0) * 0.25; };
         let y0 = 0, y1 = H - 1; while (y0 < H && !rowOk(y0)) y0++; while (y1 > y0 && !rowOk(y1)) y1--;
-        const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
-        if (cw < 40 || ch < 40 || cw / ch < 1.1) return resolve(null);
-        const k = Math.min(1, 2400 / cw), o = document.createElement("canvas"); o.width = Math.round(cw * k); o.height = Math.round(ch * k);
-        const og = o.getContext("2d", { willReadFrequently: true }); og.drawImage(c, x0, y0, cw, ch, 0, 0, o.width, o.height);
+        let cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+        if (cw < 40 || ch < 40 || cw / ch < 1.1) { x0 = 0; y0 = 0; cw = W; ch = H; } // no clean green margin: start from the whole picture
         // where the spine should be: the covers keep the book's shape, the spine takes the rest, in the middle
-        const { h: bh, w: bw, d: bd } = dims({ ...b, spineArt: null, wrapArt: null }, 230), OW = o.width, OH = o.height;
-        let sp = OW - 2 * OH * (bw / bh); if (!(sp > OW * 0.02 && sp < OW * 0.3)) sp = OW * (bd / (2 * bw + bd));
-        let s0 = (OW - sp) / 2, s1 = (OW + sp) / 2;
-        // then each edge is moved onto the strongest straight up-and-down line close by (the fold, or where the art changes)
-        const dat = og.getImageData(0, 0, OW, OH).data, diff = new Float32Array(OW);
+        const { h: bh, w: bw, d: bd } = dims({ ...b, spineArt: null, wrapArt: null }, 230), OW = cw, OH = ch;
+        const dat = g.getImageData(x0, y0, OW, OH).data, diff = new Float32Array(OW);
         for (let x = 0; x < OW - 1; x++) { let t = 0, n = 0; for (let y = Math.floor(OH * 0.08); y < OH * 0.92; y += 3) { const i = (y * OW + x) * 4; t += Math.abs(dat[i] - dat[i + 4]) + Math.abs(dat[i + 1] - dat[i + 5]) + Math.abs(dat[i + 2] - dat[i + 6]); n++; } diff[x] = t / n; }
-        // then the spine's two edges are found together: the strongest pair of straight up-and-down lines (the folds, or where
-        // the art changes) the same distance either side of the middle, preferring a width near the expected one
+        // the spine's two edges are found together: the strongest pair of straight up-and-down lines the same distance
+        // either side of the middle, preferring a width near the expected one
         const D = (x) => Math.max(diff[x - 1] || 0, diff[x] || 0, diff[x + 1] || 0), hwE = (OW * bd) / (2 * bw + bd) / 2;
-        let best = null, all = [];
-        for (let cx = Math.round(OW * 0.48); cx <= Math.round(OW * 0.52); cx++) for (let hw = Math.round(OW * 0.008); hw <= Math.round(OW * 0.2); hw++) {
+        let best = null, all = [], s0 = OW / 2 - hwE, s1 = OW / 2 + hwE;
+        for (let cx = Math.round(OW * 0.48); cx <= Math.round(OW * 0.52); cx += 2) for (let hw = Math.round(OW * 0.008); hw <= Math.round(OW * 0.2); hw++) {
           const v = Math.min(D(cx - hw), D(cx + hw)) * Math.max(0.5, 1 - (0.35 * Math.abs(hw - hwE)) / hwE); all.push(v);
           if (!best || v > best.v) best = { v, cx, hw };
         }
         all.sort((p, q) => p - q);
-        if (best && best.v > all[all.length >> 1] * 2.5) { s0 = best.cx - best.hw + 1; s1 = best.cx + best.hw + 1; } else { s0 = OW / 2 - hwE; s1 = OW / 2 + hwE; }
-        const mid = og.getImageData(Math.floor(s0), Math.floor(OH * 0.1), Math.max(1, Math.floor(s1 - s0)), Math.floor(OH * 0.8)).data;
-        let R = 0, G = 0, B = 0, n = 0; for (let i = 0; i < mid.length; i += 16) { R += mid[i]; G += mid[i + 1]; B += mid[i + 2]; n++; }
-        const hex = n ? "#" + [R, G, B].map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join("") : null;
-        const done = (blob) => resolve(blob ? { blob, ar: OW / OH, s0: +(s0 / OW).toFixed(4), s1: +(s1 / OW).toFixed(4), sar: +((s1 - s0) / OH).toFixed(4), color: hex } : null);
-        o.toBlob((bw2) => (bw2 && bw2.type === "image/webp" ? done(bw2) : o.toBlob(done, "image/jpeg", 0.9)), "image/webp", 0.9);
+        if (best && best.v > all[all.length >> 1] * 2.5) { s0 = best.cx - best.hw + 1; s1 = best.cx + best.hw + 1; }
+        resolve({ c, guess: { l: x0, r: x0 + cw, t: y0, b: y0 + ch, s0: x0 + s0, s1: x0 + s1 } });
       };
       img.src = url;
     });
   }
-
+  /** cut the picture to the box you set, and turn the spine lines into fractions of the cut */
+  function wrapCut(c, k) {
+    return new Promise((resolve) => {
+      const cw = Math.max(2, Math.round(k.r - k.l)), ch = Math.max(2, Math.round(k.b - k.t)), z = Math.min(1, 2400 / cw);
+      const o = document.createElement("canvas"); o.width = Math.round(cw * z); o.height = Math.round(ch * z);
+      const og = o.getContext("2d", { willReadFrequently: true }); og.drawImage(c, k.l, k.t, cw, ch, 0, 0, o.width, o.height);
+      const OW = o.width, OH = o.height, s0 = (k.s0 - k.l) * z, s1 = (k.s1 - k.l) * z;
+      const mid = og.getImageData(Math.floor(s0), Math.floor(OH * 0.1), Math.max(1, Math.floor(s1 - s0)), Math.floor(OH * 0.8)).data;
+      let R = 0, G = 0, B = 0, n = 0; for (let i = 0; i < mid.length; i += 16) { if (mid[i + 3] < 200) continue; R += mid[i]; G += mid[i + 1]; B += mid[i + 2]; n++; }
+      const hex = n ? "#" + [R, G, B].map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join("") : null;
+      const done = (blob) => resolve(blob ? { blob, ar: OW / OH, s0: +(s0 / OW).toFixed(4), s1: +(s1 / OW).toFixed(4), sar: +((s1 - s0) / OH).toFixed(4), color: hex } : null);
+      o.toBlob((bw2) => (bw2 && bw2.type === "image/webp" ? done(bw2) : o.toBlob(done, "image/jpeg", 0.9)), "image/webp", 0.9);
+    });
+  }
+  /** full-screen cutter: drag the four outside edges and the two spine lines; ‹ › move the chosen line one pixel */
+  function wrapEditor(c, guess) {
+    return new Promise((resolve) => {
+      const W = c.width, H = c.height, k = { ...guess };
+      const ov = document.createElement("div"); ov.className = "wrapEd";
+      ov.innerHTML = `<div class="weHead"><button type="button" class="btn small" data-a="cancel">Cancel</button><b>Place the cuts</b><button type="button" class="btn small primary" data-a="ok">Done</button></div>
+        <div class="weBox"><div class="weArt"></div></div>
+        <p class="weHint">Drag the pink lines onto the edges of the cover and the gold lines onto the spine's two folds. Tap a line, then use ‹ › to move it a tiny bit.</p>
+        <div class="weNudge"><button type="button" class="btn" data-a="m">‹</button><span class="weSel">Spine left</span><button type="button" class="btn" data-a="p">›</button></div>`;
+      const art = ov.querySelector(".weArt"); c.classList.add("weCv"); art.appendChild(c);
+      const shade = ["l", "r", "t", "b"].map((s) => { const d = document.createElement("div"); d.className = "weShade"; art.appendChild(d); return d; });
+      const labels = ["Back", "Spine", "Front"].map((t) => { const d = document.createElement("span"); d.className = "weLab"; d.textContent = t; art.appendChild(d); return d; });
+      const NAMES = { l: "Left edge", r: "Right edge", t: "Top edge", b: "Bottom edge", s0: "Spine left", s1: "Spine right" };
+      const lines = {}; let sel = "s0";
+      for (const n of Object.keys(NAMES)) { const d = document.createElement("div"); d.className = `weLine ${n === "t" || n === "b" ? "h" : "v"} ${n[0] === "s" ? "sp" : ""}`; d.dataset.n = n; art.appendChild(d); lines[n] = d; }
+      const fit = () => {
+        const box = ov.querySelector(".weBox"), bw = box.clientWidth, bh = box.clientHeight, s = Math.min(bw / W, bh / H);
+        art.style.width = W * s + "px"; art.style.height = H * s + "px"; return s;
+      };
+      const pct = (v, T) => (100 * v) / T + "%";
+      const draw = () => {
+        lines.l.style.left = pct(k.l, W); lines.r.style.left = pct(k.r, W); lines.s0.style.left = pct(k.s0, W); lines.s1.style.left = pct(k.s1, W);
+        lines.t.style.top = pct(k.t, H); lines.b.style.top = pct(k.b, H);
+        Object.assign(shade[0].style, { left: 0, top: 0, bottom: 0, width: pct(k.l, W) });
+        Object.assign(shade[1].style, { right: 0, top: 0, bottom: 0, width: pct(W - k.r, W) });
+        Object.assign(shade[2].style, { left: pct(k.l, W), width: pct(k.r - k.l, W), top: 0, height: pct(k.t, H) });
+        Object.assign(shade[3].style, { left: pct(k.l, W), width: pct(k.r - k.l, W), bottom: 0, height: pct(H - k.b, H) });
+        [[k.l, k.s0], [k.s0, k.s1], [k.s1, k.r]].forEach(([a, z], i) => { labels[i].style.left = pct((a + z) / 2, W); labels[i].style.top = pct(k.t, H); });
+        for (const n in lines) lines[n].classList.toggle("on", n === sel);
+        ov.querySelector(".weSel").textContent = NAMES[sel];
+      };
+      const gap = () => Math.max(4, W * 0.004);
+      const setV = (n, v) => {
+        const g2 = gap(), lim = { l: [0, k.s0 - g2], s0: [k.l + g2, k.s1 - g2], s1: [k.s0 + g2, k.r - g2], r: [k.s1 + g2, W], t: [0, k.b - 20], b: [k.t + 20, H] }[n];
+        k[n] = Math.max(lim[0], Math.min(lim[1], v));
+      };
+      // a touch picks the nearest line (within ~22px on screen), so thin lines are still easy to grab
+      let drag = null;
+      art.addEventListener("pointerdown", (e) => {
+        const r = art.getBoundingClientRect(), s = r.width / W, x = (e.clientX - r.left) / s, y = (e.clientY - r.top) / s;
+        let bestN = null, bd = 22 / s;
+        for (const n of ["s0", "s1", "l", "r"]) { const dd = Math.abs(k[n] - x); if (dd < bd) { bd = dd; bestN = n; } }
+        for (const n of ["t", "b"]) { const dd = Math.abs(k[n] - y); if (dd < bd) { bd = dd; bestN = n; } }
+        if (!bestN) return;
+        sel = bestN; drag = { n: bestN, s }; art.setPointerCapture(e.pointerId); e.preventDefault(); draw();
+      });
+      art.addEventListener("pointermove", (e) => {
+        if (!drag) return; const r = art.getBoundingClientRect();
+        setV(drag.n, drag.n === "t" || drag.n === "b" ? (e.clientY - r.top) / drag.s : (e.clientX - r.left) / drag.s); draw();
+      });
+      const up = () => { drag = null; }; art.addEventListener("pointerup", up); art.addEventListener("pointercancel", up);
+      const finish = (v) => { window.removeEventListener("resize", onRs); c.classList.remove("weCv"); ov.remove(); resolve(v); };
+      const onRs = () => fit(); window.addEventListener("resize", onRs);
+      ov.addEventListener("click", (e) => {
+        const a = e.target.closest("[data-a]"); if (!a) return; const s = art.getBoundingClientRect().width / W, step = Math.max(1, 1 / s);
+        if (a.dataset.a === "cancel") finish(null);
+        else if (a.dataset.a === "ok") finish({ ...k });
+        else { setV(sel, k[sel] + (a.dataset.a === "p" ? step : -step)); draw(); }
+      });
+      document.body.appendChild(ov); fit(); draw();
+    });
+  }
+  /** an already saved cover goes back into the cutter as it is (edges at the picture's own edges) */
+  function wrapReload(url, w0) {
+    return new Promise((resolve) => {
+      const img = new Image(); img.onerror = () => resolve(null);
+      img.onload = () => {
+        const c = document.createElement("canvas"); c.width = img.naturalWidth; c.height = img.naturalHeight;
+        c.getContext("2d", { willReadFrequently: true }).drawImage(img, 0, 0);
+        resolve({ c, guess: { l: 0, r: c.width, t: 0, b: c.height, s0: w0.s0 * c.width, s1: w0.s1 * c.width } });
+      };
+      img.src = url;
+    });
+  }
   // v470 (osamu): spines come only from Gemini by hand (Prompt for Gemini + Upload spine); the in-app key painter is gone
   try { localStorage.removeItem("shelf.gemini.v1"); } catch (e) { /* private mode */ }
 
@@ -2406,7 +2486,7 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
           </div>
           <div class="field paintSpine"><span class="hint">Full cover (back, spine and front)</span>
             <div class="row"><button type="button" class="btn small primary" id="w-gen" aria-expanded="${wrapOpen}">Prompt for Gemini</button><label class="btn small" for="w-up">${wrapUrl(b) ? "Upload a new cover" : "Upload cover"}<input type="file" id="w-up" accept="image/*" hidden></label>${b.wrapArt ? `<button type="button" class="linkBtn" id="w-del">Remove</button>` : ""}</div>
-            ${b.wrapArt ? `<div class="row" style="margin-top:6px"><span class="hint" style="flex:1">Spine on the picture</span><button type="button" class="btn small" id="w-nar" aria-label="Spine narrower">Narrower</button><button type="button" class="btn small" id="w-wid" aria-label="Spine wider">Wider</button></div>` : ""}
+            ${b.wrapArt ? `<div class="row" style="margin-top:6px"><span class="hint" style="flex:1">Edges and spine on the picture</span><button type="button" class="btn small" id="w-adj">Adjust the cuts</button></div>` : ""}
             <div id="w-prompt" ${wrapOpen ? "" : "hidden"}>
               <p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture here. It goes round the whole book: back, spine and front. A spine picture, if the book has one, still wins on the spine.</p>
               <textarea class="input" id="w-text" rows="7" readonly spellcheck="false"></textarea>
@@ -2458,24 +2538,30 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
         try { await navigator.clipboard.writeText(wText.value); ok = true; } catch (e) { wText.focus(); wText.select(); try { ok = document.execCommand("copy"); } catch (e2) { /* manual */ } }
         toast(ok ? "Prompt copied. Paste it into Gemini with the cover." : "Select the prompt and copy it");
       };
-      look.querySelector("#w-up").onchange = async (e) => {
-        const f = e.target.files && e.target.files[0]; if (!f) return;
-        wMsg.textContent = "Cutting out the cover…";
-        const got = await wrapFromPhoto(f, view());
-        if (!got) { wMsg.textContent = "Couldn't find a whole cover in that picture. It needs to lie flat on a plain green background, wider than it is tall."; return; }
+      // v539: every upload opens the cutter, so you place the edges and the spine yourself before it is kept
+      const wrapSave = async (src) => {
+        const k = await wrapEditor(src.c, src.guess);
+        if (!k) { wMsg.textContent = ""; return; }
+        wMsg.textContent = "Saving the cover…";
+        const got = await wrapCut(src.c, k);
+        if (!got) { wMsg.textContent = "Couldn't cut that picture."; return; }
         const key = `wr-${id}-${Date.now().toString(36)}`;
         try { await spinePut(key, got.blob); } catch (err) { wMsg.textContent = "This browser wouldn't store the picture."; return; }
         const patch = { wrapArt: { key, ar: +got.ar.toFixed(4), s0: got.s0, s1: got.s1, sar: got.sar } };
         if (got.color && !view().spineManual && !view().spineArt) patch.spineColor = got.color;
         wrapOpen = false; stage(patch); toast("Cover added. Tap Save to keep it.");
       };
+      look.querySelector("#w-up").onchange = async (e) => {
+        const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+        wMsg.textContent = "Opening the picture…";
+        const src = await wrapLoad(f, view());
+        if (!src) { wMsg.textContent = "Couldn't open that picture."; return; }
+        await wrapSave(src);
+      };
       const wDel = look.querySelector("#w-del");
       if (wDel) wDel.onclick = () => stage({ wrapArt: null });
-      // the spine's edges on the picture can be nudged by hand if the cut landed on a border inside the spine
-      const nudge = (k) => { const w0 = view().wrapArt; if (!w0) return; const c = (w0.s0 + w0.s1) / 2, hw = Math.max(0.005, Math.min(0.25, (w0.s1 - w0.s0) / 2 + k));
-        stage({ wrapArt: { ...w0, s0: +(c - hw).toFixed(4), s1: +(c + hw).toFixed(4), sar: +((w0.sar || 0.1) * hw / ((w0.s1 - w0.s0) / 2)).toFixed(4) } }); };
-      const wN = look.querySelector("#w-nar"), wW = look.querySelector("#w-wid");
-      if (wN) wN.onclick = () => nudge(-0.004); if (wW) wW.onclick = () => nudge(0.004);
+      const wAdj = look.querySelector("#w-adj");
+      if (wAdj) wAdj.onclick = async () => { const w0 = view().wrapArt, u = wrapUrl(view()); if (!w0 || !u) return; const src = await wrapReload(u, w0); if (src) await wrapSave(src); };
       // v536: sprayed edges
       const edgeNow = () => view().edges || { style: "none", c1: view().spineColor || "#7a1020", c2: "#111111" };
       look.querySelectorAll("#f-edge button").forEach((btn) => (btn.onclick = () => { const e0 = edgeNow(); stage({ edgeArt: null, edges: btn.dataset.v === "none" ? null : { style: btn.dataset.v, c1: e0.c1 || view().spineColor || "#7a1020", c2: e0.c2 || "#111111" } }); }));
