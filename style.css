@@ -3542,3 +3542,6 @@ html[data-bdk="night"] .tabs, html[data-bdk="vampireMirror"] .tabs { padding-bot
 
 /* v547: long press on a 3D book moves it along the row: no text selection or long-press callout while holding */
 .shelf.is3d .slot { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+
+/* v549: book page preview shows the spine and, beside it, the sprayed page edges */
+.lookPreview.two { width: auto; gap: 6px; }

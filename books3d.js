@@ -27,7 +27,8 @@
   const texCache = new Map(); // url -> texture (covers and painted spines)
   function urlTex(url, onload) {
     if (!url) return null;
-    if (texCache.has(url)) return texCache.get(url);
+    // v549: a picture still loading tells every view that asked for it (the book page's spine and edge views share one)
+    if (texCache.has(url)) { const t0 = texCache.get(url); if (onload && !t0.userData.ok && !t0.userData.failed) t0.userData.wait.push(onload); return t0; }
     const t = new THREE.Texture(); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
     const img = new Image(); img.crossOrigin = "anonymous"; img.referrerPolicy = "no-referrer";
     t.userData.wait = [];
@@ -127,7 +128,11 @@
     const PH = h - sq * 2;
     const pagesGeo = new THREE.ExtrudeGeometry(p, { depth: PH, bevelEnabled: false, curveSegments: 16 });
     { const pos = pagesGeo.attributes.position, uv = pagesGeo.attributes.uv;
-      for (let k = 0; k < pos.count; k++) { const z = pos.getZ(k); if (Math.abs(z) < 1e-3 || Math.abs(z - PH) < 1e-3) uv.setXY(k, (pos.getX(k) + d / 2) / d, 1 - pos.getY(k) / w); else uv.setXY(k, (pos.getX(k) + d / 2) / d, 1 - z / PH); }
+      // v549 (osamu: a painted edge showed as dark stripes): which face a vertex belongs to comes from the geometry's groups. The
+      // side walls also have vertices at z = 0 and z = PH, and testing z alone gave them the caps' UVs, so the whole fore-edge
+      // showed one row of the picture stretched down its height
+      const capEnd = pagesGeo.groups.length > 1 ? pagesGeo.groups[1].start : pos.count;
+      for (let k = 0; k < pos.count; k++) { const z = pos.getZ(k); if (k < capEnd) uv.setXY(k, (pos.getX(k) + d / 2) / d, 1 - pos.getY(k) / w); else uv.setXY(k, (pos.getX(k) + d / 2) / d, 1 - z / PH); }
       uv.needsUpdate = true; }
     pagesGeo.rotateX(Math.PI / 2); pagesGeo.translate(0, h - sq, -w / 2);
     // the page top, painted for this book: leaf lines, and the shade the raised covers throw on it, shaped like the spine's curve
@@ -1179,7 +1184,16 @@ vec2 gLayer(vec3 p, float d, float sz) {
     node.userData.cover.visible = true;
     const pivot = new THREE.Group(); pivot.add(node); node.position.set(0, -o.h / 2, 0); scene.add(pivot);
     let turn = turn0 || 0;
-    const place = () => { pivot.rotation.y = -(Math.PI / 2) * (1 - turn * 1.25); pivot.position.x = o.d * 0.25 * (1 - turn); };
+    // v550 (osamu: show the sprayed edges straight on, a cover board on each side): spineView "edge" looks square at the
+    // fore-edge, with the book centred on the camera so both boards show equally
+    const place = () => {
+      if (spineView === "edge") {
+        pivot.rotation.y = Math.PI; pivot.position.set(0, 0, 0); pivot.updateMatrixWorld(true);
+        const bb = new THREE.Box3().setFromObject(node), c = bb.getCenter(new THREE.Vector3());
+        pivot.position.x = -c.x; pivot.position.z = -c.z; return;
+      }
+      pivot.rotation.y = -(Math.PI / 2) * (1 - turn * 1.25); pivot.position.x = o.d * 0.25 * (1 - turn);
+    };
     place(); draw(); // drawn at once, so the page never shows an empty frame
     const inst = {
       canvas: cv, get dead() { return dead; },
