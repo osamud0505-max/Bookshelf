@@ -3498,3 +3498,6 @@ html[data-bdk="night"] .tab[aria-pressed="true"]::after { content: ""; left: 50%
    own tap highlight; switched off everywhere. Keyboard focus rings (:focus-visible) stay; mouse/touch focus shows none. */
 html, *, *::before, *::after { -webkit-tap-highlight-color: rgba(0,0,0,0) !important; }
 :focus:not(:focus-visible) { outline: none; }
+/* v498 (osamu: remove the drip of liquid under the chosen pill in the Monster High rooms) */
+html[data-mh][data-ui] .tab[aria-pressed="true"]::after { content: none; animation: none; }
+html[data-mh][data-ui] .tabs { padding-bottom: 6px; margin-bottom: 10px; }
