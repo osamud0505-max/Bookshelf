@@ -640,6 +640,9 @@ vec2 gLayer(vec3 p, float d, float sz) {
 
   // v469: how the taken-out book is held: turned a little so its page edges show on the right (osamu's picture), tipped a touch
   const LIFT_YAW = 0.32, LIFT_ROLL = -0.035;
+  // v542 (osamu: "spin the book when you pick it up"): how far you have turned each floating book by dragging it (app.js writes
+  // it, by book id): yaw round its own upright middle, pitch tipping it towards / away from you
+  const SPIN = new Map();
 
   // ---------- one shelf ----------
   function create(stage, opts = {}) {
@@ -731,7 +734,8 @@ vec2 gLayer(vec3 p, float d, float sz) {
       _p.set(A.p.x + (T.x - A.p.x) * mK, A.p.y + (T.y - A.p.y) * yK + Math.sin(Math.PI * mK) * T.H * 0.06 + bob, A.p.z + (T.z - A.p.z) * zK);
       _qT.setFromEuler(_e.set(-0.05, -Math.PI / 2 - LIFT_YAW + sway, LIFT_ROLL, "XYZ"));
       _q.copy(A.q).slerp(_qT, mK);
-      rec.outer.matrix.compose(_p, _q, _sc.setScalar(1 + (T.s - 1) * mK)); rec.outer.matrixWorldNeedsUpdate = true;
+      _sc.setScalar(1 + (T.s - 1) * mK); spun(rec, hold);
+      rec.outer.matrix.compose(_p, _q, _sc); rec.outer.matrixWorldNeedsUpdate = true;
       rec.node.position.set(0, 0, 0); rec.node.rotation.set(0, 0, 0);
     }
     // v535 (osamu: a book taken out of a pile went through the books lying on top of it): first it lifts just a little (the books
@@ -747,9 +751,28 @@ vec2 gLayer(vec3 p, float d, float sz) {
       _p.set(A.p.x + (T.x - A.p.x) * mK, y0 + (T.y - y0) * mK + Math.sin(Math.PI * mK) * T.H * 0.06 + bob, z0 + (T.z - z0) * mK);
       _qT.setFromEuler(_e.set(-0.05, -Math.PI / 2 - LIFT_YAW + sway, LIFT_ROLL, "XYZ"));
       _q.copy(A.q).slerp(_qT, mK);
-      rec.outer.matrix.compose(_p, _q, _sc.setScalar(1 + (T.s - 1) * mK)); rec.outer.matrixWorldNeedsUpdate = true;
+      _sc.setScalar(1 + (T.s - 1) * mK); spun(rec, hold);
+      rec.outer.matrix.compose(_p, _q, _sc); rec.outer.matrixWorldNeedsUpdate = true;
       rec.node.position.set(0, 0, 0); rec.node.rotation.set(0, 0, 0);
     }
+    // the dragged turn, about the book's own middle (so it spins in place instead of swinging round its foot); it fades out
+    // with the lift, so a book put back unwinds on its way down
+    const _qS = new THREE.Quaternion(), _c1 = new THREE.Vector3(), _c2 = new THREE.Vector3(), _bx = new THREE.Box3(), _bm = new THREE.Box3(), _m4 = new THREE.Matrix4(), _mi = new THREE.Matrix4();
+    function spun(rec, k) {
+      const sp = SPIN.get(rec.id); if (!sp || (!sp.yaw && !sp.pitch) || k <= 0) return;
+      if (!rec.spinC) {
+        rec.node.position.set(0, 0, 0); rec.node.rotation.set(0, 0, 0); rec.node.updateMatrixWorld(true);
+        _mi.copy(rec.node.matrixWorld).invert(); _bx.makeEmpty();
+        rec.node.traverse((m) => { if (!m.isMesh || !m.geometry) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+          _bm.copy(m.geometry.boundingBox).applyMatrix4(_m4.multiplyMatrices(_mi, m.matrixWorld)); _bx.union(_bm); });
+        rec.spinC = _bx.isEmpty() ? new THREE.Vector3() : _bx.getCenter(new THREE.Vector3());
+      }
+      const sc = _sc.x;
+      _qS.setFromEuler(_e.set(sp.pitch * k, sp.yaw * k, 0, "XYZ"));
+      _c1.copy(rec.spinC).applyQuaternion(_q); _q.premultiply(_qS); _c2.copy(rec.spinC).applyQuaternion(_q);
+      _p.addScaledVector(_c1.sub(_c2), sc);
+    }
+    const spinning = () => { for (const v of SPIN.values()) if (v.live) return true; return false; };
     let liftRaf = 0, liftLast = 0;
     function liftTick() {
       if (liftRaf || dead) return;
@@ -758,7 +781,8 @@ vec2 gLayer(vec3 p, float d, float sz) {
         for (const rec of books.values()) if (rec.liftFrom && rec.lift > 0.5 && rec.outer.visible) { applyLift(rec, now); any = true; }
         if (!any) return;
         // about 30 frames a second, reusing the shadows already drawn (the bob is a couple of pixels)
-        if (ts - liftLast > 32) { liftLast = ts; frameDirty = true; skipShadows = true; inst.render(); skipShadows = false; }
+        // while you turn it, its real shadow turns too
+        if (ts - liftLast > 32) { liftLast = ts; frameDirty = true; skipShadows = !spinning(); inst.render(); skipShadows = false; }
         if (onScreen) liftTick();
       });
     }
@@ -811,6 +835,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
     const objs = new Map(); // object id -> { mesh, tex, depth, img }
     let dead = false, W = 0, Hc = 0, top = 0, bottom = 0, frameDirty = false;
     const inst = {
+      spinKick() { liftTick(); },
       // items: [{ id, b, h, w, d, A: [a,b,c,d,e,f], ox, oy, base, open, rec, visible, spineUrl, coverUrl, ink, font, hard, glossy }]
       sync(items, geom) {
         if (dead) return;
@@ -849,7 +874,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
             if (rec) { scene.remove(rec.outer); disposeBook(rec.node); }
             const node = buildBook({ ...it, onTex: () => { frameDirty = true; inst.render(); } });
             const outer = new THREE.Group(); outer.matrixAutoUpdate = false; outer.add(node); scene.add(outer);
-            rec = { node, outer, sig }; books.set(it.id, rec);
+            rec = { node, outer, sig, id: it.id }; books.set(it.id, rec);
           }
           maxW = Math.max(maxW, it.w);
           rec.outer.visible = it.visible;
@@ -882,7 +907,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
             rec.liftTo = { x: viewW / 2, y: Math.max(H * 0.04, yT), z: zT, H, s: (Dc - zT) / Dc };
             applyLift(rec, performance.now());
             rec.box = null; // no contact shadow at its foot once it is off the floor; the light still throws its real shadow
-          } else rec.liftFrom = null;
+          } else { rec.liftFrom = null; rec.spinC = null; }
           const cover = rec.node.userData.cover;
           // v426 (osamu: a leaning book showed a bare black side, "like there isn't a cover"): the front cover always shows, as on a real book
           if (cover) cover.visible = true;
@@ -1168,6 +1193,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
 
   let sweepT = 0;
   window.Books3D = {
+    spin: SPIN,
     ready: () => !!THREE,
     failed: false,
     whenReady(f) { if (THREE) f(); else waiting.push(f); },
