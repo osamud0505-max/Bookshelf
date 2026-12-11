@@ -182,7 +182,7 @@
         const st_ = state.settings, onOther = st_.lookKey ? st_.lookKey !== "minimal" : !!(st_.backdrop && st_.backdrop !== "none");
         if (onOther && D && D.LOOKS && D.LOOKS.minimal) {
           const sd = Object.fromEntries(Object.entries(st_.shelfDecor || {}).map(([k, v]) => { const { lightsOn, ...rest } = v || {}; return [k, rest]; }));
-          state.settings = { ...st_, ...JSON.parse(JSON.stringify(D.LOOKS.minimal.set)), shelfDecor: sd, lookKey: "minimal", lastLook: st_.lookKey || st_.lastLook || null };
+          state.settings = { ...st_, ...JSON.parse(JSON.stringify(D.LOOKS.minimal.set)), shelfDecor: sd, lookKey: "minimal", lastLook: st_.lookKey || st_.lastLook || null, lookRecent: st_.lookKey && st_.lookKey !== "minimal" ? [st_.lookKey, ...(st_.lookRecent || []).filter((x) => x !== st_.lookKey)] : st_.lookRecent };
         }
         return;
       }
@@ -264,7 +264,7 @@
     const d = JSON.parse(snap), now = new Map(state.books.map((b) => [b.id, b]));
     d.books.forEach((b) => { const c = now.get(b.id); if (c) KEEP.forEach((k) => { if (k in c) b[k] = c[k]; }); });
     state.books = d.books;
-    state.settings = { ...d.settings, recentColors: state.settings.recentColors };
+    state.settings = { ...d.settings, recentColors: state.settings.recentColors, lookRecent: state.settings.lookRecent, lastLook: state.settings.lastLook };
     lastSnap = snapOf();
     write(); render();
     if (redrawOpen) redrawOpen();
@@ -2550,26 +2550,33 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
         else if (k && k === s.lastLook) btn.append(h(`<span class="lookNow lookLast">↺ Last used</span>`));
       };
       const applyLook = (key, set_) => {
-        const patch = { ...JSON.parse(JSON.stringify(set_)), shelfDecor: clearShelfSwitches(), lookKey: key, ...(key !== "minimal" ? { lastLook: key } : {}) };
+        // v500 (osamu): every look picked moves to the top of the list, newest first, and stays in that order after reopening
+        const recent = key !== "minimal" ? { lastLook: key, lookRecent: [key, ...(s.lookRecent || []).filter((x) => x !== key)].slice(0, 40) } : {};
+        const patch = { ...JSON.parse(JSON.stringify(set_)), shelfDecor: clearShelfSwitches(), lookKey: key, ...recent };
         if (key === current) { const m = key === "minimal" && sheet.querySelector("#minimalOpts"); if (m) m.scrollIntoView({ behavior: "smooth", block: "start" }); else closeSheet(); return; }
         if (key === "minimal") { lookVeil(() => set(patch), () => { const m = sheet.querySelector("#minimalOpts"); if (m) m.scrollIntoView({ behavior: "smooth", block: "start" }); }); return; }
         closeSheet(); lookVeil(() => set(patch));
       };
+      const tiles = [];
       for (const [k, L] of Object.entries(D.LOOKS)) {
         const btn = h(`<button class="lookBtn"></button>`); btn.append(lookTile(L.label, { ...DEFAULT_SETTINGS, ...L.set }));
         mark(btn, current === k, k);
         btn.onclick = () => applyLook(k, L.set);
         btn.addEventListener("pointerdown", () => warmLook(k, true), { passive: true });
-        lookWrap.append(btn);
+        tiles.push([k, btn]);
       }
       (s.looks || []).forEach((L) => {
         const btn = h(`<div class="lookBtn mine"><button class="lookApply"></button><button class="lookDel" aria-label="Delete ${esc(L.name)}">✕</button></div>`);
         btn.firstElementChild.append(lookTile(L.name, { ...DEFAULT_SETTINGS, ...L.set }));
         mark(btn, current === "mine:" + L.id, "mine:" + L.id);
         btn.firstElementChild.onclick = () => applyLook("mine:" + L.id, L.set);
-        btn.lastElementChild.onclick = () => set({ looks: s.looks.filter((x) => x !== L) });
-        lookWrap.append(btn);
+        btn.lastElementChild.onclick = () => set({ looks: s.looks.filter((x) => x !== L), lookRecent: (s.lookRecent || []).filter((x) => x !== "mine:" + L.id) });
+        tiles.push(["mine:" + L.id, btn]);
       });
+      // Minimal stays first; then the looks used most recently, newest first; then the rest in their usual order
+      const used = s.lookRecent && s.lookRecent.length ? s.lookRecent : s.lastLook ? [s.lastLook] : [];
+      const rank = (k) => k === "minimal" ? -1 : used.includes(k) ? used.indexOf(k) : used.length;
+      tiles.map((t, i) => [t, i]).sort(([a, i], [b, j]) => rank(a[0]) - rank(b[0]) || i - j).forEach(([[, btn]]) => lookWrap.append(btn));
       body.append(looks);
       warmLooks(current, s.lastLook); // the other looks' pictures load quietly while you browse, so a switch is quick
 
