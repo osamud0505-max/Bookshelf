@@ -3501,3 +3501,8 @@ html, *, *::before, *::after { -webkit-tap-highlight-color: rgba(0,0,0,0) !impor
 /* v498 (osamu: remove the drip of liquid under the chosen pill in the Monster High rooms) */
 html[data-mh][data-ui] .tab[aria-pressed="true"]::after { content: none; animation: none; }
 html[data-mh][data-ui] .tabs { padding-bottom: 6px; margin-bottom: 10px; }
+/* v499 (osamu: never let a light or shadow get cut off): the pill row scrolls sideways, and a scrolling box clips
+   everything at its edges, so the pills' shadows and glows were sliced flat. Every look gets room above and below the
+   pills for their shadow and glow (the extra space is taken back with negative margins, so the layout doesn't move). */
+.tabs { padding-top: 14px !important; padding-bottom: 22px !important; margin-top: -12px !important; margin-bottom: 12px !important; }
+html[data-bdk="night"] .tabs, html[data-bdk="vampireMirror"] .tabs { padding-bottom: 28px !important; margin-bottom: 6px !important; }
