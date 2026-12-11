@@ -3081,8 +3081,9 @@ html[data-bdk="closet"] {
   --uIconFx: drop-shadow(0 1px 1px rgba(120,0,60,.6)); --uIconSh: 0 1px 1px rgba(120,0,60,.6);
   --uTitle: linear-gradient(180deg, #e2278d, #a80c5c);
   --tRim: #fff; --tStroke: 3px; --tSh: 0 3px 4px rgba(120,0,60,.45); --uCountSh: 0 1px 2px rgba(120,0,60,.7), 0 0 6px rgba(120,0,60,.45);
-  --uPh: #c8488c; --uSmall: #ffe6f3; --uSmallFont: 'Playfair Display', Georgia, serif; --uSmallW: 600; --uSmallFs: .92rem;
-  --uFont: 'Playfair Display', Georgia, serif; --uW: 600; --uFs: .9rem; --uLs: .01em; }
+  --uPh: #c8488c; --uSmall: #ffe6f3; --uSmallFont: 'Princess Sofia', 'Playfair Display', cursive; --uSmallW: 400; --uSmallFs: 1rem;
+  /* v556 (osamu's princess font picture): a curly fairy-tale script; Princess Sofia is the free (Google Fonts) match */
+  --uFont: 'Princess Sofia', 'Playfair Display', cursive; --uW: 400; --uFs: .98rem; --uLs: .01em; }
 @media (prefers-reduced-motion: reduce) { html[data-ui] .tab[aria-pressed="true"], html[data-ui] .tab[aria-pressed="true"]::after { animation: none !important; } }
 
 /* v469 (osamu): the book taken out of the row floats in front of the shelf; this invisible box over it takes the tap (its page),
@@ -3548,7 +3549,7 @@ html[data-bdk="night"] .tabs, html[data-bdk="vampireMirror"] .tabs { padding-bot
 
 /* v552 (osamu: princess lettering): rhinestone titles. The page lays the words out in the script, invisible; princess.js
    draws the crystal stones over them on a canvas (.prStones) */
-html[data-bdk="closet"] :is(.title, .sectionTitle) { font-family: 'Dancing Script', cursive !important; font-weight: 700 !important; letter-spacing: .01em !important;
+html[data-bdk="closet"] :is(.title, .sectionTitle) { font-family: 'Princess Sofia', cursive !important; font-weight: 400 !important; letter-spacing: .01em !important;
   position: relative; background: none !important; color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; }
 html[data-bdk="closet"] .title { font-size: clamp(2.4rem, 11vw, 3.6rem); margin-top: .5em; }
 html[data-bdk="closet"] .sectionTitle { font-size: 2.1rem; }
@@ -3560,3 +3561,11 @@ html[data-bdk="closet"] :is(.title, .sectionTitle).prPic { font-size: 0 !importa
 html[data-bdk="closet"] .title.prPic { margin-top: 8px !important; }
 .prPicBox { display: inline-block; position: relative; vertical-align: middle; }
 html[data-bdk="closet"] .sectionTitle.prPic .count { font-size: 1.02rem; margin-left: 6px; vertical-align: middle; }
+/* v557 (osamu: princess text sat off-centre in the pills and the search's curly F was cut off): Princess Sofia's own line
+   metrics are lopsided (a deep 0.56em descent), so the pills' text sat low; this copy of the same font has balanced metrics so
+   the letters centre. The search text starts a little in, so the swash of a capital that reaches left isn't clipped */
+@font-face { font-family: 'Princess Sofia C'; src: url(https://fonts.gstatic.com/s/princesssofia/v27/qWczB6yguIb8DZ_GXZst16n7GRz7.ttf) format("truetype");
+  font-display: swap; ascent-override: 92%; descent-override: 38%; line-gap-override: 0%; }
+html[data-bdk="closet"] { --uFont: 'Princess Sofia C', 'Princess Sofia', 'Playfair Display', cursive; --uSmallFont: 'Princess Sofia C', 'Princess Sofia', 'Playfair Display', cursive; }
+html[data-bdk="closet"] .searchBox .input { text-indent: .25em; }
+html[data-bdk="closet"] .searchBox .input::placeholder { text-indent: .25em; }

@@ -4,7 +4,7 @@
 // rhinestone crown. The words are laid out by the page as usual (in the same script, transparent), and a canvas over each
 // title draws the stones along the centre line of every stroke, so the letters sit exactly where the text would.
 (() => {
-  const FONT = "'Dancing Script'", WEIGHT = 700;
+  const FONT = "'Princess Sofia'", WEIGHT = 400;
   const SWEEP_MS = 7000; // one slow sweep along the words, then a rest before the next
   const live = new Map(); // element -> rec
   let raf = 0, io = null, on = false;
