@@ -240,7 +240,7 @@
     return { pl, cv: glass, over, g1: glass.getContext("2d"), g2: over.getContext("2d"), dpr, W, holes, last: 0 };
   }
   function drawHearts(r, now) {
-    if (now - r.last < 33) return; r.last = now; // ~30 fps is plenty for twinkles
+    if (now - r.last < 30) return; r.last = now; // ~30 fps, smooth enough for slow light
     const g = r.g1, o = r.g2;
     g.setTransform(r.dpr, 0, 0, r.dpr, 0, 0); g.clearRect(0, 0, r.W, 60);
     o.setTransform(r.dpr, 0, 0, r.dpr, 0, r.dpr * OUT); o.clearRect(0, -OUT, r.W, 60 + OUT * 2);
@@ -256,36 +256,54 @@
       g.ellipse(h.x0 + w * 0.3, h.y0 + H * 0.3, w * 0.16, H * 0.07, -0.55, 0, 6.2832); g.fill();
       g.globalAlpha = 0.25; g.beginPath(); g.ellipse(h.x0 + w * 0.72, h.y0 + H * 0.28, w * 0.07, H * 0.04, -0.4, 0, 6.2832); g.fill();
       g.restore();
-      // the light coming out over the apron round the heart
+      // v562 (osamu: smoother, slower, more real; light coming from the hearts that moves like light): soft rays of pink light
+      // fan out of each heart and slowly turn and swell, over a breathing halo
       o.save(); o.globalCompositeOperation = "lighter";
-      gr = o.createRadialGradient(h.cx, h.cy, w * 0.2, h.cx, h.cy, w * 0.95);
-      gr.addColorStop(0, `rgba(255,90,200,${0.32 * br})`); gr.addColorStop(0.5, `rgba(255,60,180,${0.12 * br})`); gr.addColorStop(1, "rgba(255,60,180,0)");
-      o.fillStyle = gr; o.beginPath(); o.arc(h.cx, h.cy, w * 0.95, 0, 6.2832); o.fill();
-      // v561 (osamu's glitter-lights clip): dense glitter that flickers like a sparkle GIF: every ~90 ms each point picks a new
-      // brightness, many off, some lit, some flaring into long cross-shaped stars (wider than tall), pink with white-hot cores.
-      // Points cover the glass and its rim, and a short sparkling trail drips out of the heart's tip
-      if (!h.pts) {
-        h.pts = []; const tmp = o; // sample points inside the heart outline
-        while (h.pts.length < 34) { const x = h.x0 + Math.random() * w, y = h.y0 + Math.random() * H; heartPath(tmp, h); if (tmp.isPointInPath(x * r.dpr, (y + OUT) * r.dpr)) h.pts.push({ x, y }); }
-        for (let k = 0; k < 18; k++) { const t = k / 18 * 6.2832, rx = w * 0.5, ry = H * 0.5; // round the rim
-          h.pts.push({ x: h.cx + Math.sin(t) * rx * 1.02, y: h.cy - 1 - Math.cos(t) * ry * (Math.cos(t) > 0 ? 0.75 : 1.02) }); }
-        for (let k = 0; k < 7; k++) h.pts.push({ x: h.cx + (Math.random() - 0.5) * 2, y: h.y1 + 3 + k * 3.2, drip: true });
-        h.step = -1;
+      gr = o.createRadialGradient(h.cx, h.cy, w * 0.2, h.cx, h.cy, w * 1.05);
+      gr.addColorStop(0, `rgba(255,90,200,${0.34 * br})`); gr.addColorStop(0.5, `rgba(255,60,180,${0.13 * br})`); gr.addColorStop(1, "rgba(255,60,180,0)");
+      o.fillStyle = gr; o.beginPath(); o.arc(h.cx, h.cy, w * 1.05, 0, 6.2832); o.fill();
+      const rays = 7, rot = now / 9000 + h.ph;
+      for (let k = 0; k < rays; k++) {
+        const ang = rot + k * (6.2832 / rays) + Math.sin(now / 3100 + k * 1.7 + h.ph) * 0.18;
+        const L = w * (0.95 + 0.35 * Math.sin(now / 2300 + k * 2.3 + h.ph)), sp = 0.13;
+        const ra = 0.26 + 0.14 * Math.sin(now / 1900 + k * 1.3 + h.ph * 2);
+        const rg = o.createRadialGradient(h.cx, h.cy, w * 0.15, h.cx, h.cy, L);
+        rg.addColorStop(0, `rgba(255,190,240,${ra})`); rg.addColorStop(0.6, `rgba(255,120,215,${ra * 0.45})`); rg.addColorStop(1, "rgba(255,90,200,0)");
+        o.fillStyle = rg; o.beginPath(); o.moveTo(h.cx, h.cy);
+        o.arc(h.cx, h.cy, L, ang - sp, ang + sp); o.closePath(); o.fill();
       }
-      const step = Math.floor(now / 90);
-      if (step !== h.step) { h.step = step; for (const p of h.pts) { const q = Math.random(); p.v = q < 0.42 ? 0 : q < 0.82 ? 0.35 + Math.random() * 0.4 : 1; p.white = Math.random() < 0.4; } }
+      // glitter: each point twinkles on its own slow cycle, rising smoothly to a peak where it opens into a soft cross-shaped
+      // star (wider than tall) and fading away again; a few motes drift slowly down out of the heart's tip
+      if (!h.pts) {
+        h.pts = [];
+        while (h.pts.length < 22) { const x = h.x0 + Math.random() * w, y = h.y0 + Math.random() * H; heartPath(o, h); if (o.isPointInPath(x * r.dpr, (y + OUT) * r.dpr)) h.pts.push({ x, y }); }
+        for (let k = 0; k < 12; k++) { const t = k / 12 * 6.2832 + Math.random() * 0.3, rx = w * 0.5, ry = H * 0.5;
+          h.pts.push({ x: h.cx + Math.sin(t) * rx * 1.02, y: h.cy - 1 - Math.cos(t) * ry * (Math.cos(t) > 0 ? 0.75 : 1.02) }); }
+        for (const p of h.pts) { p.per = 1600 + Math.random() * 2600; p.off = Math.random() * p.per; p.white = Math.random() < 0.45; p.big = Math.random() < 0.35; }
+        h.motes = [];
+      }
       for (const p of h.pts) {
-        if (!p.v) continue;
-        const col = p.white ? "255,255,255" : "255,70,200", a = p.v * (p.drip ? 0.85 : 1);
-        if (p.v < 1) { o.fillStyle = `rgba(${col},${a})`; o.beginPath(); o.arc(p.x, p.y, 0.7 + a * 0.6, 0, 6.2832); o.fill(); continue; }
-        const Lx = 7 + Math.random() * 6, Ly = Lx * 0.6;
-        let gl = o.createRadialGradient(p.x, p.y, 0, p.x, p.y, 4.5); gl.addColorStop(0, `rgba(${col},.75)`); gl.addColorStop(1, `rgba(${col},0)`);
-        o.fillStyle = gl; o.beginPath(); o.arc(p.x, p.y, 4.5, 0, 6.2832); o.fill();
-        let lg = o.createLinearGradient(p.x - Lx, 0, p.x + Lx, 0); lg.addColorStop(0, `rgba(${col},0)`); lg.addColorStop(0.5, `rgba(${col},1)`); lg.addColorStop(1, `rgba(${col},0)`);
-        o.fillStyle = lg; o.fillRect(p.x - Lx, p.y - 0.6, Lx * 2, 1.2);
-        lg = o.createLinearGradient(0, p.y - Ly, 0, p.y + Ly); lg.addColorStop(0, `rgba(${col},0)`); lg.addColorStop(0.5, `rgba(${col},1)`); lg.addColorStop(1, `rgba(${col},0)`);
-        o.fillStyle = lg; o.fillRect(p.x - 0.6, p.y - Ly, 1.2, Ly * 2);
-        o.fillStyle = "#fff"; o.beginPath(); o.arc(p.x, p.y, 1.1, 0, 6.2832); o.fill();
+        const t = ((now + p.off) % p.per) / p.per, v = Math.pow(Math.max(0, Math.sin(t * Math.PI)), 3); // smooth, peaky
+        if (v < 0.02) continue;
+        const col = p.white ? "255,255,255" : "255,90,205";
+        let gl = o.createRadialGradient(p.x, p.y, 0, p.x, p.y, 2 + v * 3.5); gl.addColorStop(0, `rgba(${col},${0.8 * v})`); gl.addColorStop(1, `rgba(${col},0)`);
+        o.fillStyle = gl; o.beginPath(); o.arc(p.x, p.y, 2 + v * 3.5, 0, 6.2832); o.fill();
+        if (p.big && v > 0.25) {
+          const k = (v - 0.25) / 0.75, Lx = 3 + k * 9, Ly = Lx * 0.6;
+          let lg = o.createLinearGradient(p.x - Lx, 0, p.x + Lx, 0); lg.addColorStop(0, `rgba(${col},0)`); lg.addColorStop(0.5, `rgba(${col},${k})`); lg.addColorStop(1, `rgba(${col},0)`);
+          o.fillStyle = lg; o.fillRect(p.x - Lx, p.y - 0.55, Lx * 2, 1.1);
+          lg = o.createLinearGradient(0, p.y - Ly, 0, p.y + Ly); lg.addColorStop(0, `rgba(${col},0)`); lg.addColorStop(0.5, `rgba(${col},${k})`); lg.addColorStop(1, `rgba(${col},0)`);
+          o.fillStyle = lg; o.fillRect(p.x - 0.55, p.y - Ly, 1.1, Ly * 2);
+        }
+        o.fillStyle = `rgba(255,255,255,${v})`; o.beginPath(); o.arc(p.x, p.y, 0.5 + v * 0.7, 0, 6.2832); o.fill();
+      }
+      if (h.motes.length < 4 && Math.random() < 0.03) h.motes.push({ x: h.cx + (Math.random() - 0.5) * 3, y: h.y1 - 2, t0: now, life: 2600 + Math.random() * 1600, dx: (Math.random() - 0.5) * 4, white: Math.random() < 0.5 });
+      for (let j = h.motes.length - 1; j >= 0; j--) {
+        const m = h.motes[j], t = (now - m.t0) / m.life; if (t >= 1) { h.motes.splice(j, 1); continue; }
+        const x = m.x + m.dx * t + Math.sin(t * 6 + h.ph) * 1.2, y = m.y + t * 20, a = Math.sin(t * Math.PI) * (0.6 + 0.4 * Math.sin(now / 260 + j));
+        const col = m.white ? "255,255,255" : "255,110,215";
+        const gl = o.createRadialGradient(x, y, 0, x, y, 3); gl.addColorStop(0, `rgba(${col},${a})`); gl.addColorStop(1, `rgba(${col},0)`);
+        o.fillStyle = gl; o.beginPath(); o.arc(x, y, 3, 0, 6.2832); o.fill();
       }
       o.restore();
     }
