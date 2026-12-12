@@ -152,7 +152,7 @@
   RAIL.heels.forEach((m, j) => { m.pieces = [[`heels-${j + 1}`, 0, 0, m.w, m.h, (m.hooks[0][0] + m.hooks[1][0]) / 2, m.inner]]; });
   const pic = (n) => `obj/closet-${n}-cosy.webp`;
   // twinkling stars on a picture's bright spots. Each has its own size, length of beat and place in the beat
-  const glints = (f, x, y, s, seed) => (SPARK[f] || []).map(([sx, sy, st], q) => {
+  const glints = (f, x, y, s, seed) => (GLIT_ON.has(f) ? [] : SPARK[f] || []).map(([sx, sy, st], q) => {
     const h = ((seed + 3) * 2654435761 + (q + 1) * 40503) >>> 0, dur = 2.4 + (h % 19) / 19 * 2.6, del = ((h >> 5) % 100) / 100 * dur;
     const sz = Math.max(8, 46 * s * (0.75 + 0.55 * st));
     return `<i class="sp" style="left:${f1((sx - x) * s)}px;top:${f1((sy - y) * s)}px;width:${f1(sz)}px;height:${f1(sz)}px;animation-duration:${dur.toFixed(2)}s;animation-delay:-${del.toFixed(2)}s"></i>`;
@@ -240,7 +240,7 @@
         // the heels hang a touch crooked on their hooks, each its own way
         const th0 = shoe ? ((((idx * 7 + i * 13 + j * 5) % 9) - 4) * 0.006) : 0;
         pcs.push({ shoe, x: it.x + x * s, y: top + y * s, w: pw * s, h: ph * s, cx: it.x + px * s, cy: top + py * s,
-          len: Math.max(20, (y + ph - py) * s), src: railPic(f), th0, th: th0, om: 0, b: 0, bv: 0, tw: 0, tv: 0, hit: 0 });
+          len: Math.max(20, (y + ph - py) * s), src: railPic(f), f, th0, th: th0, om: 0, b: 0, bv: 0, tw: 0, tv: 0, hit: 0 });
         return `<div class="pc" data-n="${n}" style="left:${f1(x * s)}px;top:${f1(y * s)}px;width:${f1(pw * s)}px;height:${f1(ph * s)}px;transform-origin:${f1((px - x) * s)}px ${f1((py - y) * s)}px${th0 ? `;transform:rotate(${th0}rad)` : ""}"><img src="${railPic(f)}" alt="" draggable="false" decoding="async">${glints(f, x, y, s, i * 7 + j + idx * 3)}</div>`;
       }).join("");
       return `<div class="hgr" style="left:${f1(it.x)}px;top:${f1(top)}px;width:${f1(m.w * s)}px;height:${f1(m.h * s)}px">${inner}</div>${tips}`;
@@ -263,10 +263,137 @@
     const pcEls = el.querySelectorAll(".pc");
     pcs.forEach((p, n) => { p.el = pcEls[n]; p.img = pcEls[n].firstChild; });
     railTouch(el, el.firstChild, pcs);
+    pcs.forEach((p) => { if (GLIT_ON.has(p.f)) glitAdd(p, el); });
     // the twinkling only runs while the rail is on screen
     if (window.IntersectionObserver) new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle("vis", e.isIntersecting)), { rootMargin: "80px" }).observe(el);
     else el.classList.add("vis");
     return el;
+  }
+
+  // ------------------------------------------------------------------ v573: glitter fabric that catches the light
+  // osamu: the glittery clothes need to sparkle like real glitter, more when touched. Each painted sequin / glitter fleck
+  // of these pictures was found offline (project files princess/glitter/flakes.py) and has a lit twin in
+  // obj/closet-glit-<name>.webp: the same flecks, near white in their own colour, nothing else. A canvas inside each piece
+  // (so it swings with it) fades single flecks of that twin in and out. Every fleck faces its own way: it flashes when
+  // the fabric's angle passes its facet. Hanging still the angle drifts slowly (a few quiet twinkles); when the piece
+  // swings, sways at the hem or turns, the angle sweeps and flecks all over it flash one after another, then calm down
+  // as the swing dies. The brightest flecks open into a tiny four-point star at their peak.
+  const GLIT_ON = new Set(["single-c3", "single-c5", "single-c8", "single-c1", "single-b6", "shoe-3", "shoe-4"]);
+  // sequins: a sequin that faces away goes darker, so the flashing ones stand out on silver and gold
+  const GLIT_DARK = new Set(["single-c3", "single-c8", "shoe-3", "shoe-4"]);
+  const GLIT_V = 4;
+  let glitData = null, glitLoad = null;
+  const glitPics = {};
+  const glitSet = new Set();
+  let glitRaf = 0, glitLast = 0;
+  function glitFetch() {
+    if (!glitLoad) glitLoad = fetch(`obj/closet-glit.json?v=${GLIT_V}`).then((r) => r.json()).then((d) => { glitData = d; return d; }).catch(() => null);
+    return glitLoad;
+  }
+  function glitAdd(p, rail) {
+    if (reduce()) return;
+    const cv = document.createElement("canvas");
+    cv.className = "glit";
+    p.el.insertBefore(cv, p.img.nextSibling);
+    const g = { p, rail, cv, ctx: null, fl: null, img: null, t0: Math.random() * 100 };
+    glitFetch().then((d) => {
+      if (!d || !d[p.f]) return;
+      let im = glitPics[p.f];
+      if (!im) { im = glitPics[p.f] = new Image(); im.decoding = "async"; im.src = `obj/closet-glit-${p.f}.webp?v=${GLIT_V}`; }
+      const go = () => {
+        const W = p.img.naturalWidth || im.naturalWidth, H = p.img.naturalHeight || im.naturalHeight;
+        // flecks as [x, y, w, h, strength, facet, rate, reach, star]; reach: the hem moves more than the shoulders
+        let seed = 0; for (const ch of p.f) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+        const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+        g.fl = d[p.f].map(([x, y, w, h, st]) => ({ x, y, w, h, st, f: rnd(), r: 0.7 + 0.6 * rnd(), k: (0.55 + 0.9 * (y / H)) * (0.7 + 0.6 * rnd()),
+          star: st > 0.5 && rnd() < 0.6, v: 0 }));
+        // a soft, small bloom in the glitter's own colour (sampled from the lit twin) for flecks at their brightest
+        try {
+          const t = document.createElement("canvas"); t.width = 16; t.height = 16; const q = t.getContext("2d"); q.drawImage(im, 0, 0, 16, 16);
+          const px = q.getImageData(0, 0, 16, 16).data; let R = 0, G = 0, B = 0, A = 0;
+          for (let i = 0; i < px.length; i += 4) { const a = px[i + 3]; R += px[i] * a; G += px[i + 1] * a; B += px[i + 2] * a; A += a; }
+          g.tint = A ? [R / A, G / A, B / A].map((v) => Math.round(v)) : [255, 255, 255];
+        } catch (e) { g.tint = [255, 255, 255]; }
+        const bl = document.createElement("canvas"); bl.width = bl.height = 32; const bq = bl.getContext("2d"), [tr, tg, tb] = g.tint;
+        const gr = bq.createRadialGradient(16, 16, 0, 16, 16, 16);
+        const lt = (v) => Math.round(v + (255 - v) * 0.3);
+        gr.addColorStop(0, `rgba(${lt(tr)},${lt(tg)},${lt(tb)},1)`); gr.addColorStop(0.16, `rgba(${tr},${tg},${tb},.75)`); gr.addColorStop(0.32, `rgba(${tr},${tg},${tb},.45)`); gr.addColorStop(0.6, `rgba(${tr},${tg},${tb},.12)`); gr.addColorStop(1, `rgba(${tr},${tg},${tb},0)`);
+        bq.fillStyle = gr; bq.fillRect(0, 0, 32, 32); g.bloom = bl; g.starCol = `rgb(${lt(tr)},${lt(tg)},${lt(tb)})`;
+        g.img = im; g.W = W; g.H = H;
+        if (GLIT_DARK.has(p.f)) { const dk = new Image(); dk.decoding = "async"; dk.src = `obj/closet-glit-${p.f}-dk.webp?v=${GLIT_V}`; dk.addEventListener("load", () => { g.dk = dk; }, { once: true }); }
+        glitSet.add(g); glitKick();
+      };
+      if (im.complete && im.naturalWidth) go(); else im.addEventListener("load", go, { once: true });
+    });
+  }
+  const glitKick = () => { if (!glitRaf) { glitLast = performance.now(); glitRaf = requestAnimationFrame(glitFrame); } };
+  const frac = (v) => v - Math.floor(v);
+  function glitFrame(now) {
+    glitRaf = 0;
+    const dt = Math.min(0.1, (now - glitLast) / 1000 || 0.016); glitLast = now;
+    const swiping = document.documentElement.classList.contains("swiping");
+    for (const g of glitSet) {
+      if (!g.p.el.isConnected) { glitSet.delete(g); continue; }
+      if (!g.rail.classList.contains("vis") || swiping) continue;
+      glitDraw(g, now / 1000, dt);
+    }
+    if (glitSet.size) glitRaf = requestAnimationFrame(glitFrame);
+  }
+  function glitDraw(g, t, dt) {
+    const { p, cv } = g;
+    // about 30 frames a second is plenty for glitter and kinder to phones
+    if (t - (g.lt || 0) < 0.03) return;
+    dt = Math.min(0.1, t - (g.lt || t - dt)); g.lt = t;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cw = Math.max(1, Math.round(p.w * dpr)), ch = Math.max(1, Math.round(p.h * dpr));
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; g.ctx = cv.getContext("2d"); }
+    const c = g.ctx; if (!c) return;
+    const sx = cw / g.W, sy = ch / g.H;
+    // how far the fabric is turned from hanging still: the swing, the hem trailing behind and the turn on the hook
+    const move = (p.th - p.th0) + p.b * 0.9 + p.tw * 0.7;
+    const speed = Math.abs(p.om) + Math.abs(p.bv) * 0.6 + Math.abs(p.tv) * 0.5;
+    // brighter and a touch wider while it moves, like fabric catching the light as it turns
+    const boost = Math.min(1, speed * 2.2), wid = 0.026 + 0.012 * boost, amp = 1;
+    const tt = t + g.t0, fall = Math.exp(-dt / 0.11);
+    c.clearRect(0, 0, cw, ch);
+    c.globalCompositeOperation = "source-over";
+    const stars = [];
+    for (const f of g.fl) {
+      const u = frac(tt * 0.12 * f.r + move * 7.5 * f.k + f.f);
+      const d = Math.abs(u - 0.5);
+      if (g.dk) {
+        const away = -Math.cos((u - 0.5) * 6.2832);
+        if (away > 0.05) { c.globalAlpha = 0.65 * away; c.drawImage(g.dk, f.x, f.y, f.w, f.h, f.x * sx, f.y * sy, f.w * sx, f.h * sy); }
+      }
+      let b = d < wid ? 1 - d / wid : 0;
+      b = Math.min(1, b * (2 - b) * amp * (0.75 + 0.45 * f.st));
+      // a fleck that has just flashed lingers for a moment, so a fast swing still reads as a shower of flashes
+      f.v = Math.max(b, f.v * fall);
+      if (f.v < 0.03) { f.v = 0; continue; }
+      c.globalAlpha = Math.min(1, f.v);
+      c.drawImage(g.img, f.x - 1, f.y - 1, f.w + 2, f.h + 2, (f.x - 1) * sx, (f.y - 1) * sy, (f.w + 2) * sx, (f.h + 2) * sy);
+      if (f.v > 0.25) stars.push(f);
+    }
+    if (stars.length) {
+      c.globalCompositeOperation = "lighter";
+      for (const f of stars) {
+        const x = (f.x + f.w / 2) * sx, y = (f.y + f.h / 2) * sy, R = (Math.max(f.w, f.h) * sx * 0.5 + 1.8 * dpr) * (0.7 + 0.4 * f.v);
+        c.globalAlpha = Math.min(1, (f.v - 0.25) / 0.5);
+        c.drawImage(g.bloom, x - R, y - R, R * 2, R * 2);
+      }
+      for (const f of stars) {
+        if (!f.star || f.v < 0.45) continue;
+        const x = (f.x + f.w / 2) * sx, y = (f.y + f.h / 2) * sy, k = (f.v - 0.45) / 0.55;
+        const L = (2.2 + 3.3 * k) * dpr, w = 0.45 * dpr;
+        c.globalAlpha = Math.min(1, 0.4 + 0.6 * k);
+        c.fillStyle = g.starCol || "#fff";
+        c.beginPath(); c.moveTo(x - L, y); c.lineTo(x, y - w); c.lineTo(x + L, y); c.lineTo(x, y + w); c.closePath(); c.fill();
+        c.beginPath(); c.moveTo(x, y - L); c.lineTo(x + w, y); c.lineTo(x, y + L); c.lineTo(x - w, y); c.closePath(); c.fill();
+        c.globalAlpha = 0.5 * k;
+        c.beginPath(); c.arc(x, y, 0.7 * dpr, 0, 7); c.fill();
+      }
+    }
+    c.globalAlpha = 1;
   }
 
   // ------------------------------------------------------------------ touching the clothes and the heels
