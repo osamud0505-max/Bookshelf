@@ -3574,3 +3574,39 @@ html[data-bdk="closet"] .searchBox .input::placeholder { text-indent: .25em; }
 .prHeartsLit { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
 .prHeartHits { position: absolute; left: 0; top: 0; right: 0; height: 0; z-index: 4; }
 .prHeartHit { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; border-radius: 40%; -webkit-tap-highlight-color: transparent; }
+/* ---- v569 Monster High: each girl's room has its own lettering (osamu picked from their font list), and NO black outline
+   on any title (osamu). Titles are her neon: one even pale fill tinted her colour (v475: no bands across letters) with a
+   thin edge and a soft glow in her colour drawn by the data-text copy behind; no dark stroke, no stacked shadows.
+   Fonts are osamu's picks, self-hosted in fonts/ (free for personal, non-commercial use; credits in fonts/README-mh.txt).
+   Vampire's digits are blank and Zombie City's are a demo stamp, so their numbers come from Fredoka (unicode-range). */
+@font-face { font-family: 'MH Frankie'; src: url(fonts/mh-frankie.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: 'MH Draculaura'; src: url(fonts/mh-draculaura.woff2) format("woff2"); font-display: swap; unicode-range: U+0020-002F, U+003A-007E, U+00A0-017F, U+2010-2027; }
+@font-face { font-family: 'MH Clawdeen'; src: url(fonts/mh-clawdeen.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: 'MH Cleo'; src: url(fonts/mh-cleo.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: 'MH Lagoona'; src: url(fonts/mh-lagoona.woff2) format("woff2"); font-display: swap; }
+@font-face { font-family: 'MH Ghoulia'; src: url(fonts/mh-ghoulia.woff2) format("woff2"); font-display: swap; unicode-range: U+0020-002F, U+003A-007E, U+00A0-017F, U+2010-2027; }
+@font-face { font-family: 'MH Abbey'; src: url(fonts/mh-abbey.woff2) format("woff2"); font-display: swap; }
+html[data-bdk="mhFrankie"] { --mhFont: 'MH Frankie'; --mhTs: .74; --mhUs: 1; --mhSmFam: 'Fredoka', system-ui, sans-serif; }
+html[data-bdk="mhDraculaura"] { --mhFont: 'MH Draculaura'; --mhTs: 1; --mhUs: 1; }
+html[data-bdk="mhClawdeen"] { --mhFont: 'MH Clawdeen'; --mhTs: 1; --mhUs: 1; }
+html[data-bdk="mhCleo"] { --mhFont: 'MH Cleo'; --mhTs: 1; --mhUs: 1; }
+html[data-bdk="mhLagoona"] { --mhFont: 'MH Lagoona'; --mhTs: 1; --mhUs: 1; }
+html[data-bdk="mhGhoulia"] { --mhFont: 'MH Ghoulia'; --mhTs: 1; --mhUs: 1; }
+html[data-bdk="mhAbbey"] { --mhFont: 'MH Abbey'; --mhTs: 1; --mhUs: 1; }
+html[data-mh][data-ui] {
+  --mhFam: var(--mhFont), 'Fredoka', system-ui, sans-serif;
+  --uFont: var(--mhSmFam, var(--mhFam)); --uSmallFont: var(--mhSmFam, var(--mhFam)); --uLs: .03em;
+  --uOnInkSh: 0 0 3px #0d0a10, 0 1px 3px #0d0a10;
+  --uFs: calc(1.02rem * var(--mhUs, 1)); --uSmallFs: calc(.98rem * var(--mhUs, 1)); }
+html[data-mh][data-ui] :is(.title, .sectionTitle) { font-family: var(--mhFam); letter-spacing: .02em;
+  background-image: linear-gradient(color-mix(in srgb, var(--mhAcc) 22%, #fff), color-mix(in srgb, var(--mhAcc) 22%, #fff));
+  -webkit-text-stroke: 0; }
+html[data-mh][data-ui] .header .title { font-size: calc(clamp(2.9rem, 12vw, 4.2rem) * var(--mhTs, 1)); }
+html[data-mh][data-ui] .sectionTitle { font-size: calc(2rem * var(--mhTs, 1)); }
+html[data-mh][data-ui] :is(.title, .sectionTitle)[data-text]::before {
+  color: var(--mhAcc); -webkit-text-fill-color: var(--mhAcc); -webkit-text-stroke: .05em var(--mhAcc); filter: none;
+  text-shadow: 0 0 .12em var(--mhAcc), 0 0 .34em color-mix(in srgb, var(--mhAcc) 65%, transparent); }
+html[data-mh][data-ui] .sectionTitle .count { font-family: var(--mhSmFam, var(--mhFam)); -webkit-text-stroke: 0; }
+/* Frankie's stitched letters are hollow, so at pill size they can't be read: her titles use it, her small labels stay Fredoka */
+html[data-bdk="mhFrankie"][data-ui] { --uW: 700; --uSmallW: 700; }
+html[data-mh][data-ui] .searchBox input::placeholder { font-family: var(--mhSmFam, var(--mhFam)); letter-spacing: .03em; }
