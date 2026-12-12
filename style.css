@@ -2249,7 +2249,7 @@ html[data-bdk="libraryStacks"] .plank::after { display: block; content: ""; posi
 html[data-bdk="libraryStacks"] .caption { padding-top: 80px; }
 html[data-bdk="libraryStacks"] .stage::before { content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none;
   bottom: calc(var(--top-d) * -.5); height: var(--top-d);
-  /* v574 (osamu: top and front must be the same colour): lib-top2.webp = the woodtop grain histogram-matched to the valance's wood, no dimming */
+  /* v574 (osamu: top and front must be the same colour): lib-top2.webp = the woodtop grain colour-matched to the valance's wood, no dimming */
   background: linear-gradient(rgba(10,4,2,.45), rgba(10,4,2,0) 70%), url(obj/lib-top2.webp) 0 0 / 700px 100% repeat-x; }
 html[data-bdk="libraryStacks"] .shelf.is3d .stage::before { bottom: calc(var(--b3off, 0px) * -1); }
 /* v356 (osamu: shadow under the shelves): the library shelf and its valance cast a soft shadow down onto the bookcase
@@ -2488,7 +2488,7 @@ html[data-bdk="teaNight"] .plank::after { display: block; content: ""; position:
   filter: drop-shadow(0 5px 5px rgba(0,0,0,.55)); }
 html[data-bdk="teaNight"] .stage::before { content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none;
   bottom: calc(var(--top-d) * -.5); height: var(--top-d);
-  /* v574 (osamu: top and front must be the same colour): tea-top2.webp = the rosewood grain histogram-matched to the valance's red lacquer */
+  /* v574 (osamu: top and front must be the same colour): tea-top2.webp = the rosewood grain colour-matched to the valance's red lacquer */
   background: linear-gradient(rgba(10,2,2,.45), rgba(10,2,2,0) 75%), url(obj/tea-top2.webp) 0 100% / 700px auto repeat; }
 html[data-bdk="teaNight"] .shelf.is3d .stage::before { bottom: calc(var(--b3off, 0px) * -1); }
 html[data-bdk="teaNight"] .track::before { display: none; }
@@ -3211,8 +3211,8 @@ html[data-bdk="bratz"] .caption { padding-top: 36px; }
 html[data-bdk="bratz"] .track::before { display: none; }
 html[data-bdk="bratz"] .stage::before { content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none;
   bottom: calc(var(--top-d) * -.5); height: var(--top-d);
-  background: url(obj/bratz-sparkle.png) 0 0 / 70px 70px, url(obj/bratz-sparkle.png) 31px 17px / 97px 97px, url(obj/bratz-glitter-purple.png) 0 0 / 100px 100px,
-    linear-gradient(to bottom, #1f0838 0%, #33134f 30%, #4c2470 78%, #e6dcf5 96%, #8a7aa0 100%); /* v574 (osamu: top and front must match): purple glitter like the leopard band, chrome lip like its edge lines (was hot pink) */
+  background: url(obj/bratz-sparkle.png) 0 0 / 70px 70px, url(obj/bratz-sparkle.png) 31px 17px / 97px 97px, url(obj/bratz-glitter-pink.png) 0 0 / 100px 100px,
+    linear-gradient(to bottom, #8e0f4f 0%, #c8166e 30%, #ff4fa3 78%, #ffd0e8 96%, #ff7cbf 100%);
   animation: bzShelfGlit 3s steps(9) infinite; }
 /* v483 (osamu: more glitter, even, not messy, and it should sparkle): an even fine pink glitter all over the top
    (obj/bratz-glitter-pink.png, translucent flecks so the lacquer's light still shows) and two layers of white sparkle
