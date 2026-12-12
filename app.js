@@ -842,7 +842,7 @@ Around the whole cover: a thin margin of flat pure ${S.name} ${S.hex}. Do not us
     illustration: "Sprayed edges with a painted ILLUSTRATION: a scene or motif from this book's world, inspired by the cover, in the cover's colours, like the illustrated edges of a collector's edition. The fore-edge strip carries the main picture; the top and bottom strips carry a smaller matching motif or a colour from it. No text, no letters, no logos.",
     // v591 (osamu): a fade of the cover's colours, and shiny metallic foil
     gradient: "Sprayed edges in a smooth GRADIENT that blends three or four colours taken from the cover into each other (for example deep at one end, glowing in the middle, another cover colour at the other end), soft airbrushed transitions with no hard lines, no pattern and no picture. On the fore-edge the colours flow from the top of the book to the bottom; the top and bottom strips each carry the colour found at that end.",
-    foil: "SHINY METALLIC FOIL edges, like gilded or foil-stamped special editions: a mirror-like metal finish in a colour that suits the cover (gold, rose gold, silver, copper, or a metallic version of the cover's main colour; holographic only if the cover feels magical or modern). Bright specular highlights and soft reflections running across the stacked pages, the fine page lines still visible through the metal, a little natural unevenness in the shine. No pattern, no picture.",
+    foil: "SHINY METALLIC FOIL edges, like gilded or foil-stamped special editions: a mirror-like metal finish in a colour that suits the cover (gold, rose gold, silver, copper, or a metallic version of the cover's main colour; holographic only if the cover feels magical or modern). Photograph it EVENLY LIT with soft, flat, shadowless light: the same brightness from top to bottom of every strip, NO big reflections, NO bright hot spots, NO dark patches or blotches (the app adds the moving shine itself). Show only the fine metallic grain and the thin page lines running along the strips. No pattern, no picture.",
     pattern: "Sprayed edges with a repeating decorative PATTERN that suits this book (for example florals, damask, stars, vines, geometric or art-deco shapes), in two or three of the cover's colours, the same pattern on all three strips. No text, no letters, no logos.",
     plain: "PLAIN, UNSPRAYED page edges, like an ordinary new book: natural off-white / cream paper, no ink, no colour, no pattern. Make it look like a close-up photograph of real paper: hundreds of very thin stacked pages, the finest page lines only just visible, slightly uneven where a few pages stand a hair proud, the faintest warm shading, soft and matte. It must NOT look like wood, stripes or planks.",
   };
@@ -931,11 +931,32 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     });
   }
   /** v549: cut the page-edge picture to the box you set (upright strip, at most 900px tall, like a spine) */
-  function edgeCut(c, k) {
+  // v592 (osamu: foil edges from Gemini looked bad on the book): Gemini paints big fixed reflections into foil, which sit on
+  // the book like stains. Each strip's broad light and dark patches are evened out (divided by a heavily blurred copy of
+  // itself), keeping the fine page lines and grain; the 3D book then adds its own moving shine
+  function flattenLight(o, xs) {
+    const g = o.getContext("2d", { willReadFrequently: true }), W = o.width, H = o.height, img = g.getImageData(0, 0, W, H), p = img.data;
+    for (let i = 0; i + 1 < xs.length; i++) {
+      const x0 = Math.round(xs[i] * W), x1 = Math.round(xs[i + 1] * W), sw = x1 - x0; if (sw < 4) continue;
+      // a blurred copy of this strip: shrunk a lot, then stretched back with smoothing
+      const sm = document.createElement("canvas"); sm.width = Math.max(2, Math.round(sw / 10)); sm.height = Math.max(4, Math.round(H / 14));
+      const sg = sm.getContext("2d"); sg.imageSmoothingQuality = "high"; sg.drawImage(o, x0, 0, sw, H, 0, 0, sm.width, sm.height);
+      const bl = document.createElement("canvas"); bl.width = sw; bl.height = H; const bg = bl.getContext("2d", { willReadFrequently: true }); bg.imageSmoothingQuality = "high";
+      bg.drawImage(sm, 0, 0, sw, H); const b = bg.getImageData(0, 0, sw, H).data;
+      let mean = 0, n = 0; for (let j = 0; j < b.length; j += 4) { mean += b[j] * 0.3 + b[j + 1] * 0.59 + b[j + 2] * 0.11; n++; } mean /= n || 1;
+      for (let y = 0; y < H; y++) for (let x = 0; x < sw; x++) {
+        const q = (y * W + x0 + x) * 4, r = (y * sw + x) * 4, lb = Math.max(18, b[r] * 0.3 + b[r + 1] * 0.59 + b[r + 2] * 0.11), f = Math.min(2.2, mean / lb);
+        p[q] = Math.min(255, p[q] * f); p[q + 1] = Math.min(255, p[q + 1] * f); p[q + 2] = Math.min(255, p[q + 2] * f);
+      }
+    }
+    g.putImageData(img, 0, 0);
+  }
+  function edgeCut(c, k, flat) {
     return new Promise((resolve) => {
       const cw = Math.max(2, Math.round(k.r - k.l)), ch = Math.max(2, Math.round(k.b - k.t)), z = Math.min(1, 900 / ch);
       const o = document.createElement("canvas"); o.width = Math.max(2, Math.round(cw * z)); o.height = Math.max(2, Math.round(ch * z));
       const og = o.getContext("2d", { willReadFrequently: true }); og.drawImage(c, k.l, k.t, cw, ch, 0, 0, o.width, o.height);
+      if (flat) flattenLight(o, k.s0 != null ? [0, (k.s0 - k.l) / cw, (k.s1 - k.l) / cw, 1] : [0, 1]);
       const mid = og.getImageData(0, Math.floor(o.height * 0.1), o.width, Math.floor(o.height * 0.8)).data;
       let R = 0, G = 0, B = 0, n = 0; for (let i = 0; i < mid.length; i += 16) { if (mid[i + 3] < 200) continue; R += mid[i]; G += mid[i + 1]; B += mid[i + 2]; n++; }
       const hex = n ? "#" + [R, G, B].map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join("") : null;
@@ -2914,14 +2935,14 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
         const three = src.guess.s0 != null, k = await wrapEditor(src.c, src.guess, three ? { panels: true } : { edges: true });
         if (!k) { eMsg.textContent = ""; return; }
         eMsg.textContent = "Saving the edges…";
-        const got = await edgeCut(src.c, k);
+        const shiny = src.shiny != null ? src.shiny : edgeKind() === "foil", got = await edgeCut(src.c, k, shiny);
         if (!got) { eMsg.textContent = "Couldn't cut that picture."; return; }
         const key = `ed-${id}-${Date.now().toString(36)}`;
         try { await spinePut(key, got.blob); } catch (err) { eMsg.textContent = "This browser wouldn't store the picture."; return; }
-        stage({ edgeArt: { key, color: got.color || null, ...(got.s0 != null ? { s0: got.s0, s1: got.s1 } : {}), ...(edgeKind() === "foil" ? { shiny: true } : {}) } }); toast("Edges added. Tap Save to keep them.");
+        stage({ edgeArt: { key, color: got.color || null, ...(got.s0 != null ? { s0: got.s0, s1: got.s1 } : {}), ...(shiny ? { shiny: true } : {}) } }); toast("Edges added. Tap Save to keep them.");
       };
       const eAdj = look.querySelector("#e-adj");
-      if (eAdj) eAdj.onclick = async () => { const ea = view().edgeArt, u = edgeUrl(view()); if (!u || !ea) return; const src = await wrapReload(u, { s0: ea.s0 != null ? ea.s0 : 0.4, s1: ea.s1 != null ? ea.s1 : 0.6 }); if (!src) return; if (ea.s0 == null) { delete src.guess.s0; delete src.guess.s1; } await edgeSave(src); };
+      if (eAdj) eAdj.onclick = async () => { const ea = view().edgeArt, u = edgeUrl(view()); if (!u || !ea) return; const src = await wrapReload(u, { s0: ea.s0 != null ? ea.s0 : 0.4, s1: ea.s1 != null ? ea.s1 : 0.6 }); if (!src) return; if (ea.s0 == null) { delete src.guess.s0; delete src.guess.s1; } src.shiny = !!ea.shiny; await edgeSave(src); };
       const eDel = look.querySelector("#e-del");
       if (eDel) eDel.onclick = () => stage({ edgeArt: null, edges: null });
       const ec1 = look.querySelector("#f-ec1"), ec2 = look.querySelector("#f-ec2");

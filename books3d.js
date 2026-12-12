@@ -24,6 +24,18 @@
     clothTex.repeat.set(1 / 60, 1 / 60);
     return clothTex;
   }
+  // v592: a soft warm room for foil page edges to reflect: bright ceiling, light strips, darker floor (shared by every book)
+  let foilEnvT = null;
+  function foilEnv() {
+    if (foilEnvT) return foilEnvT;
+    const ev = document.createElement("canvas"); ev.width = 256; ev.height = 128; const e = ev.getContext("2d"), eg = e.createLinearGradient(0, 0, 0, 128);
+    [[0, "#fffaf0"], [0.35, "#f4ead8"], [0.55, "#b9a993"], [0.8, "#6d6052"], [1, "#2e2822"]].forEach(([o, col]) => eg.addColorStop(o, col));
+    e.fillStyle = eg; e.fillRect(0, 0, 256, 128);
+    e.fillStyle = "rgba(255,255,248,.9)"; [[24, 16], [88, 10], [150, 20], [210, 12]].forEach(([x, w]) => e.fillRect(x, 14, w, 56));
+    e.fillStyle = "rgba(40,30,20,.45)"; [[60, 14], [126, 12], [236, 10]].forEach(([x, w]) => e.fillRect(x, 8, w, 84));
+    foilEnvT = new THREE.CanvasTexture(ev); foilEnvT.colorSpace = THREE.SRGBColorSpace; foilEnvT.mapping = THREE.EquirectangularReflectionMapping;
+    return foilEnvT;
+  }
   const texCache = new Map(); // url -> texture (covers and painted spines)
   function urlTex(url, onload) {
     if (!url) return null;
@@ -172,9 +184,12 @@
     paintTop();
     const topTex = new THREE.CanvasTexture(tc); topTex.colorSpace = THREE.SRGBColorSpace; topTex.flipY = false; topTex.anisotropy = 4;
     if (panels && sideMap && !sideMap.userData.ok && !sideMap.userData.failed) sideMap.userData.wait.push(() => { paintTop(); topTex.needsUpdate = true; });
-    const pageTop = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: spray && spray.shiny ? 0.35 : 0.95, metalness: spray && spray.shiny ? 0.15 : 0, map: topTex });
+    const pageTop = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.95, map: topTex, ...(spray && spray.shiny ? { metalness: 0.8, roughness: 0.38, envMap: foilEnv(), envMapIntensity: 1.1 } : {}) });
     // v591: foil edges (uploaded with Shiny foil chosen) are a little metallic, so the light glints off them as the book turns
-    const pageSide = spray ? new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: spray.shiny ? 0.32 : 0.7, metalness: spray.shiny ? 0.15 : 0, map: sideMap }) : new THREE.MeshStandardMaterial({ color: "#ece2cc", roughness: 0.95 });
+    // v592: real metal now (the picture's own painted reflections are evened out on upload), reflecting a soft room so a
+    // highlight slides across the edges as the book turns
+    const foil = spray && spray.shiny ? { metalness: 0.85, roughness: 0.34, envMap: foilEnv(), envMapIntensity: 1.25 } : null;
+    const pageSide = spray ? new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.7, map: sideMap, ...(foil || {}) }) : new THREE.MeshStandardMaterial({ color: "#ece2cc", roughness: 0.95 });
     mats.push(pageTop, pageSide);
     const pages = new THREE.Mesh(pagesGeo, [pageTop, pageSide]); pages.castShadow = pages.receiveShadow = true; g.add(pages);
 
