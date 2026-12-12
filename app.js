@@ -625,6 +625,8 @@
   const spineUrl = (b) => (b && b.spineArt && !(b.wrapArt && spineUrls.get(b.wrapArt.key)) && spineUrls.get(b.spineArt.key)) || null;
   // v536: a book's full cover wrap (back + spine + front, one picture) lives in the same store; b.wrapArt = { key, ar, s0, s1, sar }
   const wrapUrl = (b) => (b && b.wrapArt && spineUrls.get(b.wrapArt.key)) || null;
+  // v580: the kind of edges the Gemini prompt asks for, remembered between books
+  const edgeKind = () => { try { const k = localStorage.getItem("shelf.edgeKind"); return ["solid", "illustration", "pattern", "plain"].includes(k) ? k : "solid"; } catch (e) { return "solid"; } };
   const artKeys = (b) => [b.spineArt && b.spineArt.key, b.wrapArt && b.wrapArt.key, b.edgeArt && b.edgeArt.key].filter(Boolean);
   // v537 (osamu: each book's edges designed by Gemini too): b.edgeArt = { key, color } = the fore-edge picture, upright
   const edgeUrl = (b) => (b && b.edgeArt && spineUrls.get(b.edgeArt.key)) || null;
@@ -833,11 +835,18 @@ This is a flat digital design, NOT a photograph: no perspective, no shadows, no 
 Around the whole cover: a thin margin of flat pure ${S.name} ${S.hex}. Do not use that ${S.name} anywhere in the cover itself.`;
   }
   /** v537 (osamu): a Gemini prompt for this book's own sprayed / decorated page edges, painted as the fore-edge seen head-on. */
-  function edgePrompt(b) {
+  // v580 (osamu): pick what kind of edges the prompt asks for: solid colour, illustration or pattern
+  const EDGE_KINDS = {
+    solid: "Make it ONE solid sprayed colour taken from the cover (a very soft fade into a second cover colour at most). No pattern, no picture, no speckle.",
+    illustration: "Make it a painted ILLUSTRATION that runs across the whole edge: a scene or motif from this book's world, inspired by the cover art, in the cover's colours, like the illustrated edges of a collector's edition. No text, no letters, no logos.",
+    pattern: "Make it a repeating decorative PATTERN that suits this book (for example florals, damask, stars, vines, geometric or art-deco shapes), in two or three of the cover's colours, the same all the way down. No text, no letters, no logos.",
+  };
+  function edgePrompt(b, kind) {
     const { h: hh, d } = dims(b, 230), ratio = Math.max(3, Math.round(hh / d)), S = screenFor(b);
+    const what = EDGE_KINDS[kind] || "Make an original sprayed-edge design that suits this book: it can be a solid sprayed colour, a fade between two colours, a speckle, a repeating pattern, or a simple stencilled illustration. No text, no letters, no logos.";
     return `Design the SPRAYED PAGE EDGES for a special edition of the book "${b.title}"${b.author ? ` by ${b.author}` : ""}: the fore-edge, the side of the page block opposite the spine, seen perfectly straight on and flat.
 
-Use the attached cover only for its colours and mood. Make an original sprayed-edge design that suits this book: it can be a solid sprayed colour, a fade between two colours, a speckle, a repeating pattern, or a simple stencilled illustration. No text, no letters, no logos.
+Use the attached cover for its colours and mood (do not copy its picture or words). ${what}
 
 Make it look real: ink sprayed onto the edges of many thin stacked pages, so the fine horizontal page lines show through the colour, with a slight sheen.
 
@@ -2778,9 +2787,11 @@ Background: flat pure ${S.name} ${S.hex} everywhere around it, evenly lit, no sh
           <div class="field"><span class="hint">Sprayed edges</span><div class="seg" id="f-edge" hidden>${[["none", "None"], ["solid", "Solid"], ["ombre", "Ombré"], ["speckle", "Speckled"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${!b.edgeArt && ((b.edges && b.edges.style) || "none") === k}">${l}</button>`).join("")}</div>
             <div class="row"><button type="button" class="btn small primary" id="e-gen">Design with Gemini</button><label class="btn small" for="e-up">${edgeUrl(b) ? "Upload new edges" : "Upload edges"}<input type="file" id="e-up" accept="image/*" hidden></label>${b.edgeArt || b.edges ? `<button type="button" class="linkBtn" id="e-del">Remove</button>` : ""}</div>
             ${b.edgeArt ? `<div class="row" style="margin-top:6px"><span class="hint" style="flex:1">Sides of the edges on the picture</span><button type="button" class="btn small" id="e-adj">Adjust the cuts</button></div>` : ""}
-            <div id="e-prompt" hidden><p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture here. Your picture wins over the simple styles above.</p>
+            <div id="e-prompt" hidden><div class="seg" id="e-kind" style="margin:6px 0">${[["solid", "Solid colour"], ["illustration", "Illustration"], ["pattern", "Pattern"], ["plain", "Plain paper"]].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${edgeKind() === k}">${l}</button>`).join("")}</div>
+              <p class="hint" id="e-plainMsg" hidden>Plain paper: normal page edges like an unsprayed book. No picture needed.</p>
+              <div id="e-gemini"><p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture here.</p>
               <textarea class="input" id="e-text" rows="7" readonly spellcheck="false"></textarea>
-              <div class="row" style="margin-top:6px"><button type="button" class="btn small primary" id="e-copy">Copy prompt</button></div></div>
+              <div class="row" style="margin-top:6px"><button type="button" class="btn small primary" id="e-copy">Copy prompt</button></div></div></div>
             <p class="hint" id="e-msg"></p>
             <div class="row" id="f-edgeCols" hidden style="margin-top:6px;gap:10px"><label class="hint">Colour <input type="color" id="f-ec1" value="${esc((b.edges && b.edges.c1) || b.spineColor || "#7a1020")}"></label><label class="hint" id="f-ec2w" ${b.edges && b.edges.style !== "solid" ? "" : "hidden"}>${b.edges && b.edges.style === "speckle" ? "Flecks" : "Fades to"} <input type="color" id="f-ec2" value="${esc((b.edges && b.edges.c2) || "#111111")}"></label></div></div>
           <div class="field"><span class="hint">Thickness: <b id="thickVal">${b.thickness ? b.thickness + "%" : "Auto (from page count)"}</b></span><div class="row" style="flex-wrap:nowrap"><input type="range" id="f-thick" min="40" max="180" step="5" value="${b.thickness || 100}"><button class="btn small" id="f-thickAuto">Auto</button></div></div>
@@ -2868,8 +2879,17 @@ Background: flat pure ${S.name} ${S.hex} everywhere around it, evenly lit, no sh
       // v537: the book's own edge design, painted in Gemini (cut out like a spine: an upright strip on green)
       const eMsg = look.querySelector("#e-msg"), eText = look.querySelector("#e-text");
       // v576: read the cover once to pick its backdrop colour, then refresh the prompts
-      screenMeasure(view()).then(() => { if (!look.isConnected) return; sText.value = spinePrompt(view()); wText.value = wrapText(); eText.value = edgePrompt(view()); });
-      look.querySelector("#e-gen").onclick = () => { const pp = look.querySelector("#e-prompt"); pp.hidden = !pp.hidden; if (!pp.hidden) eText.value = edgePrompt(view()); };
+      screenMeasure(view()).then(() => { if (!look.isConnected) return; sText.value = spinePrompt(view()); wText.value = wrapText(); eText.value = edgePrompt(view(), edgeKind()); });
+      look.querySelector("#e-gen").onclick = () => { const pp = look.querySelector("#e-prompt"); pp.hidden = !pp.hidden; if (!pp.hidden) eText.value = edgePrompt(view(), edgeKind()); };
+      // v580: Solid colour / Illustration / Pattern change the prompt; Plain paper takes the edges off (normal pages, no picture)
+      const kindShow = () => { const k = edgeKind(); look.querySelectorAll("#e-kind button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === k)));
+        look.querySelector("#e-gemini").hidden = k === "plain"; look.querySelector("#e-plainMsg").hidden = k !== "plain"; if (k !== "plain") eText.value = edgePrompt(view(), k); };
+      look.querySelectorAll("#e-kind button").forEach((btn) => (btn.onclick = () => {
+        try { localStorage.setItem("shelf.edgeKind", btn.dataset.v); } catch (e) { /* private mode */ }
+        if (btn.dataset.v === "plain") { const v = view(); if (v.edgeArt || v.edges) { stage({ edgeArt: null, edges: null }); toast("Plain pages. Tap Save to keep them."); return; } }
+        kindShow();
+      }));
+      kindShow();
       look.querySelector("#e-copy").onclick = async () => {
         let ok = false;
         try { await navigator.clipboard.writeText(eText.value); ok = true; } catch (e) { eText.focus(); eText.select(); try { ok = document.execCommand("copy"); } catch (e2) { /* manual */ } }
