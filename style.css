@@ -2249,7 +2249,8 @@ html[data-bdk="libraryStacks"] .plank::after { display: block; content: ""; posi
 html[data-bdk="libraryStacks"] .caption { padding-top: 80px; }
 html[data-bdk="libraryStacks"] .stage::before { content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none;
   bottom: calc(var(--top-d) * -.5); height: var(--top-d);
-  background: linear-gradient(rgba(10,4,2,.55), rgba(10,4,2,0) 70%), url(obj/lib-woodtop.webp) 0 0 / 700px 100% repeat-x; filter: brightness(.8); }
+  /* v574 (osamu: top and front must be the same colour): lib-top2.webp = the woodtop grain colour-matched to the valance's wood, no dimming */
+  background: linear-gradient(rgba(10,4,2,.45), rgba(10,4,2,0) 70%), url(obj/lib-top2.webp) 0 0 / 700px 100% repeat-x; }
 html[data-bdk="libraryStacks"] .shelf.is3d .stage::before { bottom: calc(var(--b3off, 0px) * -1); }
 /* v356 (osamu: shadow under the shelves): the library shelf and its valance cast a soft shadow down onto the bookcase
    behind: the valance's own shape, blacked out, blurred and dropped a little, over a soft band under the whole shelf */
@@ -2487,7 +2488,8 @@ html[data-bdk="teaNight"] .plank::after { display: block; content: ""; position:
   filter: drop-shadow(0 5px 5px rgba(0,0,0,.55)); }
 html[data-bdk="teaNight"] .stage::before { content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none;
   bottom: calc(var(--top-d) * -.5); height: var(--top-d);
-  background: linear-gradient(rgba(10,2,2,.55), rgba(10,2,2,0) 75%), url(obj/tea-top.webp) 0 100% / 700px auto repeat; }
+  /* v574 (osamu: top and front must be the same colour): tea-top2.webp = the rosewood grain colour-matched to the valance's red lacquer */
+  background: linear-gradient(rgba(10,2,2,.45), rgba(10,2,2,0) 75%), url(obj/tea-top2.webp) 0 100% / 700px auto repeat; }
 html[data-bdk="teaNight"] .shelf.is3d .stage::before { bottom: calc(var(--b3off, 0px) * -1); }
 html[data-bdk="teaNight"] .track::before { display: none; }
 html[data-bdk="teaNight"] .plank::before { display: block; content: ""; position: absolute; left: -10px; right: -10px; top: 8px; height: 170px; pointer-events: none; z-index: -2;

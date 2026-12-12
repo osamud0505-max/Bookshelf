@@ -34,7 +34,10 @@
   // at the wall's scale: exactly whole repeats of the pattern where it repeats, ends crossfaded where it doesn't), in a black lacquer band with a row of stitches in her colour (style.css html[data-mh])
   const STITCH = { frankie: "#9ff0dc", draculaura: "#ff9fd0", clawdeen: "#e6c46a", cleo: "#f2d27a", lagoona: "#bff6ee", ghoulia: "#ffffff", abbey: "#ff8cc6" };
   // v498: shelf top = her wall colour sampled from the backdrop at shelf height (osamu: match the background); v497: shelf top in her colour (osamu: black top "doesn't really look good"): far, near, front-edge highlight
-  const TOP = { frankie: ["#085a76", "#0e9fcf", "#93def6"], draculaura: ["#610e37", "#ab1861", "#e498be"], clawdeen: ["#29103a", "#481c66", "#b19bc0"], cleo: ["#5c4827", "#a17e45", "#dfcdaf"], lagoona: ["#123038", "#1f5563", "#9cb8bf"], ghoulia: ["#541218", "#941f29", "#d89ca1"], abbey: ["#626b71", "#adbcc7", "#e5edf2"] };
+  // v574 (osamu: "the front is not the same colour as the top of the shelf"): shelf top = the main colour of her own shelf strip
+  // (obj/mh-shelf-<name>.webp: Draculaura hot pink, Frankie black lacquer, Clawdeen purple, Cleo gold, Lagoona teal, Ghoulia brain pink,
+  // Abbey ice), so top and front read as one piece: far (a touch darker), near (the strip colour), front lip (lighter)
+  const TOP = { frankie: ["#0e0e0f", "#202020", "#606064"], draculaura: ["#a21d56", "#cb246b", "#dd719f"], clawdeen: ["#562a64", "#6c357d", "#9f7caa"], cleo: ["#947646", "#b99357", "#d2b992"], lagoona: ["#2b7e7a", "#369e98", "#7cc0bc"], ghoulia: ["#b86b7a", "#e68699", "#efb0bd"], abbey: ["#93a5b0", "#b8cedc", "#d1dfe8"] };
   // v495: osamu's Gemini shelf strips: one repeat of each, [css width, css height] (obj/mh-shelf-<name>.webp is 2x)
   const SHELF = { ghoulia: [110, 66], frankie: [78, 58], draculaura: [107.5, 58], clawdeen: [85.5, 58], cleo: [73, 58], lagoona: [118, 58], abbey: [75, 58] };
   // v505: interface colours per girl (osamu: "fix the rest of the theme, the fonts and all that"): [title + rim colour, deep shade]
