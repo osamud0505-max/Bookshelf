@@ -137,33 +137,42 @@
       // own strip; in the top and bottom strips the picture's top is the spine end
       const pan = o.edges && o.edges.style === "art" && Array.isArray(o.edges.panels) ? o.edges.panels : null;
       for (let k = 0; k < pos.count; k++) { const z = pos.getZ(k), ux = (pos.getX(k) + d / 2) / d;
-        if (pan) { if (k < capEnd) { const top = z < PH / 2, a = top ? 0 : pan[1], b2 = top ? pan[0] : 1; uv.setXY(k, a + (b2 - a) * ux, pos.getY(k) / w); } else uv.setXY(k, pan[0] + (pan[1] - pan[0]) * ux, 1 - z / PH); }
+        if (pan && k >= capEnd) uv.setXY(k, pan[0] + (pan[1] - pan[0]) * ux, 1 - z / PH);
         else if (k < capEnd) uv.setXY(k, ux, 1 - pos.getY(k) / w); else uv.setXY(k, ux, 1 - z / PH); }
       uv.needsUpdate = true; }
     pagesGeo.rotateX(Math.PI / 2); pagesGeo.translate(0, h - sq, -w / 2);
     // the page top, painted for this book: leaf lines, and the shade the raised covers throw on it, shaped like the spine's curve
-    const tc = document.createElement("canvas"); tc.width = 96; tc.height = 256; const c = tc.getContext("2d"), W = 96, Hh = 256;
     const spray = o.edges && o.edges.style && o.edges.style !== "none" ? o.edges : null;
-    c.fillStyle = spray ? spray.c1 : "#f1e8d5"; c.fillRect(0, 0, W, Hh);
-    for (let x = 0; x < W; x += 2) { c.fillStyle = `rgba(110,90,60,${0.05 + Math.random() * 0.1})`; c.fillRect(x, 0, 1, Hh); }
-    if (hard) {
-      const edge = W * 0.3;
-      let gr = c.createLinearGradient(0, 0, edge, 0); gr.addColorStop(0, "rgba(40,25,10,.6)"); gr.addColorStop(0.35, "rgba(40,25,10,.22)"); gr.addColorStop(1, "rgba(40,25,10,0)");
-      c.fillStyle = gr; c.fillRect(0, 0, edge, Hh);
-      gr = c.createLinearGradient(W, 0, W - edge, 0); gr.addColorStop(0, "rgba(40,25,10,.5)"); gr.addColorStop(0.35, "rgba(40,25,10,.18)"); gr.addColorStop(1, "rgba(40,25,10,0)");
-      c.fillStyle = gr; c.fillRect(W - edge, 0, edge, Hh);
-      const bv = (bulge / w) * Hh, k = Math.min(Hh * 0.5, (Math.max(12, h * 0.12) / w) * Hh);
-      for (let x = 0; x < W; x++) {
-        const tt = ((x + 0.5) / W) * 2 - 1, e = bv * (1 - Math.sqrt(Math.max(0, 1 - tt * tt)));
-        const g2 = c.createLinearGradient(0, e, 0, e + bv + k);
-        g2.addColorStop(0, "rgba(40,25,10,.75)"); g2.addColorStop(0.4, "rgba(40,25,10,.45)"); g2.addColorStop(1, "rgba(40,25,10,0)");
-        c.fillStyle = g2; c.fillRect(x, 0, 1, e + bv + k);
-      }
-    }
-    const topTex = new THREE.CanvasTexture(tc); topTex.colorSpace = THREE.SRGBColorSpace; topTex.flipY = false;
     const sideMap = spray ? edgeTex(spray, o.onTex) : null, panels = !!(spray && spray.style === "art" && Array.isArray(spray.panels));
-    if (panels) topTex.dispose();
-    const pageTop = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: panels ? 0.7 : 0.95, map: panels ? sideMap : topTex });
+    // v590 (osamu: uploaded edges lost the shadow the covers throw on the page top): with a three-strip picture the top is
+    // still this canvas: the picture's top strip is painted in once it loads, then the same cover shade goes over it
+    const W = panels ? 128 : 96, Hh = panels ? 512 : 256, tc = document.createElement("canvas"); tc.width = W; tc.height = Hh; const c = tc.getContext("2d");
+    const paintTop = () => {
+      const im = panels && sideMap && sideMap.userData.ok ? sideMap.image : null;
+      if (im) c.drawImage(im, 0, 0, Math.max(1, spray.panels[0] * im.naturalWidth), im.naturalHeight, 0, 0, W, Hh);
+      else {
+        c.fillStyle = spray ? spray.c1 : "#f1e8d5"; c.fillRect(0, 0, W, Hh);
+        for (let x = 0; x < W; x += 2) { c.fillStyle = `rgba(110,90,60,${0.05 + Math.random() * 0.1})`; c.fillRect(x, 0, 1, Hh); }
+      }
+      if (hard) {
+        const edge = W * 0.3;
+        let gr = c.createLinearGradient(0, 0, edge, 0); gr.addColorStop(0, "rgba(40,25,10,.6)"); gr.addColorStop(0.35, "rgba(40,25,10,.22)"); gr.addColorStop(1, "rgba(40,25,10,0)");
+        c.fillStyle = gr; c.fillRect(0, 0, edge, Hh);
+        gr = c.createLinearGradient(W, 0, W - edge, 0); gr.addColorStop(0, "rgba(40,25,10,.5)"); gr.addColorStop(0.35, "rgba(40,25,10,.18)"); gr.addColorStop(1, "rgba(40,25,10,0)");
+        c.fillStyle = gr; c.fillRect(W - edge, 0, edge, Hh);
+        const bv = (bulge / w) * Hh, k = Math.min(Hh * 0.5, (Math.max(12, h * 0.12) / w) * Hh);
+        for (let x = 0; x < W; x++) {
+          const tt = ((x + 0.5) / W) * 2 - 1, e = bv * (1 - Math.sqrt(Math.max(0, 1 - tt * tt)));
+          const g2 = c.createLinearGradient(0, e, 0, e + bv + k);
+          g2.addColorStop(0, "rgba(40,25,10,.75)"); g2.addColorStop(0.4, "rgba(40,25,10,.45)"); g2.addColorStop(1, "rgba(40,25,10,0)");
+          c.fillStyle = g2; c.fillRect(x, 0, 1, e + bv + k);
+        }
+      }
+    };
+    paintTop();
+    const topTex = new THREE.CanvasTexture(tc); topTex.colorSpace = THREE.SRGBColorSpace; topTex.flipY = false; topTex.anisotropy = 4;
+    if (panels && sideMap && !sideMap.userData.ok && !sideMap.userData.failed) sideMap.userData.wait.push(() => { paintTop(); topTex.needsUpdate = true; });
+    const pageTop = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.95, map: topTex });
     const pageSide = spray ? new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.7, map: sideMap }) : new THREE.MeshStandardMaterial({ color: "#ece2cc", roughness: 0.95 });
     mats.push(pageTop, pageSide);
     const pages = new THREE.Mesh(pagesGeo, [pageTop, pageSide]); pages.castShadow = pages.receiveShadow = true; g.add(pages);
