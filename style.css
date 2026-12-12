@@ -3539,6 +3539,8 @@ html[data-bdk="night"] .tabs, html[data-bdk="vampireMirror"] .tabs { padding-bot
 .wrapEd .weLine.on::after { content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%; background: inherit; border: 2px solid #fff;
   left: 50%; top: 50%; transform: translate(-50%, -50%); }
 .wrapEd .weLab { position: absolute; transform: translate(-50%, -130%); font-size: 11px; background: rgba(0, 0, 0, .7); padding: 1px 6px; border-radius: 8px; pointer-events: none; white-space: nowrap; }
+/* v589: the three page-edge strips are narrow, so their names stand upright inside them */
+.wrapEd .weLab.up { writing-mode: vertical-rl; transform: translate(-50%, 8px); padding: 6px 1px; }
 .wrapEd .weHint { margin: 0; font-size: 13px; line-height: 1.4; color: #bbb; text-align: center; }
 .wrapEd .weNudge { display: flex; align-items: center; justify-content: center; gap: 14px; }
 .wrapEd .weNudge .btn { min-width: 64px; font-size: 22px; }
