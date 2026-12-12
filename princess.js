@@ -178,35 +178,29 @@
     const g = rec.ctx, dpr = rec.dpr;
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, rec.cv.width, rec.cv.height); g.globalAlpha = rec.setAlpha || 0.75; g.drawImage(rec.set, 0, 0); g.globalAlpha = 1;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    // the sweep: a band of light that travels left to right over SWEEP_MS * .55, then rests
-    const t = ((now - rec.t0) % SWEEP_MS) / SWEEP_MS, run = t / 0.55, live = run <= 1;
-    const bandX = -rec.fs + run * (rec.cssW + rec.fs * 2), bandW = rec.fs * 1.1;
+    // v572 (osamu: "the sparkle animation of the font is not good"): no sweeping band any more (it washed whole letters out).
+    // Like real rhinestones, single stones catch the light on their own: each has its own slow cycle (6-14 s) with one short
+    // glint (~0.9 s) where it brightens, a few opening into a small star; cycles scale with the number of stones so only
+    // two or three glint at a time on any title.
     const flares = [];
     for (const s of rec.stones) {
-      const near = live ? Math.max(0, 1 - Math.abs(s.x - bandX) / bandW) : 0;
-      const tw = 0.5 + 0.5 * Math.sin(now / 900 + s.ph); // every stone breathes a little on its own
-      const lit = Math.min(1, near * 1.15 + tw * 0.12);
+      if (!s.gp) { const base = Math.max(6000, rec.stones.length * 220); s.gp = base * (0.8 + Math.random() * 0.4); s.go = Math.random() * s.gp; } // ~2-3 stones glinting at once per title
+      const ph = ((now + s.go) % s.gp) / 900, gl = ph < 1 ? Math.pow(Math.sin(ph * Math.PI), 2) : 0;
       if (!rec.plainStones) {
         const sp = sprite(s.r * dpr);
-        g.globalAlpha = 0.86 + lit * 0.14;
+        g.globalAlpha = 0.88 + gl * 0.12;
         g.drawImage(sp.c, s.x - sp.R / dpr, s.y - sp.R / dpr, (sp.R * 2) / dpr, (sp.R * 2) / dpr);
       }
-      if (lit > 0.05) {
-        g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = lit * 0.38;
-        const gr = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 2.6);
-        gr.addColorStop(0, "rgba(255,220,245,.9)"); gr.addColorStop(0.5, "rgba(230,110,255,.35)"); gr.addColorStop(1, "rgba(200,60,255,0)");
-        g.fillStyle = gr; g.beginPath(); g.arc(s.x, s.y, s.r * 2.6, 0, 6.2832); g.fill(); g.restore();
+      if (gl > 0.02) {
+        g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = gl * 0.45;
+        const gr = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 2.2);
+        gr.addColorStop(0, "rgba(255,230,248,.9)"); gr.addColorStop(0.5, "rgba(235,140,255,.3)"); gr.addColorStop(1, "rgba(200,60,255,0)");
+        g.fillStyle = gr; g.beginPath(); g.arc(s.x, s.y, s.r * 2.2, 0, 6.2832); g.fill(); g.restore();
+        if (s.ph > 3.9) flares.push([s, gl]); // about 3 in 10 glints open into a star
       }
-      // a few stones the band passes flare into stars (chosen by phase so it's a different few each time)
-      if (near > 0.55 && Math.sin(s.ph * 7.3 + Math.floor((now - rec.t0) / SWEEP_MS) * 1.7) > 0.72) flares.push([s, (near - 0.55) / 0.45]);
     }
     g.globalAlpha = 1;
-    // v570 (osamu: the flare on the "f" became a white blob hiding the letter): neighbouring stones flared together and their
-    // blooms added up to white, so only one flare per letter-width of the band, brightest first
-    const kept = [];
-    flares.sort((p, q) => q[1] - p[1]);
-    for (const f of flares) if (kept.length < 2 && kept.every((k) => Math.hypot(k[0].x - f[0].x, k[0].y - f[0].y) > rec.fs * 0.9)) kept.push(f);
-    for (const [s, a] of kept) star(g, s.x, s.y, rec.fs * 0.26, Math.sin(a * 1.5708) * 0.85);
+    for (const [s, a] of flares) star(g, s.x, s.y, Math.max(5, s.r * 6.5), a * 0.85);
     // the crown jewels always glint softly, slowly, out of step
     for (const j of rec.jewels) { const a = 0.35 + 0.65 * Math.max(0, Math.sin(now / 1400 + j.ph)); star(g, j.x, j.y, rec.fs * 0.2 * (0.7 + a * 0.3), a); }
   }
