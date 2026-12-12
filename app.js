@@ -263,6 +263,13 @@
   }
   // v427 (osamu: picking a theme must open smoothly, no glitches): the page dips softly to dark, the new look is built behind
   // the veil, and the veil lifts only once its pictures are loaded and the shelves have drawn, so nothing pops in piece by piece
+  // v577: change look from outside the Customize sheet (the Monster High girl pills), the same way the Looks list does
+  function switchLook(key) {
+    const s = state.settings, L = D.LOOKS[key]; if (!L || lookId() === key) return;
+    const shelfDecor = Object.fromEntries(Object.entries(s.shelfDecor || {}).map(([k, v]) => { const { lightsOn, ...rest } = v; return [k, rest]; }));
+    const patch = { ...JSON.parse(JSON.stringify(L.set)), shelfDecor, lookKey: key, lastLook: key, lookRecent: [key, ...(s.lookRecent || []).filter((x) => x !== key)].slice(0, 40) };
+    lookVeil(() => { Object.assign(state.settings, patch); save(); render(); });
+  }
   function lookVeil(apply, after) {
     const v = document.createElement("div"); v.className = "lookVeil"; document.body.append(v);
     requestAnimationFrame(() => requestAnimationFrame(() => v.classList.add("on")));
@@ -2474,24 +2481,33 @@ Background: flat pure ${S.name} ${S.hex} everywhere around it, evenly lit, no sh
 
     const q = state.filter.trim().toLowerCase();
     const tabs = document.getElementById("tabs");
-    tabs.hidden = !!q;
-    // v496 (osamu: a tapped pill took ~half a second to light up): the pill lights up at once and the shelves are
-    // rebuilt on the next frame; the pills themselves are kept (only their state and counts change), so the chosen
-    // pill's star swing isn't restarted by the rebuild
-    const tabList = [["all", "All", books.length], ...shelves().map(([k, l]) => [k, l, books.filter((b) => b.status === k).length])];
-    const same = tabs.children.length === tabList.length && tabList.every(([k, l], i) => tabs.children[i].dataset.k === k && tabs.children[i].dataset.l === l);
-    if (same) tabList.forEach(([k, , n], i) => { const t = tabs.children[i]; const on = String(state.shelf === k); if (t.getAttribute("aria-pressed") !== on) t.setAttribute("aria-pressed", on); const c = t.querySelector(".count"); if (c.textContent !== String(n)) c.textContent = n; });
-    else tabs.replaceChildren(...tabList.map(([k, l, n]) => {
-      const t = h(`<button type="button" class="tab" aria-pressed="${state.shelf === k}">${esc(l)}<span class="count">${n}</span></button>`);
-      t.dataset.k = k; t.dataset.l = l;
-      t.onclick = () => {
-        if (state.shelf === k) return;
-        state.shelf = k;
-        [...tabs.children].forEach((x) => x.setAttribute("aria-pressed", String(x === t)));
-        requestAnimationFrame(() => setTimeout(render, 0));
-      };
-      return t;
-    }));
+    // v577 (osamu): the reading-status pills (All / Reading / To read / Read) are gone from every look, so the shelves always
+    // show everything, grouped by status. In the Monster High rooms the pill row instead names the girls: tap one to move
+    // into her room (the current girl is the lit pill), each name in her own lettering.
+    state.shelf = "all";
+    const here = lookId(), mhKeys = Object.keys(D.LOOKS).filter((k) => /^mh[A-Z]/.test(k));
+    const inMH = mhKeys.includes(here);
+    tabs.hidden = !inMH || !!q;
+    tabs.classList.toggle("mhGirls", inMH);
+    if (inMH) {
+      const same = tabs.children.length === mhKeys.length && mhKeys.every((k, i) => tabs.children[i].dataset.look === k);
+      if (same) mhKeys.forEach((k, i) => { const t = tabs.children[i], on = String(k === here); if (t.getAttribute("aria-pressed") !== on) t.setAttribute("aria-pressed", on); });
+      else tabs.replaceChildren(...mhKeys.map((k) => {
+        const t = h(`<button type="button" class="tab mhGirl" aria-pressed="${k === here}">${esc(D.LOOKS[k].label)}</button>`);
+        t.dataset.look = k;
+        t.style.fontFamily = LOOK_FONTS[k] ? LOOK_FONTS[k][0] : "";
+        t.addEventListener("pointerdown", () => warmLook(k, true), { passive: true });
+        t.onclick = () => {
+          if (lookId() === k) return;
+          [...tabs.children].forEach((x) => x.setAttribute("aria-pressed", String(x === t)));
+          switchLook(k);
+        };
+        return t;
+      }));
+      // the current girl's pill is brought into view when her room opens (Abbey sits off the right edge on a phone)
+      if (tabs.dataset.cur !== here) { tabs.dataset.cur = here; requestAnimationFrame(() => { const t = tabs.querySelector('[aria-pressed="true"]'); if (!t) return;
+        const a = tabs.getBoundingClientRect(), b = t.getBoundingClientRect(); tabs.scrollLeft += (b.left + b.width / 2) - (a.left + a.width / 2); }); }
+    } else { if (tabs.children.length) tabs.replaceChildren(); delete tabs.dataset.cur; }
 
     main.querySelectorAll(".shelf").forEach((s) => s._dispose && s._dispose());
     main.replaceChildren();
@@ -3072,7 +3088,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around it, evenly lit, no sh
         const name = body.querySelector("#sh-new").value.trim(); if (!name) return;
         const id = "shelf_" + Date.now().toString(36);
         state.settings.customShelves = [...(state.settings.customShelves || []), [id, name]];
-        state.shelf = id; save(); render(); draw(); toast(`Added “${name}”`);
+        save(); render(); draw(); toast(`Added “${name}”`);
       };
       body.querySelector("#sh-add").onclick = add;
       body.querySelector("#sh-new").onkeydown = (e) => { if (e.key === "Enter") add(); };
