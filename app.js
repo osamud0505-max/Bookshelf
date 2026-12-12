@@ -2414,11 +2414,14 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
     main.querySelectorAll(".shelf").forEach((s) => s._dispose && s._dispose());
     main.replaceChildren();
     let shelfN = 0;
+    const SHELF_TOOLS = false;
     const section = (key, title, list, opts = {}) => {
-      const sec = h(`<section><div class="sectionHead"><h2 class="sectionTitle" data-text="${esc(title)}">${esc(title)}<span class="count">${list.length}</span></h2></div></section>`);
-      if (opts.more) { const m = h(`<button class="linkBtn">Only this shelf</button>`); m.onclick = opts.more; sec.firstElementChild.append(m); }
+      const sec = h(`<section><div class="sectionHead"><h2 class="sectionTitle" data-text="${esc(title)}">${esc(title)}<span class="count" data-text="${list.length}">${list.length}</span></h2></div></section>`);
+      // v573 (osamu: "i dont care about the only this shelf button or the little diamond button, just remove them"): neither is
+      // shown any more, in any look (SHELF_TOOLS). Lights already hung on a shelf stay as they were.
+      if (SHELF_TOOLS && opts.more) { const m = h(`<button class="linkBtn">Only this shelf</button>`); m.onclick = opts.more; sec.firstElementChild.append(m); }
       const sIdx = shelfN;
-      {
+      if (SHELF_TOOLS) {
         const btn = h(`<button class="decorBtn" aria-label="Lights on this shelf" aria-expanded="false">✦</button>`);
         btn.onclick = (e) => {
           e.stopPropagation();

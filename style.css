@@ -3107,7 +3107,7 @@ html[data-ui] :is(.title, .sectionTitle), html[data-winx] :is(.title, .sectionTi
   /* the gradient only paints inside the box, and line-height 1 cuts the tails of g, y, p: room below and above for them */
   padding-block: .1em .24em; margin-block: -.1em -.24em; }
 html[data-ui] :is(.title, .sectionTitle)[data-text]::before, html[data-winx] :is(.title, .sectionTitle)[data-text]::before,
-html[data-bdk="vampireMirror"] :is(.title, .sectionTitle)[data-text]::before {
+html[data-bdk="vampireMirror"] :is(.title, .sectionTitle)[data-text]::before, html[data-ui] .sectionTitle .count[data-text]::before, html[data-winx] .sectionTitle .count[data-text]::before, html[data-bdk="vampireMirror"] .sectionTitle .count[data-text]::before {
   content: attr(data-text); position: absolute; inset: 0; padding: inherit; box-sizing: border-box; z-index: -1; pointer-events: none; background: none;
   color: var(--tRim); -webkit-text-fill-color: var(--tRim); -webkit-text-stroke: var(--tStroke, 2px) var(--tRim);
   paint-order: stroke fill; text-shadow: var(--tSh, none); }
@@ -3167,7 +3167,7 @@ html[data-bdk="bratz"] .header .title { margin-left: 4px; font-size: clamp(3rem,
 html[data-bdk="bratz"] .sectionTitle { font-size: 1.9rem; --tStroke: .2em; --tSh: .06em .08em 0 var(--bzPd); }
 /* text-shadow only follows the fill, not the thick stroke, so it showed inside the letters: the sticker's drop is one
    drop-shadow on the white layer instead (a single solid shadow, not the stacked outline filters that looked jagged) */
-html[data-bdk="bratz"] :is(.title, .sectionTitle)[data-text]::before { text-transform: uppercase; text-shadow: none; filter: drop-shadow(.05em .07em 0 var(--bzPd)); }
+html[data-bdk="bratz"] :is(.title, .sectionTitle)[data-text]::before, html[data-bdk="bratz"] .sectionTitle .count[data-text]::before { text-transform: uppercase; text-shadow: none; filter: drop-shadow(.05em .07em 0 var(--bzPd)); }
 html[data-bdk="bratz"] .sectionTitle .count { font-family: 'Fredoka', system-ui, sans-serif; font-style: normal; font-weight: 700; color: #fff; -webkit-text-fill-color: #fff; }
 html[data-bdk="bratz"] .tab[aria-pressed="true"] .count { opacity: 1; }
 /* v479 (osamu): the Bratz pills, "New shelf" and "Only this shelf" in the Bratz lettering too (Fredoka "threw off the vibe") */
@@ -3467,7 +3467,7 @@ html[data-mh][data-ui] .searchBox input::placeholder { font-family: 'Creepster',
 html[data-mh][data-ui] :is(.title, .sectionTitle) {
   background-image: linear-gradient(color-mix(in srgb, var(--mhAcc) 14%, #fff), color-mix(in srgb, var(--mhAcc) 14%, #fff));
   -webkit-text-stroke: .055em var(--mhAcc); paint-order: stroke fill; }
-html[data-mh][data-ui] :is(.title, .sectionTitle)[data-text]::before {
+html[data-mh][data-ui] :is(.title, .sectionTitle)[data-text]::before, html[data-mh][data-ui] .sectionTitle .count[data-text]::before {
   --tStroke: .26em; text-shadow: none; filter: drop-shadow(0 0 .14em var(--mhAcc)); }
 html[data-mh][data-ui] .sectionTitle .count { -webkit-text-stroke: 0; }
 /* ---- v492 Starry night interface (osamu: the silver gloss and the dotted search bar felt lazy, not creative). Made of the
@@ -3554,7 +3554,7 @@ html[data-bdk="closet"] :is(.title, .sectionTitle) { font-family: 'Princess Sofi
   position: relative; background: none !important; color: transparent !important; -webkit-text-fill-color: transparent !important; text-shadow: none !important; }
 html[data-bdk="closet"] .title { font-size: clamp(2.4rem, 11vw, 3.6rem); margin-top: .5em; }
 html[data-bdk="closet"] .sectionTitle { font-size: 2.1rem; }
-html[data-bdk="closet"] :is(.title, .sectionTitle)[data-text]::before { display: none !important; }
+html[data-bdk="closet"] :is(.title, .sectionTitle)[data-text]::before, html[data-bdk="closet"] .sectionTitle .count[data-text]::before { display: none !important; }
 html[data-bdk="closet"] .sectionTitle .count { -webkit-text-fill-color: #ffe6f3 !important; color: #ffe6f3 !important; position: relative; z-index: 1; }
 .prStones { position: absolute; pointer-events: none; z-index: 0; }
 /* v553: osamu's rhinestone pictures as the titles (princess.js); the words stay for screen readers at size 0 */
@@ -3606,7 +3606,7 @@ html[data-mh][data-ui] :is(.title, .sectionTitle) { font-family: var(--mhFam); l
   -webkit-text-stroke: 0; }
 html[data-mh][data-ui] .header .title { font-size: calc(clamp(2.9rem, 12vw, 4.2rem) * var(--mhTs, 1)); }
 html[data-mh][data-ui] .sectionTitle { font-size: calc(2rem * var(--mhTs, 1)); }
-html[data-mh][data-ui] :is(.title, .sectionTitle)[data-text]::before {
+html[data-mh][data-ui] :is(.title, .sectionTitle)[data-text]::before, html[data-mh][data-ui] .sectionTitle .count[data-text]::before {
   color: var(--mhAcc); -webkit-text-fill-color: var(--mhAcc); -webkit-text-stroke: .05em var(--mhAcc); filter: none;
   text-shadow: 0 0 .12em var(--mhAcc), 0 0 .34em color-mix(in srgb, var(--mhAcc) 65%, transparent); }
 html[data-mh][data-ui] .sectionTitle .count { font-family: var(--mhSmFam, var(--mhFam)); -webkit-text-stroke: 0; }
@@ -3628,6 +3628,43 @@ html[data-mh][data-ui] .sectionTitle .count { font-family: var(--mhSmFam, var(--
 html[data-bdk="mhFrankie"][data-ui] .sectionTitle .count, html[data-bdk="mhAbbey"][data-ui] .sectionTitle .count { font-weight: 700; font-size: 1.02rem; }
 html[data-mh][data-ui] .subtitle { font-family: var(--mhSmFam, var(--mhFam)); }
 html[data-bdk="mhAbbey"][data-ui] { --uW: 700; --uSmallW: 700; }
-html[data-bdk="mhAbbey"][data-ui] :is(.title, .sectionTitle)[data-text]::before {
+html[data-bdk="mhAbbey"][data-ui] :is(.title, .sectionTitle)[data-text]::before, html[data-bdk="mhAbbey"][data-ui] .sectionTitle .count[data-text]::before {
   -webkit-text-stroke: .02em var(--mhAcc); text-shadow: 0 0 .06em var(--mhAcc), 0 0 .18em color-mix(in srgb, var(--mhAcc) 40%, transparent); }
 html[data-bdk="mhAbbey"][data-ui] :is(.title, .sectionTitle) { background-image: linear-gradient(#e9fbff, #e9fbff); }
+/* ---- v573 (osamu's screenshots):
+   1. The shelf number now matches its title in every look: same lettering, same fill (it shares the title's background),
+      and its own data-text copy behind it carries the same outline/glow as the title's copy.
+   2. Monster High titles: the first letter showed brighter than the rest on osamu's phone. Their fill was a flat colour
+      painted through background-clip:text; now it's a plain text fill colour (nothing to mis-clip), numbers included.
+   3. Monster High buttons were "messy and hurt my eyes" (dashed stitches, glowing gold labels on black): now calm, solid
+      pills in her deep colour with a thin rim in her colour, plain white labels without glow, no stitching. */
+:is(html[data-ui]:not([data-bdk="closet"]), html[data-winx], html[data-bdk="vampireMirror"]) .sectionTitle .count {
+  display: inline-block; position: relative; margin-left: .28em; opacity: 1 !important;
+  font-family: inherit !important; font-style: inherit !important; font-weight: inherit !important; letter-spacing: inherit !important; text-transform: inherit;
+  font-size: .7em !important; line-height: inherit; font-variant-numeric: lining-nums;
+  color: inherit !important; background: inherit !important; -webkit-background-clip: text !important; background-clip: text !important;
+  -webkit-text-fill-color: transparent !important; text-shadow: none !important; -webkit-text-stroke: inherit;
+  padding-block: .1em .24em; margin-block: -.1em -.24em; }
+html[data-mh][data-ui] :is(.title, .sectionTitle) { background: none !important; -webkit-text-fill-color: color-mix(in srgb, var(--mhAcc) 22%, #fff) !important; }
+html[data-bdk="mhAbbey"][data-ui] :is(.title, .sectionTitle) { -webkit-text-fill-color: #e9fbff !important; }
+html[data-mh][data-ui] .sectionTitle .count { background: none !important; -webkit-text-fill-color: inherit !important; }
+html[data-bdk="closet"] .sectionTitle .count { -webkit-text-fill-color: #fff !important; color: #fff !important; text-shadow: 0 0 3px rgba(255,190,235,.9), 0 0 8px rgba(255,120,210,.5) !important; }
+html[data-mh][data-ui] {
+  --uPill: linear-gradient(180deg, color-mix(in srgb, var(--mhDeep) 88%, #fff), var(--mhDeep)) padding-box;
+  --uRim: linear-gradient(color-mix(in srgb, var(--mhAcc) 75%, var(--mhDeep)), color-mix(in srgb, var(--mhAcc) 75%, var(--mhDeep))) border-box; --uRimW: 1.5px;
+  --uShade: linear-gradient(transparent, transparent) padding-box; --uHi: linear-gradient(transparent, transparent) padding-box;
+  --uInk: #fff; --uInkSh: 0 1px 1px rgba(0,0,0,.45);
+  --uPillSh: 0 2px 6px rgba(0,0,0,.45);
+  --uOn: linear-gradient(var(--mhAcc), var(--mhAcc)) padding-box; --uOnRim: linear-gradient(var(--mhAcc), var(--mhAcc)) border-box;
+  --uOnInk: var(--mhDeep); --uOnInkSh: none; --uOnShade: linear-gradient(transparent, transparent) padding-box;
+  --uOnSh: 0 2px 8px rgba(0,0,0,.45);
+  --uBtn: linear-gradient(180deg, color-mix(in srgb, var(--mhDeep) 88%, #fff), var(--mhDeep)) padding-box; --uBtnInk: #fff;
+  --uBtnSh: 0 2px 6px rgba(0,0,0,.45); --uIconFx: none; --uIconSh: none;
+  --uSearchSh: 0 2px 6px rgba(0,0,0,.45); --uPh: rgba(255,255,255,.75);
+  --uSmall: #fff; --uSmallSh: 0 1px 1px rgba(0,0,0,.45); }
+html[data-mh][data-ui] :is(.tab, .fabShelf, .sectionHead .linkBtn, .iconBtn, .fab)::before { content: none !important; }
+html[data-mh][data-ui] .tab .count { font-style: normal; opacity: .8; }
+html[data-mh][data-ui] .fab { color: var(--mhDeep) !important; background: linear-gradient(var(--mhAcc), var(--mhAcc)) padding-box, linear-gradient(var(--mhAcc), var(--mhAcc)) border-box !important; }
+html[data-mh][data-ui] .subtitle { background: color-mix(in srgb, var(--mhDeep) 80%, transparent); }
+/* v573: the counts inside the pills read like part of the label: same lettering, upright, full-height figures */
+html[data-ui] .tab .count, html[data-winx] .tab .count, html[data-bdk="vampireMirror"] .tab .count { font-style: normal !important; font-variant-numeric: lining-nums; opacity: .8; }
