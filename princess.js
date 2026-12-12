@@ -69,7 +69,9 @@
     const main = name === "princess";
     // one stone size for every title so they match: a median stone is R css px across its radius
     // v558: the main title (now "Princess closet") is sized by width, so the longer picture doesn't grow: at most 270 px or 70% of the screen
-    const R = 1.2, cssW = main ? Math.round(Math.min(270, innerWidth * 0.7)) : Math.round(R / data.med), cssH = Math.round(cssW / data.ar), pad = 14;
+    // v571 (osamu: shelf titles too big, "Did not finish" pushed its count onto the next line): smaller stones, so the
+    // longest built-in name plus its count and the shelf pill fit on one line on a phone
+    const R = 0.95, cssW = main ? Math.round(Math.min(270, innerWidth * 0.7)) : Math.round(R / data.med), cssH = Math.round(cssW / data.ar), pad = 14;
     const dpr = Math.min(3, devicePixelRatio || 1);
     const box = document.createElement("span"); box.className = "prPicBox"; box.setAttribute("aria-hidden", "true");
     box.style.cssText = `width:${cssW}px;height:${cssH}px`;
