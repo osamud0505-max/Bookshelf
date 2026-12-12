@@ -3674,3 +3674,23 @@ html[data-ui] .tab .count, html[data-winx] .tab .count, html[data-bdk="vampireMi
    (--mT, set by app.js LOOK_FONTS); all other text stays in the normal app font (osamu: only the headlines).
    The look tiles carry their OWN look's title font inline (app.js lookTile), so each name shows how that room is lettered. */
 html[data-mfont] .sheet :is(.sheetTitle, h1, h2, h3), html[data-mfont] #customizeSheet .group > .label { font-family: var(--mT); font-weight: 400; letter-spacing: .01em; }
+/* v578 (osamu: the round header buttons didn't match any room, every room was the same glossy disc recoloured).
+   Each room now gets header buttons that are a real object from that room, painted as a picture in obj/ui-*.webp
+   (made by project files bookshelf/themed-ui/buttons/make.py). Pilot: Candlelit + Cottage. No shine, no glow cut off. */
+html[data-bdk="galleryWall"] .headerActions .iconBtn, html[data-bdk="cottageRoses"] .headerActions .iconBtn {
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background-color: transparent !important; }
+html[data-bdk="galleryWall"] .headerActions .iconBtn svg, html[data-bdk="cottageRoses"] .headerActions .iconBtn svg { position: relative; }
+/* Candlelit: tiny oval portraits in the painting's own gilt frame; the icon is painted in cream on the dark varnished canvas */
+html[data-bdk="galleryWall"] .headerActions .iconBtn { width: 38px; height: 44px;
+  background: url(obj/ui-candle-frame.webp) center / 100% 100% no-repeat !important; color: #f3dfb0 !important;
+  filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
+html[data-bdk="galleryWall"] .headerActions .iconBtn svg { width: 17px; height: 17px; stroke-width: 2; filter: drop-shadow(0 0 1.5px rgba(20,12,4,.9)) !important; }
+html[data-bdk="galleryWall"] .headerActions .iconBtn:disabled { opacity: .55; filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)) saturate(.5); }
+/* Cottage: little embroidery hoops; the icon is stitched in rose thread (backstitch, French knots for the dots) */
+html[data-bdk="cottageRoses"] .headerActions .iconBtn { width: 40px; height: 40px;
+  background: url(obj/ui-cottage-hoop.webp) center / 100% 100% no-repeat !important; color: #b04a6a !important;
+  filter: drop-shadow(0 2px 2px rgba(110,70,50,.35)); }
+html[data-bdk="cottageRoses"] .headerActions .iconBtn svg { width: 19px; height: 19px; stroke-width: 1.8; stroke-linecap: butt; stroke-dasharray: 2.8 .95; filter: drop-shadow(0 .6px 0 rgba(90,30,50,.35)) !important; }
+html[data-bdk="cottageRoses"] .headerActions .iconBtn svg circle[r="1.5"] { stroke-dasharray: none; fill: currentColor; }
+html[data-bdk="cottageRoses"] .headerActions .iconBtn:disabled { opacity: .6; filter: drop-shadow(0 2px 2px rgba(110,70,50,.3)) saturate(.35); }
+@media (max-width: 400px) { html[data-bdk="galleryWall"] .headerActions .iconBtn { width: 36px; height: 42px; } html[data-bdk="cottageRoses"] .headerActions .iconBtn { width: 38px; height: 38px; } }
