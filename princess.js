@@ -239,6 +239,7 @@
     }
     return { pl, cv: glass, over, g1: glass.getContext("2d"), g2: over.getContext("2d"), dpr, W, holes, last: 0 };
   }
+  const HEART_SPARKLE = false;
   function drawHearts(r, now) {
     if (now - r.last < 30) return; r.last = now; // ~30 fps, smooth enough for slow light
     const g = r.g1, o = r.g2;
@@ -280,6 +281,7 @@
         o.fillStyle = rg; o.beginPath(); o.moveTo(h.cx, h.cy);
         o.arc(h.cx, h.cy, L, ang - sp, ang + sp); o.closePath(); o.fill();
       }
+      if (HEART_SPARKLE) { // v566: osamu "the sparkle is very bad" -> off; glow + rays only
       // glitter: each point twinkles on its own slow cycle, rising smoothly to a peak where it opens into a soft cross-shaped
       // star (wider than tall) and fading away again; a few motes drift slowly down out of the heart's tip
       if (!h.pts) {
@@ -312,6 +314,7 @@
         const col = m.white ? "255,255,255" : "255,110,215";
         const gl = o.createRadialGradient(x, y, 0, x, y, 3); gl.addColorStop(0, `rgba(${col},${a})`); gl.addColorStop(1, `rgba(${col},0)`);
         o.fillStyle = gl; o.beginPath(); o.arc(x, y, 3, 0, 6.2832); o.fill();
+      }
       }
       o.restore();
     }
