@@ -13,6 +13,39 @@
     blush: { label: "Blush", t: ["#f7eeee", "#2a1e20", "#efe2e3", "#fcf6f6", "#ead9db", "#85696d", "#e2cfd1", "#e7d4d6", "#d9c2c5", "light"] },
   };
   const D = window.Decor;
+  // v575 (osamu): each ready-made look's own lettering, [title font, text font] (the same fonts its header and pills use),
+  // for its menus and for its name on its tile in the Looks list
+  const LOOK_FONTS = {
+    cabin: ["'Cormorant Garamond', Georgia, serif", "'Cormorant Garamond', Georgia, serif"],
+    library: ["'Cinzel', Georgia, serif", "'Cinzel', Georgia, serif"],
+    loft: ["'Oswald', 'Inter Tight', sans-serif", "'Oswald', 'Inter Tight', sans-serif"],
+    starry: ["'DM Serif Display', Georgia, serif", "'DM Serif Display', Georgia, serif"],
+    cottage: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
+    candle: ["'Abril Fatface', Georgia, serif", "'Cormorant Garamond', Georgia, serif"],
+    vampire: ["'Pirata One', Georgia, serif", "'Cormorant Garamond', Georgia, serif"],
+    victorian: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
+    castle: ["'Cinzel', Georgia, serif", "'Cinzel', Georgia, serif"],
+    bordello: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
+    forest: ["'Cormorant Garamond', Georgia, serif", "'Cormorant Garamond', Georgia, serif"],
+    academia: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
+    teahouse: ["'DM Serif Display', Georgia, serif", "'DM Serif Display', Georgia, serif"],
+    witch: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
+    closet: ["'Princess Sofia', 'Playfair Display', cursive", "'Princess Sofia C', 'Princess Sofia', 'Playfair Display', cursive"],
+    bratz: ["'Kenan Kel', 'Fredoka', system-ui, sans-serif", "'Kenan Kel', 'Fredoka', system-ui, sans-serif"],
+    winxBloom: ["'Kavoon', 'Fredoka', system-ui, sans-serif", "'Kavoon', 'Fredoka', system-ui, sans-serif"],
+    winxStella: ["'Kavoon', 'Fredoka', system-ui, sans-serif", "'Kavoon', 'Fredoka', system-ui, sans-serif"],
+    winxFlora: ["'Kavoon', 'Fredoka', system-ui, sans-serif", "'Kavoon', 'Fredoka', system-ui, sans-serif"],
+    winxMusa: ["'Kavoon', 'Fredoka', system-ui, sans-serif", "'Kavoon', 'Fredoka', system-ui, sans-serif"],
+    winxTecna: ["'Kavoon', 'Fredoka', system-ui, sans-serif", "'Kavoon', 'Fredoka', system-ui, sans-serif"],
+    winxAisha: ["'Kavoon', 'Fredoka', system-ui, sans-serif", "'Kavoon', 'Fredoka', system-ui, sans-serif"],
+    mhFrankie: ["'MH Frankie', 'Fredoka', system-ui, sans-serif", "'Fredoka', system-ui, sans-serif"],
+    mhDraculaura: ["'MH Draculaura', 'Fredoka', system-ui, sans-serif", "'MH Draculaura', 'Fredoka', system-ui, sans-serif"],
+    mhClawdeen: ["'MH Clawdeen', 'Fredoka', system-ui, sans-serif", "'MH Clawdeen', 'Fredoka', system-ui, sans-serif"],
+    mhCleo: ["'MH Cleo', 'Fredoka', system-ui, sans-serif", "'MH Cleo', 'Fredoka', system-ui, sans-serif"],
+    mhLagoona: ["'MH Lagoona', 'Fredoka', system-ui, sans-serif", "'MH Lagoona Plain', 'Fredoka', system-ui, sans-serif"],
+    mhGhoulia: ["'MH Ghoulia', 'Fredoka', system-ui, sans-serif", "'MH Ghoulia', 'Fredoka', system-ui, sans-serif"],
+    mhAbbey: ["'MH Abbey', 'Fredoka', system-ui, sans-serif", "'Fredoka', system-ui, sans-serif"]
+  };
   const NO_OBJECTS = true; // v435 (osamu, 2026-11-19): no shelf objects at all, only books (lights and shelf trims stay)
   Object.assign(THEMES, D.PALETTES);
   const ACCENTS = ["#f2c76b", "#ef7b6c", "#e889b5", "#a98bf0", "#6fb6f2", "#6fd3b0", "#c7e05d", "#f4f1ea"];
@@ -122,6 +155,10 @@
     document.documentElement.dataset.bdk = s.backdrop || "";
     // v463: rooms whose buttons, pills, search bar and titles are made of the room's own materials (style.css, html[data-ui])
     { const r = document.documentElement; if (ROOM_UI.has(s.backdrop || "")) r.dataset.ui = "1"; else delete r.dataset.ui; }
+    // v575 (osamu): the menus' big headings (Customize, the book page...) are in the room's own title font. Minimal keeps its own.
+    { const r = document.documentElement, f = LOOK_FONTS[s.lookKey || (Object.entries(D.LOOKS).find(([, L]) => L.set.backdrop === s.backdrop && L.set.theme === s.theme) || ["minimal"])[0]];
+      if (f) { r.dataset.mfont = "1"; r.style.setProperty("--mT", f[0]); r.style.setProperty("--mB", f[1]); }
+      else { delete r.dataset.mfont; r.style.removeProperty("--mT"); r.style.removeProperty("--mB"); } }
     // v459 (osamu): the header shows the look's name ("Shelf" on Minimal)
     const lk = s.lookKey || (Object.entries(D.LOOKS).find(([, L]) => L.set.backdrop === s.backdrop && L.set.theme === s.theme) || ["minimal"])[0];
     const ttl = document.querySelector(".header .title, h1.title"), name = lk !== "minimal" && D.LOOKS[lk] ? D.LOOKS[lk].label : "Shelf";
@@ -3014,7 +3051,7 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
       const COVER_Y = { cabin: 100, candle: 22, vampire: 30, teahouse: 12, witch: 25, bratz: 35, forest: 45, academia: 30, closet: 20 };
       const lookTile = (label, set_, key) => {
         // v501 (osamu): each ready-made look shows its own room wall (no shelves) as its cover, from obj/covers/<key>.webp
-        if (key && key !== "minimal" && D.LOOKS[key]) return h(`<span class="lookArt lookCover"><img alt="" loading="lazy" decoding="async" src="obj/covers/${key}.webp" style="object-position:50% ${COVER_Y[key] ?? 50}%"><b style="font-family:${(D.HEAD_FONTS[set_.headFont] || D.HEAD_FONTS.bricolage)[1]}">${esc(label)}</b></span>`);
+        if (key && key !== "minimal" && D.LOOKS[key]) return h(`<span class="lookArt lookCover"><img alt="" loading="lazy" decoding="async" src="obj/covers/${key}.webp" style="object-position:50% ${COVER_Y[key] ?? 50}%"><b style="font-family:${LOOK_FONTS[key] ? LOOK_FONTS[key][0] : (D.HEAD_FONTS[set_.headFont] || D.HEAD_FONTS.bricolage)[1]}${key === "bratz" ? ";text-transform:uppercase" : ""}">${esc(label)}</b></span>`);
         const t = THEMES[set_.theme] ? THEMES[set_.theme].t : set_.customBg ? derivePalette(set_.customBg) : THEMES.graphite.t;
         const bd = D.BACKDROPS[set_.backdrop] || D.BACKDROPS.none, mat = D.MATERIALS[set_.shelfMat] || D.MATERIALS.paint;
         const plank = mat.base ? [...mat.tex(), mat.base].join(",") : (set_.shelf || "#34343f");
