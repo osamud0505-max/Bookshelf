@@ -281,7 +281,7 @@
   const GLIT_ON = new Set(["single-c3", "single-c5", "single-c8", "single-c1", "single-b6", "shoe-3", "shoe-4"]);
   // sequins: a sequin that faces away goes darker, so the flashing ones stand out on silver and gold
   const GLIT_DARK = new Set(["single-c3", "single-c8", "shoe-3", "shoe-4"]);
-  const GLIT_V = 1;
+  const GLIT_V = 2;
   let glitData = null, glitLoad = null;
   const glitPics = {};
   const glitSet = new Set();
@@ -306,7 +306,7 @@
         let seed = 0; for (const ch of p.f) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
         const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
         g.fl = d[p.f].map(([x, y, w, h, st]) => ({ x, y, w, h, st, f: rnd(), r: 0.7 + 0.6 * rnd(), k: (0.55 + 0.9 * (y / H)) * (0.7 + 0.6 * rnd()),
-          star: st > 0.6 && rnd() < 0.45, v: 0 }));
+          star: st > 0.5 && rnd() < 0.6, v: 0 }));
         // a soft, small bloom in the glitter's own colour (sampled from the lit twin) for flecks at their brightest
         try {
           const t = document.createElement("canvas"); t.width = 16; t.height = 16; const q = t.getContext("2d"); q.drawImage(im, 0, 0, 16, 16);
@@ -316,7 +316,7 @@
         } catch (e) { g.tint = [255, 255, 255]; }
         const bl = document.createElement("canvas"); bl.width = bl.height = 32; const bq = bl.getContext("2d"), [tr, tg, tb] = g.tint;
         const gr = bq.createRadialGradient(16, 16, 0, 16, 16, 16);
-        gr.addColorStop(0, `rgba(255,255,255,.9)`); gr.addColorStop(0.18, `rgba(${tr},${tg},${tb},.55)`); gr.addColorStop(0.5, `rgba(${tr},${tg},${tb},.14)`); gr.addColorStop(1, `rgba(${tr},${tg},${tb},0)`);
+        gr.addColorStop(0, `rgba(255,255,255,1)`); gr.addColorStop(0.16, `rgba(255,255,255,.75)`); gr.addColorStop(0.32, `rgba(${tr},${tg},${tb},.45)`); gr.addColorStop(0.6, `rgba(${tr},${tg},${tb},.12)`); gr.addColorStop(1, `rgba(${tr},${tg},${tb},0)`);
         bq.fillStyle = gr; bq.fillRect(0, 0, 32, 32); g.bloom = bl;
         g.img = im; g.W = W; g.H = H;
         if (GLIT_DARK.has(p.f)) { const dk = new Image(); dk.decoding = "async"; dk.src = `obj/closet-glit-${p.f}-dk.webp?v=${GLIT_V}`; dk.addEventListener("load", () => { g.dk = dk; }, { once: true }); }
@@ -352,7 +352,7 @@
     const move = (p.th - p.th0) + p.b * 0.9 + p.tw * 0.7;
     const speed = Math.abs(p.om) + Math.abs(p.bv) * 0.6 + Math.abs(p.tv) * 0.5;
     // brighter and a touch wider while it moves, like fabric catching the light as it turns
-    const boost = Math.min(1, speed * 2.2), wid = 0.021 + 0.01 * boost, amp = 0.72 + 0.28 * boost;
+    const boost = Math.min(1, speed * 2.2), wid = 0.026 + 0.012 * boost, amp = 1;
     const tt = t + g.t0, fall = Math.exp(-dt / 0.11);
     c.clearRect(0, 0, cw, ch);
     c.globalCompositeOperation = "source-over";
@@ -362,29 +362,29 @@
       const d = Math.abs(u - 0.5);
       if (g.dk) {
         const away = -Math.cos((u - 0.5) * 6.2832);
-        if (away > 0.05) { c.globalAlpha = 0.5 * away; c.drawImage(g.dk, f.x, f.y, f.w, f.h, f.x * sx, f.y * sy, f.w * sx, f.h * sy); }
+        if (away > 0.05) { c.globalAlpha = 0.65 * away; c.drawImage(g.dk, f.x, f.y, f.w, f.h, f.x * sx, f.y * sy, f.w * sx, f.h * sy); }
       }
       let b = d < wid ? 1 - d / wid : 0;
-      b = b * b * amp * (0.55 + 0.45 * f.st);
+      b = Math.min(1, b * (2 - b) * amp * (0.75 + 0.45 * f.st));
       // a fleck that has just flashed lingers for a moment, so a fast swing still reads as a shower of flashes
       f.v = Math.max(b, f.v * fall);
       if (f.v < 0.03) { f.v = 0; continue; }
       c.globalAlpha = Math.min(1, f.v);
       c.drawImage(g.img, f.x - 1, f.y - 1, f.w + 2, f.h + 2, (f.x - 1) * sx, (f.y - 1) * sy, (f.w + 2) * sx, (f.h + 2) * sy);
-      if (f.v > 0.4) stars.push(f);
+      if (f.v > 0.25) stars.push(f);
     }
     if (stars.length) {
       c.globalCompositeOperation = "lighter";
       for (const f of stars) {
-        const x = (f.x + f.w / 2) * sx, y = (f.y + f.h / 2) * sy, R = (Math.max(f.w, f.h) * sx * 0.5 + 2.2 * dpr) * (0.7 + 0.5 * f.v);
-        c.globalAlpha = Math.min(1, (f.v - 0.4) / 0.6) * 0.8;
+        const x = (f.x + f.w / 2) * sx, y = (f.y + f.h / 2) * sy, R = (Math.max(f.w, f.h) * sx * 0.5 + 3.4 * dpr) * (0.7 + 0.5 * f.v);
+        c.globalAlpha = Math.min(1, (f.v - 0.25) / 0.5);
         c.drawImage(g.bloom, x - R, y - R, R * 2, R * 2);
       }
       for (const f of stars) {
-        if (!f.star || f.v < 0.55) continue;
-        const x = (f.x + f.w / 2) * sx, y = (f.y + f.h / 2) * sy, k = (f.v - 0.55) / 0.45;
-        const L = (3 + 5.5 * k) * dpr, w = 0.55 * dpr;
-        c.globalAlpha = 0.85 * k;
+        if (!f.star || f.v < 0.45) continue;
+        const x = (f.x + f.w / 2) * sx, y = (f.y + f.h / 2) * sy, k = (f.v - 0.45) / 0.55;
+        const L = (4 + 7 * k) * dpr, w = 0.6 * dpr;
+        c.globalAlpha = Math.min(1, 0.4 + 0.6 * k);
         c.fillStyle = "#fff";
         c.beginPath(); c.moveTo(x - L, y); c.lineTo(x, y - w); c.lineTo(x + L, y); c.lineTo(x, y + w); c.closePath(); c.fill();
         c.beginPath(); c.moveTo(x, y - L); c.lineTo(x + w, y); c.lineTo(x, y + L); c.lineTo(x - w, y); c.closePath(); c.fill();
