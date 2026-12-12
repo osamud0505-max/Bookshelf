@@ -632,7 +632,7 @@
   const edgeUrl = (b) => (b && b.edgeArt && spineUrls.get(b.edgeArt.key)) || null;
   const wrapOf = (b) => (wrapUrl(b) ? [b.wrapArt.s0, b.wrapArt.s1] : null);
   // v536 (osamu: sprayed edges): b.edges = { style: none | solid | ombre | speckle, c1, c2 }
-  const edgesOf = (b) => (edgeUrl(b) ? { style: "art", url: edgeUrl(b), c1: b.edgeArt.color || "#d8cfc0" } : b && b.edges && b.edges.style && b.edges.style !== "none" ? b.edges : null);
+  const edgesOf = (b) => (edgeUrl(b) ? { style: "art", url: edgeUrl(b), c1: b.edgeArt.color || "#d8cfc0", ...(b.edgeArt.s0 != null ? { panels: [b.edgeArt.s0, b.edgeArt.s1] } : {}) } : b && b.edges && b.edges.style && b.edges.style !== "none" ? b.edges : null);
   /** Load every stored picture once at start; pictures no book (or the kept pre-restore shelf) points at are thrown away. */
   async function spineLoadAll() {
     try {
@@ -835,24 +835,27 @@ This is a flat digital design, NOT a photograph: no perspective, no shadows, no 
 Around the whole cover: a thin margin of flat pure ${S.name} ${S.hex}. Do not use that ${S.name} anywhere in the cover itself.`;
   }
   /** v537 (osamu): a Gemini prompt for this book's own sprayed / decorated page edges, painted as the fore-edge seen head-on. */
-  // v580 (osamu): pick what kind of edges the prompt asks for: solid colour, illustration or pattern
+  // v580 (osamu): pick what kind of edges the prompt asks for: solid colour, illustration, pattern or plain paper
+  // v589 (osamu): every kind is a Gemini prompt, and it paints ALL sides of the page block: top, fore-edge and bottom
   const EDGE_KINDS = {
-    solid: "Make it ONE solid sprayed colour taken from the cover (a very soft fade into a second cover colour at most). No pattern, no picture, no speckle.",
-    illustration: "Make it a painted ILLUSTRATION that runs across the whole edge: a scene or motif from this book's world, inspired by the cover art, in the cover's colours, like the illustrated edges of a collector's edition. No text, no letters, no logos.",
-    pattern: "Make it a repeating decorative PATTERN that suits this book (for example florals, damask, stars, vines, geometric or art-deco shapes), in two or three of the cover's colours, the same all the way down. No text, no letters, no logos.",
+    solid: "Sprayed edges in ONE solid colour taken from the cover (a very soft fade into a second cover colour at most). No pattern, no picture, no speckle. All three strips the same colour.",
+    illustration: "Sprayed edges with a painted ILLUSTRATION: a scene or motif from this book's world, inspired by the cover, in the cover's colours, like the illustrated edges of a collector's edition. The fore-edge strip carries the main picture; the top and bottom strips carry a smaller matching motif or a colour from it. No text, no letters, no logos.",
+    pattern: "Sprayed edges with a repeating decorative PATTERN that suits this book (for example florals, damask, stars, vines, geometric or art-deco shapes), in two or three of the cover's colours, the same pattern on all three strips. No text, no letters, no logos.",
+    plain: "PLAIN, UNSPRAYED page edges, like an ordinary new book: natural off-white / cream paper, no ink, no colour, no pattern. Make it look like a close-up photograph of real paper: hundreds of very thin stacked pages, the finest page lines only just visible, slightly uneven where a few pages stand a hair proud, the faintest warm shading, soft and matte. It must NOT look like wood, stripes or planks.",
   };
   function edgePrompt(b, kind) {
-    const { h: hh, d } = dims(b, 230), ratio = Math.max(3, Math.round(hh / d)), S = screenFor(b);
-    const what = EDGE_KINDS[kind] || "Make an original sprayed-edge design that suits this book: it can be a solid sprayed colour, a fade between two colours, a speckle, a repeating pattern, or a simple stencilled illustration. No text, no letters, no logos.";
-    return `Design the SPRAYED PAGE EDGES for a special edition of the book "${b.title}"${b.author ? ` by ${b.author}` : ""}: the fore-edge, the side of the page block opposite the spine, seen perfectly straight on and flat.
+    const S = screenFor(b), k = EDGE_KINDS[kind] ? kind : "solid", plain = k === "plain";
+    return `${plain ? "Paint the PAGE EDGES" : "Design the SPRAYED PAGE EDGES"} for ${plain ? "" : "a special edition of "}the book "${b.title}"${b.author ? ` by ${b.author}` : ""}: all three sides of the page block you can see when the book is closed, each seen perfectly straight on and flat.
 
-Use the attached cover for its colours and mood (do not copy its picture or words). ${what}
+${plain ? "Use the attached cover only to judge how old and creamy the paper should look." : "Use the attached cover for its colours and mood (do not copy its picture or words)."} ${EDGE_KINDS[k]}
 
-Make it look real: ink sprayed onto the edges of many thin stacked pages, so the fine horizontal page lines show through the colour, with a slight sheen.
+${plain ? "" : "Make it look real: ink sprayed onto the edges of many thin stacked pages, so the fine page lines show through the colour, with a slight sheen.\n\n"}Layout: THREE tall upright strips side by side in the centre of the image, all exactly the same width and the same height, touching each other with a straight, clean vertical join between them and no gap:
+- LEFT strip: the TOP of the pages (the head), seen from above.
+- MIDDLE strip: the FORE-EDGE, the side opposite the spine.
+- RIGHT strip: the BOTTOM of the pages (the tail), seen from below.
+In every strip the page lines run straight up and down (along the strip). Each strip is about 1/7 as wide as it is tall, and together they fill about 90% of the image height. Show only the page edges: no covers, no boards, no spine, no shelf, no hands, no shadows between the strips.
 
-Shape: the fore-edge stands upright in the centre of the image and fills about 90% of the image height. Its width is about 1/${ratio} of its height. Show only the page edge: no covers, no spine, no shelf, no hands.
-
-Background: flat pure ${S.name} ${S.hex} everywhere around it, evenly lit, no shadow, no gradient. Do not use that ${S.name} anywhere in the edge design itself. Portrait image, 9:16.`;
+Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly lit, no shadow, no gradient. Do not use that ${S.name} anywhere in the edges themselves. Portrait image, 9:16.`;
   }
   /** v536: cut the full cover wrap out of Gemini's picture (green keyed out) and find the spine's two edges in it.
    *  v539 (osamu: "upload the cover manually so everything looks good"): the cuts are only a first guess; wrapEditor lets you
@@ -933,7 +936,8 @@ Background: flat pure ${S.name} ${S.hex} everywhere around it, evenly lit, no sh
       const mid = og.getImageData(0, Math.floor(o.height * 0.1), o.width, Math.floor(o.height * 0.8)).data;
       let R = 0, G = 0, B = 0, n = 0; for (let i = 0; i < mid.length; i += 16) { if (mid[i + 3] < 200) continue; R += mid[i]; G += mid[i + 1]; B += mid[i + 2]; n++; }
       const hex = n ? "#" + [R, G, B].map((v) => Math.round(v / n).toString(16).padStart(2, "0")).join("") : null;
-      const done = (blob) => resolve(blob ? { blob, color: hex } : null);
+      const pan = k.s0 != null ? { s0: (k.s0 - k.l) / cw, s1: (k.s1 - k.l) / cw } : {};
+      const done = (blob) => resolve(blob ? { blob, color: hex, ...pan } : null);
       o.toBlob((bw) => (bw && bw.type === "image/webp" ? done(bw) : o.toBlob(done, "image/png")), "image/webp", 0.9);
     });
   }
@@ -944,12 +948,12 @@ Background: flat pure ${S.name} ${S.hex} everywhere around it, evenly lit, no sh
       const ov = document.createElement("div"); ov.className = "wrapEd";
       ov.innerHTML = `<div class="weHead"><button type="button" class="btn small" data-a="cancel">Cancel</button><b>Place the cuts</b><button type="button" class="btn small primary" data-a="ok">Done</button></div>
         <div class="weBox"><div class="weArt"></div></div>
-        <p class="weHint">${opt.edges ? "Drag the pink lines onto the four sides of the page edges. Tap a line, then use ‹ › to move it a tiny bit." : "Drag the pink lines onto the edges of the cover and the gold lines onto the spine's two folds. Tap a line, then use ‹ › to move it a tiny bit."}</p>
-        <div class="weNudge"><button type="button" class="btn" data-a="m">‹</button><span class="weSel">${opt.edges ? "Left edge" : "Spine left"}</span><button type="button" class="btn" data-a="p">›</button></div>`;
+        <p class="weHint">${opt.panels ? "Drag the pink lines onto the outside of the three strips and the gold lines onto the two joins between them. Tap a line, then use ‹ › to move it a tiny bit." : opt.edges ? "Drag the pink lines onto the four sides of the page edges. Tap a line, then use ‹ › to move it a tiny bit." : "Drag the pink lines onto the edges of the cover and the gold lines onto the spine's two folds. Tap a line, then use ‹ › to move it a tiny bit."}</p>
+        <div class="weNudge"><button type="button" class="btn" data-a="m">‹</button><span class="weSel">${opt.edges ? "Left edge" : opt.panels ? "Left join" : "Spine left"}</span><button type="button" class="btn" data-a="p">›</button></div>`;
       const art = ov.querySelector(".weArt"); c.classList.add("weCv"); art.appendChild(c);
       const shade = ["l", "r", "t", "b"].map((s) => { const d = document.createElement("div"); d.className = "weShade"; art.appendChild(d); return d; });
-      const labels = (opt.edges ? [] : ["Back", "Spine", "Front"]).map((t) => { const d = document.createElement("span"); d.className = "weLab"; d.textContent = t; art.appendChild(d); return d; });
-      const NAMES = opt.edges ? { l: "Left edge", r: "Right edge", t: "Top edge", b: "Bottom edge" } : { l: "Left edge", r: "Right edge", t: "Top edge", b: "Bottom edge", s0: "Spine left", s1: "Spine right" };
+      const labels = (opt.edges ? [] : opt.panels ? ["Top", "Fore-edge", "Bottom"] : ["Back", "Spine", "Front"]).map((t) => { const d = document.createElement("span"); d.className = "weLab" + (opt.panels ? " up" : ""); d.textContent = t; art.appendChild(d); return d; });
+      const NAMES = opt.edges ? { l: "Left edge", r: "Right edge", t: "Top edge", b: "Bottom edge" } : { l: "Left edge", r: "Right edge", t: "Top edge", b: "Bottom edge", s0: opt.panels ? "Left join" : "Spine left", s1: opt.panels ? "Right join" : "Spine right" };
       const lines = {}; let sel = opt.edges ? "l" : "s0";
       for (const n of Object.keys(NAMES)) { const d = document.createElement("div"); d.className = `weLine ${n === "t" || n === "b" ? "h" : "v"} ${n[0] === "s" ? "sp" : ""}`; d.dataset.n = n; art.appendChild(d); lines[n] = d; }
       const fit = () => {
@@ -2788,7 +2792,6 @@ Background: flat pure ${S.name} ${S.hex} everywhere around it, evenly lit, no sh
             <div class="row"><button type="button" class="btn small primary" id="e-gen">Design with Gemini</button><label class="btn small" for="e-up">${edgeUrl(b) ? "Upload new edges" : "Upload edges"}<input type="file" id="e-up" accept="image/*" hidden></label>${b.edgeArt || b.edges ? `<button type="button" class="linkBtn" id="e-del">Remove</button>` : ""}</div>
             ${b.edgeArt ? `<div class="row" style="margin-top:6px"><span class="hint" style="flex:1">Sides of the edges on the picture</span><button type="button" class="btn small" id="e-adj">Adjust the cuts</button></div>` : ""}
             <div id="e-prompt" hidden><div class="seg" id="e-kind" style="margin:6px 0">${[["solid", "Solid colour"], ["illustration", "Illustration"], ["pattern", "Pattern"], ["plain", "Plain paper"]].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${edgeKind() === k}">${l}</button>`).join("")}</div>
-              <p class="hint" id="e-plainMsg" hidden>Plain paper: normal page edges like an unsprayed book. No picture needed.</p>
               <div id="e-gemini"><p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture here.</p>
               <textarea class="input" id="e-text" rows="7" readonly spellcheck="false"></textarea>
               <div class="row" style="margin-top:6px"><button type="button" class="btn small primary" id="e-copy">Copy prompt</button></div></div></div>
@@ -2882,11 +2885,9 @@ Background: flat pure ${S.name} ${S.hex} everywhere around it, evenly lit, no sh
       screenMeasure(view()).then(() => { if (!look.isConnected) return; sText.value = spinePrompt(view()); wText.value = wrapText(); eText.value = edgePrompt(view(), edgeKind()); });
       look.querySelector("#e-gen").onclick = () => { const pp = look.querySelector("#e-prompt"); pp.hidden = !pp.hidden; if (!pp.hidden) eText.value = edgePrompt(view(), edgeKind()); };
       // v580: Solid colour / Illustration / Pattern change the prompt; Plain paper takes the edges off (normal pages, no picture)
-      const kindShow = () => { const k = edgeKind(); look.querySelectorAll("#e-kind button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === k)));
-        look.querySelector("#e-gemini").hidden = k === "plain"; look.querySelector("#e-plainMsg").hidden = k !== "plain"; if (k !== "plain") eText.value = edgePrompt(view(), k); };
+      const kindShow = () => { const k = edgeKind(); look.querySelectorAll("#e-kind button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === k))); eText.value = edgePrompt(view(), k); };
       look.querySelectorAll("#e-kind button").forEach((btn) => (btn.onclick = () => {
         try { localStorage.setItem("shelf.edgeKind", btn.dataset.v); } catch (e) { /* private mode */ }
-        if (btn.dataset.v === "plain") { const v = view(); if (v.edgeArt || v.edges) { stage({ edgeArt: null, edges: null }); toast("Plain pages. Tap Save to keep them."); return; } }
         kindShow();
       }));
       kindShow();
@@ -2901,21 +2902,23 @@ Background: flat pure ${S.name} ${S.hex} everywhere around it, evenly lit, no sh
         eMsg.textContent = "Opening the picture…";
         const src = await wrapLoad(f, view(), true);
         if (!src) { eMsg.textContent = "Couldn't open that picture."; return; }
+        // v589: the picture is three strips side by side (top, fore-edge, bottom): the joins start at thirds
+        const g0 = src.guess, cw0 = g0.r - g0.l; src.guess = { ...g0, s0: g0.l + cw0 / 3, s1: g0.l + (cw0 * 2) / 3 };
         await edgeSave(src);
       };
       // v549 (osamu: "edit it on my own just how we did with the cover"): every edge upload opens the cutter (four sides)
       const edgeSave = async (src) => {
-        const k = await wrapEditor(src.c, src.guess, { edges: true });
+        const three = src.guess.s0 != null, k = await wrapEditor(src.c, src.guess, three ? { panels: true } : { edges: true });
         if (!k) { eMsg.textContent = ""; return; }
         eMsg.textContent = "Saving the edges…";
         const got = await edgeCut(src.c, k);
         if (!got) { eMsg.textContent = "Couldn't cut that picture."; return; }
         const key = `ed-${id}-${Date.now().toString(36)}`;
         try { await spinePut(key, got.blob); } catch (err) { eMsg.textContent = "This browser wouldn't store the picture."; return; }
-        stage({ edgeArt: { key, color: got.color || null } }); toast("Edges added. Tap Save to keep them.");
+        stage({ edgeArt: { key, color: got.color || null, ...(got.s0 != null ? { s0: got.s0, s1: got.s1 } : {}) } }); toast("Edges added. Tap Save to keep them.");
       };
       const eAdj = look.querySelector("#e-adj");
-      if (eAdj) eAdj.onclick = async () => { const u = edgeUrl(view()); if (!u) return; const src = await wrapReload(u, { s0: 0.4, s1: 0.6 }); if (src) await edgeSave(src); };
+      if (eAdj) eAdj.onclick = async () => { const ea = view().edgeArt, u = edgeUrl(view()); if (!u || !ea) return; const src = await wrapReload(u, { s0: ea.s0 != null ? ea.s0 : 0.4, s1: ea.s1 != null ? ea.s1 : 0.6 }); if (!src) return; if (ea.s0 == null) { delete src.guess.s0; delete src.guess.s1; } await edgeSave(src); };
       const eDel = look.querySelector("#e-del");
       if (eDel) eDel.onclick = () => stage({ edgeArt: null, edges: null });
       const ec1 = look.querySelector("#f-ec1"), ec2 = look.querySelector("#f-ec2");
