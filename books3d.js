@@ -172,8 +172,9 @@
     paintTop();
     const topTex = new THREE.CanvasTexture(tc); topTex.colorSpace = THREE.SRGBColorSpace; topTex.flipY = false; topTex.anisotropy = 4;
     if (panels && sideMap && !sideMap.userData.ok && !sideMap.userData.failed) sideMap.userData.wait.push(() => { paintTop(); topTex.needsUpdate = true; });
-    const pageTop = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.95, map: topTex });
-    const pageSide = spray ? new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.7, map: sideMap }) : new THREE.MeshStandardMaterial({ color: "#ece2cc", roughness: 0.95 });
+    const pageTop = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: spray && spray.shiny ? 0.35 : 0.95, metalness: spray && spray.shiny ? 0.15 : 0, map: topTex });
+    // v591: foil edges (uploaded with Shiny foil chosen) are a little metallic, so the light glints off them as the book turns
+    const pageSide = spray ? new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: spray.shiny ? 0.32 : 0.7, metalness: spray.shiny ? 0.15 : 0, map: sideMap }) : new THREE.MeshStandardMaterial({ color: "#ece2cc", roughness: 0.95 });
     mats.push(pageTop, pageSide);
     const pages = new THREE.Mesh(pagesGeo, [pageTop, pageSide]); pages.castShadow = pages.receiveShadow = true; g.add(pages);
 
