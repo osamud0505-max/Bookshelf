@@ -213,7 +213,7 @@
   // of the hole and light coming out of it"): two canvases per shelf. Under the apron: the heart's tinted glass (vibrant pink
   // you see the rail through, a glossy streak, a brighter core breathing). Over the apron: the light spilling out round each
   // heart and glitter that pours out of the hole and drifts down over the shelf front, twinkling pink and white.
-  const TILE = 59.8, HX0 = 17.6, HX1 = 42.3, HY0 = 15.2, HY1 = 35.0, OUT = 26; // v564: osamu's painted bulb apron (obj/closet-heart-bulb.webp) // OUT: room over the apron for light/sparkles
+  const TILE = 59.8, HX0 = 17.6, HX1 = 42.3, HY0 = 15.2, HY1 = 35.0, OUT = 26, DOWN = 170; // DOWN (v567): room under the apron for the lamp light cast onto the closet // v564: osamu's painted bulb apron (obj/closet-heart-bulb.webp) // OUT: room over the apron for light/sparkles
   const hearts = new Map(); // plank -> rec
   function heartPath(g, h) { // the heart hole's outline (matches the apron's cut-out)
     const w = h.x1 - h.x0, H = h.y1 - h.y0, x = h.x0, y = h.y0;
@@ -230,29 +230,72 @@
     const n = Math.max(1, Math.round(W / TILE)), tw = W / n, dpr = Math.min(2, devicePixelRatio || 1);
     const mk = (cls, h) => { const c = document.createElement("canvas"); c.className = cls; c.setAttribute("aria-hidden", "true");
       c.width = Math.round(W * dpr); c.height = Math.round(h * dpr); c.style.width = W + "px"; c.style.height = h + "px"; return c; };
-    const glass = mk("prHearts", 60), over = mk("prHeartsOut", 60 + OUT * 2);
+    const glass = mk("prHearts", 60), over = mk("prHeartsOut", 60 + OUT * 2), cast = mk("prHeartsCast", DOWN); // v567: cast sits in the closet rail layer (in front of the clothes)
     pl.prepend(glass); pl.append(over);
+    const host = pl.parentElement && pl.parentElement.querySelector(".lights"); if (host) host.append(cast);
     const holes = [];
     for (let i = 0; i < n; i++) {
       const k = tw / TILE, x0 = i * tw + HX0 * k, x1 = i * tw + HX1 * k;
       holes.push({ x0, x1, y0: HY0, y1: HY1, cx: (x0 + x1) / 2, cy: (HY0 + HY1) / 2 + 1, ph: Math.random() * 6.28, sp: [] });
     }
-    return { pl, cv: glass, over, g1: glass.getContext("2d"), g2: over.getContext("2d"), dpr, W, holes, last: 0 };
+    return { pl, cv: glass, over, g1: glass.getContext("2d"), g2: over.getContext("2d"), dpr, W, holes, last: 0, t0: performance.now(), cast: host ? cast : null, g3: cast.getContext("2d"), host, posAt: 0 };
   }
   const HEART_SPARKLE = false;
+  function lampIgnite(t, h) { // 0 -> 1 over ~1.1s with two quick flickers, like a bulb catching
+    if (t <= 0) return 0; if (t > 1100) return 1;
+    const k = t / 1100, base = k * k * (3 - 2 * k);
+    const fl = (t > 120 && t < 200) || (t > 330 && t < 390) ? 0.25 : 1;
+    return base * fl;
+  }
   function drawHearts(r, now) {
     if (now - r.last < 30) return; r.last = now; // ~30 fps, smooth enough for slow light
     const g = r.g1, o = r.g2;
     g.setTransform(r.dpr, 0, 0, r.dpr, 0, 0); g.clearRect(0, 0, r.W, 60);
     o.setTransform(r.dpr, 0, 0, r.dpr, 0, r.dpr * OUT); o.clearRect(0, -OUT, r.W, 60 + OUT * 2);
-    for (const h of r.holes) {
-      const br = 0.8 + 0.2 * Math.sin(now / 1500 + h.ph), w = h.x1 - h.x0, H = h.y1 - h.y0;
+    const c3 = r.cast ? r.g3 : null, CY = 40; // cast canvas starts at plank y CY
+    if (c3) {
+      if (now - r.posAt > 500) { r.posAt = now; const a = r.pl.getBoundingClientRect(), b = r.host.getBoundingClientRect();
+        r.cast.style.left = (a.left - b.left) + "px"; r.cast.style.top = (a.top - b.top + CY) + "px"; }
+      c3.setTransform(r.dpr, 0, 0, r.dpr, 0, -r.dpr * CY); c3.clearRect(0, CY, r.W, DOWN);
+    }
+    for (let i = 0; i < r.holes.length; i++) {
+      const h = r.holes[i];
+      // v567 (osamu: "no light coming out, they need to work like lamps"): each bulb switches on with a short stutter, left to
+      // right, then breathes slowly with now and then a soft filament dip; its light washes the shelf front and pools on the closet below
+      const ig = lampIgnite(now - r.t0 - i * 140, h);
+      if (!h.dipAt || now > h.dipAt + 400) { if (!h.dipAt || Math.random() < 0.004) h.dipAt = now + 2000 + Math.random() * 9000; }
+      const dt = now - h.dipAt, dip = dt > 0 && dt < 400 ? 1 - 0.22 * Math.sin(dt / 400 * Math.PI) : 1;
+      const br = ig * dip * (0.84 + 0.16 * Math.sin(now / 1700 + h.ph));
+      if (br < 0.01) continue;
+      {
+        const w0 = h.x1 - h.x0;
+        o.save(); o.globalCompositeOperation = "screen";
+        let lg = o.createRadialGradient(h.cx, h.cy, w0 * 0.4, h.cx, h.cy, w0 * 2.3); // the lamp lighting the shelf front around it
+        lg.addColorStop(0, `rgba(255,95,190,${0.55 * br})`); lg.addColorStop(0.45, `rgba(255,70,175,${0.22 * br})`); lg.addColorStop(1, "rgba(255,60,170,0)");
+        o.fillStyle = lg; o.fillRect(h.cx - w0 * 2.3, -OUT, w0 * 4.6, 60 + OUT * 2);
+        o.restore();
+        if (c3) { // the light pooling down onto the rail and clothes under the shelf
+          c3.save(); c3.globalCompositeOperation = "lighter";
+          c3.save(); c3.translate(h.cx, 50); c3.scale(1, 2.2); // pool of light
+          lg = c3.createRadialGradient(0, 0, 0, 0, 0, w0 * 2.1);
+          lg.addColorStop(0, `rgba(255,120,200,${0.42 * br})`); lg.addColorStop(0.35, `rgba(200,50,150,${0.2 * br})`); lg.addColorStop(1, "rgba(160,30,120,0)");
+          c3.fillStyle = lg; c3.beginPath(); c3.arc(0, 0, w0 * 2.1, 0, 6.2832); c3.fill(); c3.restore();
+          // soft beam of light falling from the lamp, slowly swelling
+          const sw = 1 + 0.08 * Math.sin(now / 2600 + h.ph), top = 44, bot = 44 + DOWN * 0.95, hw0 = w0 * 0.42, hw1 = w0 * 1.15 * sw;
+          lg = c3.createLinearGradient(0, top, 0, bot);
+          lg.addColorStop(0, `rgba(255,150,215,${0.32 * br})`); lg.addColorStop(0.5, `rgba(255,90,190,${0.12 * br})`); lg.addColorStop(1, "rgba(255,80,180,0)");
+          c3.fillStyle = lg; c3.filter = `blur(${4}px)`;
+          c3.beginPath(); c3.moveTo(h.cx - hw0, top); c3.lineTo(h.cx + hw0, top); c3.lineTo(h.cx + hw1, bot); c3.lineTo(h.cx - hw1, bot); c3.closePath(); c3.fill();
+          c3.filter = "none"; c3.restore();
+        }
+      }
+      const w = h.x1 - h.x0, H = h.y1 - h.y0;
       // v564: the bulbs are osamu's painting now (the apron is solid, nothing shows through), so the light is laid over it: the
       // filament glows white-hot and lights the pink glass from inside, breathing slowly
       let gr;
       o.save(); heartPath(o, h); o.clip(); o.globalCompositeOperation = "lighter";
       gr = o.createRadialGradient(h.cx, h.cy + H * 0.08, 0, h.cx, h.cy + H * 0.05, w * 0.55); // v564b: softer so the painted pink glass + filament still read
-      gr.addColorStop(0, `rgba(255,235,240,${0.5 * br})`); gr.addColorStop(0.22, `rgba(255,140,205,${0.28 * br})`);
+      gr.addColorStop(0, `rgba(255,215,235,${0.6 * br})`); gr.addColorStop(0.3, `rgba(255,70,175,${0.38 * br})`);
       gr.addColorStop(0.65, `rgba(255,60,165,${0.1 * br})`); gr.addColorStop(1, "rgba(255,40,150,0)");
       o.fillStyle = gr; o.fillRect(h.x0 - 1, h.y0 - 1, w + 2, H + 2);
       o.restore();
@@ -276,8 +319,8 @@
         const ang = rot + k * (6.2832 / rays) + Math.sin(now / 3100 + k * 1.7 + h.ph) * 0.18;
         const L = w * (0.95 + 0.35 * Math.sin(now / 2300 + k * 2.3 + h.ph)), sp = 0.13;
         const ra = 0.26 + 0.14 * Math.sin(now / 1900 + k * 1.3 + h.ph * 2);
-        const rg = o.createRadialGradient(h.cx, h.cy, w * 0.15, h.cx, h.cy, L);
-        rg.addColorStop(0, `rgba(255,190,240,${ra})`); rg.addColorStop(0.6, `rgba(255,120,215,${ra * 0.45})`); rg.addColorStop(1, "rgba(255,90,200,0)");
+        const rg = o.createRadialGradient(h.cx, h.cy, w * 0.45, h.cx, h.cy, L); // v567: rays start at the bulb's edge (no star drawn over the bulb)
+        rg.addColorStop(0, "rgba(255,190,240,0)"); rg.addColorStop(0.2, `rgba(255,170,230,${ra})`); rg.addColorStop(0.6, `rgba(255,120,215,${ra * 0.45})`); rg.addColorStop(1, "rgba(255,90,200,0)");
         o.fillStyle = rg; o.beginPath(); o.moveTo(h.cx, h.cy);
         o.arc(h.cx, h.cy, L, ang - sp, ang + sp); o.closePath(); o.fill();
       }
@@ -322,11 +365,11 @@
   function scanHearts() {
     for (const pl of document.querySelectorAll(".shelf .plank")) {
       const r = hearts.get(pl);
-      if (r && r.cv.isConnected && r.over.isConnected && Math.abs(r.W - pl.clientWidth) < 2) continue;
-      if (r) { r.cv.remove(); r.over.remove(); hearts.delete(pl); }
+      if (r && r.cv.isConnected && r.over.isConnected && (!r.cast || r.cast.isConnected) && Math.abs(r.W - pl.clientWidth) < 2) continue;
+      if (r) { r.cv.remove(); r.over.remove(); r.cast && r.cast.remove(); hearts.delete(pl); }
       const n = heartRec(pl); if (n) hearts.set(pl, n);
     }
-    for (const [pl, r] of hearts) if (!pl.isConnected) { r.cv.remove(); r.over.remove(); hearts.delete(pl); }
+    for (const [pl, r] of hearts) if (!pl.isConnected) { r.cv.remove(); r.over.remove(); r.cast && r.cast.remove(); hearts.delete(pl); }
   }
 
   function loop(now) {
@@ -370,7 +413,7 @@
     const want = isOn();
     if (want === on) { if (on) soon(); return; }
     on = want;
-    if (!on) { for (const r of hearts.values()) { r.cv.remove(); r.over.remove(); } hearts.clear(); for (const [el, rec] of live) { (rec.box || rec.cv).remove(); el.classList.remove("prPic"); } live.clear(); cancelAnimationFrame(raf); raf = 0; return; }
+    if (!on) { for (const r of hearts.values()) { r.cv.remove(); r.over.remove(); r.cast && r.cast.remove(); } hearts.clear(); for (const [el, rec] of live) { (rec.box || rec.cv).remove(); el.classList.remove("prPic"); } live.clear(); cancelAnimationFrame(raf); raf = 0; return; }
     if (!io && "IntersectionObserver" in window) io = new IntersectionObserver((es) => { for (const e of es) { const r = live.get(e.target); if (r) r.vis = e.isIntersecting; } });
     const go = () => soon();
     if (document.fonts && document.fonts.load) document.fonts.load(`${WEIGHT} 32px ${FONT}`).then(go, go); else go();
@@ -378,7 +421,7 @@
 
   new MutationObserver(setOn).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bdk"] });
   const startBody = () => {
-    new MutationObserver((ms) => { if (!on) return; for (const m of ms) if (m.target.nodeType === 1 && !(m.target.classList && m.target.classList.contains("prStones"))) { for (const n of m.addedNodes) if (n.nodeType === 1 && n.className !== "prStones" && n.className !== "prPicBox" && n.className !== "prHearts" && n.className !== "prHeartsOut") { soon(); return; } if (m.type === "characterData") { soon(); return; } } })
+    new MutationObserver((ms) => { if (!on) return; for (const m of ms) if (m.target.nodeType === 1 && !(m.target.classList && m.target.classList.contains("prStones"))) { for (const n of m.addedNodes) if (n.nodeType === 1 && n.className !== "prStones" && n.className !== "prPicBox" && n.className !== "prHearts" && n.className !== "prHeartsOut" && n.className !== "prHeartsCast") { soon(); return; } if (m.type === "characterData") { soon(); return; } } })
       .observe(document.body, { childList: true, subtree: true, characterData: true });
     addEventListener("resize", soon);
     setOn();
