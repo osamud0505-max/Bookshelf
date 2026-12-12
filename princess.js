@@ -213,165 +213,84 @@
   // of the hole and light coming out of it"): two canvases per shelf. Under the apron: the heart's tinted glass (vibrant pink
   // you see the rail through, a glossy streak, a brighter core breathing). Over the apron: the light spilling out round each
   // heart and glitter that pours out of the hole and drifts down over the shelf front, twinkling pink and white.
-  const TILE = 59.8, HX0 = 17.6, HX1 = 42.3, HY0 = 15.2, HY1 = 35.0, OUT = 26, DOWN = 170; // DOWN (v567): room under the apron for the lamp light cast onto the closet // v564: osamu's painted bulb apron (obj/closet-heart-bulb.webp) // OUT: room over the apron for light/sparkles
+  // v568 (osamu: the v559-v567 light drawn over the bulbs "doesn't even look like lights"): no more drawn haze, rays or
+  // sparkle. Like the tea lanterns and the witch dew, each bulb has a LIT TWIN of osamu's own painting, made in code
+  // (project files princess/hearts/lit/mk2.py: the pink glass glowing from inside, the painted filament white-hot, the bevel
+  // and the board round it lit pink). A canvas over the apron draws the lit twin per bulb and only its opacity moves: the
+  // bulbs catch one after another with a short stutter, then breathe very gently; tap a heart to switch that shelf's lamps
+  // off or on.
+  const TILE = 59.8, TILE_H = 59.5, HX0 = 16.1, HX1 = 44.1, HY0 = 13.6, HY1 = 37.6; // heart incl. bevel, in apron-tile px
+  const LIT = new Image(); LIT.decoding = "async"; LIT.src = "obj/closet-heart-bulb-lit.webp";
   const hearts = new Map(); // plank -> rec
-  function heartPath(g, h) { // the heart hole's outline (matches the apron's cut-out)
-    const w = h.x1 - h.x0, H = h.y1 - h.y0, x = h.x0, y = h.y0;
-    g.beginPath();
-    g.moveTo(x + w * 0.5, y + H * 0.24);
-    g.bezierCurveTo(x + w * 0.38, y - H * 0.04, x - w * 0.02, y + H * 0.02, x + w * 0.02, y + H * 0.36);
-    g.bezierCurveTo(x + w * 0.06, y + H * 0.62, x + w * 0.36, y + H * 0.8, x + w * 0.5, y + H);
-    g.bezierCurveTo(x + w * 0.64, y + H * 0.8, x + w * 0.94, y + H * 0.62, x + w * 0.98, y + H * 0.36);
-    g.bezierCurveTo(x + w * 1.02, y + H * 0.02, x + w * 0.62, y - H * 0.04, x + w * 0.5, y + H * 0.24);
-    g.closePath();
-  }
-  function heartRec(pl) {
+  const lampOn = new Map(); // shelf number -> on/off (the app rebuilds shelves often; a rebuilt lit shelf stays lit, no re-ignite)
+  function heartRec(pl, idx) {
     const W = pl.clientWidth; if (W < 40) return null;
-    const n = Math.max(1, Math.round(W / TILE)), tw = W / n, dpr = Math.min(2, devicePixelRatio || 1);
-    const mk = (cls, h) => { const c = document.createElement("canvas"); c.className = cls; c.setAttribute("aria-hidden", "true");
-      c.width = Math.round(W * dpr); c.height = Math.round(h * dpr); c.style.width = W + "px"; c.style.height = h + "px"; return c; };
-    const glass = mk("prHearts", 60), over = mk("prHeartsOut", 60 + OUT * 2), cast = mk("prHeartsCast", DOWN); // v567: cast sits in the closet rail layer (in front of the clothes)
-    pl.prepend(glass); pl.append(over);
-    const host = pl.parentElement && pl.parentElement.querySelector(".lights"); if (host) host.append(cast);
-    const holes = [];
+    const n = Math.max(1, Math.round(W / TILE)), tw = W / n, dpr = Math.min(3, devicePixelRatio || 1);
+    const cv = document.createElement("canvas"); cv.className = "prHeartsLit"; cv.setAttribute("aria-hidden", "true");
+    cv.width = Math.round(W * dpr); cv.height = Math.round(TILE_H * dpr); cv.style.width = W + "px"; cv.style.height = TILE_H + "px";
+    const hits = document.createElement("div"); hits.className = "prHeartHits";
+    const now = performance.now(), seen = lampOn.has(idx), on = seen ? lampOn.get(idx) : true, bulbs = [];
+    if (!seen) lampOn.set(idx, true);
     for (let i = 0; i < n; i++) {
-      const k = tw / TILE, x0 = i * tw + HX0 * k, x1 = i * tw + HX1 * k;
-      holes.push({ x0, x1, y0: HY0, y1: HY1, cx: (x0 + x1) / 2, cy: (HY0 + HY1) / 2 + 1, ph: Math.random() * 6.28, sp: [] });
+      const k = tw / TILE, b = document.createElement("button");
+      b.type = "button"; b.className = "prHeartHit"; b.setAttribute("aria-label", "Heart lamps on or off");
+      b.style.left = (i * tw + HX0 * k) + "px"; b.style.width = ((HX1 - HX0) * k) + "px"; b.style.top = HY0 + "px"; b.style.height = (HY1 - HY0) + "px";
+      b.addEventListener("click", (e) => { e.stopPropagation(); toggleLamps(pl); });
+      hits.append(b);
+      bulbs.push({ x: i * tw, ph: Math.random() * 6.283, per: 2600 + Math.random() * 1400, jit: 0.8 + Math.random() * 0.4, dipAt: now + 3000 + Math.random() * 12000 });
     }
-    return { pl, cv: glass, over, g1: glass.getContext("2d"), g2: over.getContext("2d"), dpr, W, holes, last: 0, t0: performance.now(), cast: host ? cast : null, g3: cast.getContext("2d"), host, posAt: 0 };
+    pl.append(cv, hits);
+    return { pl, idx, cv, hits, g: cv.getContext("2d"), dpr, W, tw, bulbs, on, t0: seen ? -1e9 : now + 250, offAt: -1e9, offFrom: null, last: 0 };
   }
-  const HEART_SPARKLE = false;
-  function lampIgnite(t, h) { // 0 -> 1 over ~1.1s with two quick flickers, like a bulb catching
-    if (t <= 0) return 0; if (t > 1100) return 1;
-    const k = t / 1100, base = k * k * (3 - 2 * k);
-    const fl = (t > 120 && t < 200) || (t > 330 && t < 390) ? 0.25 : 1;
-    return base * fl;
+  function toggleLamps(pl) {
+    const r = hearts.get(pl); if (!r) return;
+    const now = performance.now();
+    if (r.on) { r.on = false; r.offAt = now; r.offFrom = r.bulbs.map((b) => b.lvl || 0); }
+    else { r.on = true; r.t0 = now; }
+    lampOn.set(r.idx, r.on);
+  }
+  // a bulb catching: a weak first flash, out, a brighter stutter, out again, then it settles bright (all within ~0.8s)
+  const IGN = [[0, 0], [40, 0.45], [90, 0.08], [150, 0.12], [190, 0.72], [240, 0.2], [300, 0.35], [360, 0.9], [520, 0.82], [800, 1]];
+  function ignite(t, jit) {
+    t /= jit; if (t <= 0) return 0; if (t >= 800) return 1;
+    for (let i = 1; i < IGN.length; i++) if (t < IGN[i][0]) { const [a, va] = IGN[i - 1], [b, vb] = IGN[i]; const k = (t - a) / (b - a); return va + (vb - va) * k * k * (3 - 2 * k); }
+    return 1;
   }
   function drawHearts(r, now) {
-    if (now - r.last < 30) return; r.last = now; // ~30 fps, smooth enough for slow light
-    const g = r.g1, o = r.g2;
-    g.setTransform(r.dpr, 0, 0, r.dpr, 0, 0); g.clearRect(0, 0, r.W, 60);
-    o.setTransform(r.dpr, 0, 0, r.dpr, 0, r.dpr * OUT); o.clearRect(0, -OUT, r.W, 60 + OUT * 2);
-    const c3 = r.cast ? r.g3 : null, CY = 40; // cast canvas starts at plank y CY
-    if (c3) {
-      if (now - r.posAt > 500) { r.posAt = now; const a = r.pl.getBoundingClientRect(), b = r.host.getBoundingClientRect();
-        r.cast.style.left = (a.left - b.left) + "px"; r.cast.style.top = (a.top - b.top + CY) + "px"; }
-      c3.setTransform(r.dpr, 0, 0, r.dpr, 0, -r.dpr * CY); c3.clearRect(0, CY, r.W, DOWN);
-    }
-    for (let i = 0; i < r.holes.length; i++) {
-      const h = r.holes[i];
-      // v567 (osamu: "no light coming out, they need to work like lamps"): each bulb switches on with a short stutter, left to
-      // right, then breathes slowly with now and then a soft filament dip; its light washes the shelf front and pools on the closet below
-      const ig = lampIgnite(now - r.t0 - i * 140, h);
-      if (!h.dipAt || now > h.dipAt + 400) { if (!h.dipAt || Math.random() < 0.004) h.dipAt = now + 2000 + Math.random() * 9000; }
-      const dt = now - h.dipAt, dip = dt > 0 && dt < 400 ? 1 - 0.22 * Math.sin(dt / 400 * Math.PI) : 1;
-      const br = ig * dip * (0.84 + 0.16 * Math.sin(now / 1700 + h.ph));
-      if (br < 0.01) continue;
-      {
-        const w0 = h.x1 - h.x0;
-        o.save(); o.globalCompositeOperation = "screen";
-        let lg = o.createRadialGradient(h.cx, h.cy, w0 * 0.4, h.cx, h.cy, w0 * 2.3); // the lamp lighting the shelf front around it
-        lg.addColorStop(0, `rgba(255,95,190,${0.55 * br})`); lg.addColorStop(0.45, `rgba(255,70,175,${0.22 * br})`); lg.addColorStop(1, "rgba(255,60,170,0)");
-        o.fillStyle = lg; o.fillRect(h.cx - w0 * 2.3, -OUT, w0 * 4.6, 60 + OUT * 2);
-        o.restore();
-        if (c3) { // the light pooling down onto the rail and clothes under the shelf
-          c3.save(); c3.globalCompositeOperation = "lighter";
-          c3.save(); c3.translate(h.cx, 50); c3.scale(1, 2.2); // pool of light
-          lg = c3.createRadialGradient(0, 0, 0, 0, 0, w0 * 2.1);
-          lg.addColorStop(0, `rgba(255,120,200,${0.42 * br})`); lg.addColorStop(0.35, `rgba(200,50,150,${0.2 * br})`); lg.addColorStop(1, "rgba(160,30,120,0)");
-          c3.fillStyle = lg; c3.beginPath(); c3.arc(0, 0, w0 * 2.1, 0, 6.2832); c3.fill(); c3.restore();
-          // soft beam of light falling from the lamp, slowly swelling
-          const sw = 1 + 0.08 * Math.sin(now / 2600 + h.ph), top = 44, bot = 44 + DOWN * 0.95, hw0 = w0 * 0.42, hw1 = w0 * 1.15 * sw;
-          lg = c3.createLinearGradient(0, top, 0, bot);
-          lg.addColorStop(0, `rgba(255,150,215,${0.32 * br})`); lg.addColorStop(0.5, `rgba(255,90,190,${0.12 * br})`); lg.addColorStop(1, "rgba(255,80,180,0)");
-          c3.fillStyle = lg; c3.filter = `blur(${4}px)`;
-          c3.beginPath(); c3.moveTo(h.cx - hw0, top); c3.lineTo(h.cx + hw0, top); c3.lineTo(h.cx + hw1, bot); c3.lineTo(h.cx - hw1, bot); c3.closePath(); c3.fill();
-          c3.filter = "none"; c3.restore();
+    if (now - r.last < 30) return; r.last = now;
+    const g = r.g; g.setTransform(r.dpr, 0, 0, r.dpr, 0, 0); g.clearRect(0, 0, r.W, TILE_H);
+    if (!LIT.complete || !LIT.naturalWidth) return;
+    for (let i = 0; i < r.bulbs.length; i++) {
+      const b = r.bulbs[i]; let lvl;
+      if (r.on) {
+        lvl = reduce.matches ? 1 : ignite(now - r.t0 - i * 170, b.jit);
+        if (lvl >= 1) { // lit: a very slow, gentle breath, and now and then a tiny dip like a real filament
+          lvl = 0.93 + 0.07 * Math.sin((now / b.per) * 6.283 + b.ph);
+          if (now > b.dipAt + 260) b.dipAt = now + 4000 + Math.random() * 14000;
+          const dt = now - b.dipAt; if (dt > 0 && dt < 260) lvl *= 1 - 0.16 * Math.sin((dt / 260) * Math.PI);
         }
+      } else { // switching off: drops at once to a dim glow and the filament dies away
+        const t = now - r.offAt - i * 60, from = r.offFrom ? r.offFrom[i] : 1;
+        lvl = t <= 0 ? from : from * (t < 70 ? 1 - 0.6 * (t / 70) : 0.4 * Math.exp(-(t - 70) / 160));
       }
-      const w = h.x1 - h.x0, H = h.y1 - h.y0;
-      // v564: the bulbs are osamu's painting now (the apron is solid, nothing shows through), so the light is laid over it: the
-      // filament glows white-hot and lights the pink glass from inside, breathing slowly
-      let gr;
-      o.save(); heartPath(o, h); o.clip(); o.globalCompositeOperation = "lighter";
-      gr = o.createRadialGradient(h.cx, h.cy + H * 0.08, 0, h.cx, h.cy + H * 0.05, w * 0.55); // v564b: softer so the painted pink glass + filament still read
-      gr.addColorStop(0, `rgba(255,215,235,${0.6 * br})`); gr.addColorStop(0.3, `rgba(255,70,175,${0.38 * br})`);
-      gr.addColorStop(0.65, `rgba(255,60,165,${0.1 * br})`); gr.addColorStop(1, "rgba(255,40,150,0)");
-      o.fillStyle = gr; o.fillRect(h.x0 - 1, h.y0 - 1, w + 2, H + 2);
-      o.restore();
-      // the bulb's bloom over the shelf front: the heart's own shape glowing out (canvas blur), then a wide soft halo
-      o.save(); o.globalCompositeOperation = "lighter";
-      o.shadowColor = `rgba(255,50,180,${0.7 * br})`; o.shadowBlur = 14 * r.dpr; o.fillStyle = `rgba(255,120,210,${0.07 * br})`;
-      heartPath(o, h); o.fill(); o.shadowBlur = 26 * r.dpr; o.shadowColor = `rgba(255,90,200,${0.55 * br})`; heartPath(o, h); o.fill();
-      o.shadowBlur = 0; o.shadowColor = "transparent";
-      gr = o.createRadialGradient(h.cx, h.cy, w * 0.3, h.cx, h.cy, w * 1.35);
-      gr.addColorStop(0, `rgba(255,120,210,${0.3 * br})`); gr.addColorStop(0.55, `rgba(255,80,190,${0.1 * br})`); gr.addColorStop(1, "rgba(255,80,190,0)");
-      o.fillStyle = gr; o.beginPath(); o.arc(h.cx, h.cy, w * 1.35, 0, 6.2832); o.fill();
-      o.restore();
-      // v562 (osamu: smoother, slower, more real; light coming from the hearts that moves like light): soft rays of pink light
-      // fan out of each heart and slowly turn and swell, over a breathing halo
-      o.save(); o.globalCompositeOperation = "lighter";
-      let gr2 = null; gr = o.createRadialGradient(h.cx, h.cy, w * 0.2, h.cx, h.cy, w * 1.05);
-      gr.addColorStop(0, `rgba(255,90,200,${0.12 * br})`); gr.addColorStop(0.5, `rgba(255,60,180,${0.05 * br})`); gr.addColorStop(1, "rgba(255,60,180,0)");
-      o.fillStyle = gr; o.beginPath(); o.arc(h.cx, h.cy, w * 1.05, 0, 6.2832); o.fill();
-      const rays = 7, rot = now / 9000 + h.ph;
-      for (let k = 0; k < rays; k++) {
-        const ang = rot + k * (6.2832 / rays) + Math.sin(now / 3100 + k * 1.7 + h.ph) * 0.18;
-        const L = w * (0.95 + 0.35 * Math.sin(now / 2300 + k * 2.3 + h.ph)), sp = 0.13;
-        const ra = 0.26 + 0.14 * Math.sin(now / 1900 + k * 1.3 + h.ph * 2);
-        const rg = o.createRadialGradient(h.cx, h.cy, w * 0.45, h.cx, h.cy, L); // v567: rays start at the bulb's edge (no star drawn over the bulb)
-        rg.addColorStop(0, "rgba(255,190,240,0)"); rg.addColorStop(0.2, `rgba(255,170,230,${ra})`); rg.addColorStop(0.6, `rgba(255,120,215,${ra * 0.45})`); rg.addColorStop(1, "rgba(255,90,200,0)");
-        o.fillStyle = rg; o.beginPath(); o.moveTo(h.cx, h.cy);
-        o.arc(h.cx, h.cy, L, ang - sp, ang + sp); o.closePath(); o.fill();
-      }
-      if (HEART_SPARKLE) { // v566: osamu "the sparkle is very bad" -> off; glow + rays only
-      // glitter: each point twinkles on its own slow cycle, rising smoothly to a peak where it opens into a soft cross-shaped
-      // star (wider than tall) and fading away again; a few motes drift slowly down out of the heart's tip
-      if (!h.pts) {
-        h.pts = [];
-        while (h.pts.length < 22) { const x = h.x0 + Math.random() * w, y = h.y0 + Math.random() * H; heartPath(o, h); if (o.isPointInPath(x * r.dpr, (y + OUT) * r.dpr)) h.pts.push({ x, y }); }
-        for (let k = 0; k < 12; k++) { const t = k / 12 * 6.2832 + Math.random() * 0.3, rx = w * 0.5, ry = H * 0.5;
-          h.pts.push({ x: h.cx + Math.sin(t) * rx * 1.02, y: h.cy - 1 - Math.cos(t) * ry * (Math.cos(t) > 0 ? 0.75 : 1.02) }); }
-        for (const p of h.pts) { p.per = 1600 + Math.random() * 2600; p.off = Math.random() * p.per; p.white = Math.random() < 0.45; p.big = Math.random() < 0.35; }
-        h.motes = [];
-      }
-      for (const p of h.pts) {
-        const t = ((now + p.off) % p.per) / p.per, v = Math.pow(Math.max(0, Math.sin(t * Math.PI)), 3); // smooth, peaky
-        if (v < 0.02) continue;
-        const col = p.white ? "255,255,255" : "255,90,205";
-        let gl = o.createRadialGradient(p.x, p.y, 0, p.x, p.y, 2 + v * 3.5); gl.addColorStop(0, `rgba(${col},${0.8 * v})`); gl.addColorStop(1, `rgba(${col},0)`);
-        o.fillStyle = gl; o.beginPath(); o.arc(p.x, p.y, 2 + v * 3.5, 0, 6.2832); o.fill();
-        if (p.big && v > 0.25) {
-          const k = (v - 0.25) / 0.75, Lx = 3 + k * 9, Ly = Lx * 0.6;
-          let lg = o.createLinearGradient(p.x - Lx, 0, p.x + Lx, 0); lg.addColorStop(0, `rgba(${col},0)`); lg.addColorStop(0.5, `rgba(${col},${k})`); lg.addColorStop(1, `rgba(${col},0)`);
-          o.fillStyle = lg; o.fillRect(p.x - Lx, p.y - 0.55, Lx * 2, 1.1);
-          lg = o.createLinearGradient(0, p.y - Ly, 0, p.y + Ly); lg.addColorStop(0, `rgba(${col},0)`); lg.addColorStop(0.5, `rgba(${col},${k})`); lg.addColorStop(1, `rgba(${col},0)`);
-          o.fillStyle = lg; o.fillRect(p.x - 0.55, p.y - Ly, 1.1, Ly * 2);
-        }
-        o.fillStyle = `rgba(255,255,255,${v})`; o.beginPath(); o.arc(p.x, p.y, 0.5 + v * 0.7, 0, 6.2832); o.fill();
-      }
-      if (h.motes.length < 4 && Math.random() < 0.03) h.motes.push({ x: h.cx + (Math.random() - 0.5) * 3, y: h.y1 - 2, t0: now, life: 2600 + Math.random() * 1600, dx: (Math.random() - 0.5) * 4, white: Math.random() < 0.5 });
-      for (let j = h.motes.length - 1; j >= 0; j--) {
-        const m = h.motes[j], t = (now - m.t0) / m.life; if (t >= 1) { h.motes.splice(j, 1); continue; }
-        const x = m.x + m.dx * t + Math.sin(t * 6 + h.ph) * 1.2, y = m.y + t * 20, a = Math.sin(t * Math.PI) * (0.6 + 0.4 * Math.sin(now / 260 + j));
-        const col = m.white ? "255,255,255" : "255,110,215";
-        const gl = o.createRadialGradient(x, y, 0, x, y, 3); gl.addColorStop(0, `rgba(${col},${a})`); gl.addColorStop(1, `rgba(${col},0)`);
-        o.fillStyle = gl; o.beginPath(); o.arc(x, y, 3, 0, 6.2832); o.fill();
-      }
-      }
-      o.restore();
+      b.lvl = lvl;
+      if (lvl < 0.005) continue;
+      g.globalAlpha = Math.min(1, lvl);
+      g.drawImage(LIT, b.x, 0, r.tw, TILE_H);
     }
+    g.globalAlpha = 1;
   }
+  function dropRec(r) { r.cv.remove(); r.hits.remove(); }
   function scanHearts() {
+    let idx = 0;
     for (const pl of document.querySelectorAll(".shelf .plank")) {
-      const r = hearts.get(pl);
-      if (r && r.cv.isConnected && r.over.isConnected && (!r.cast || r.cast.isConnected) && Math.abs(r.W - pl.clientWidth) < 2) continue;
-      if (r) { r.cv.remove(); r.over.remove(); r.cast && r.cast.remove(); hearts.delete(pl); }
-      const n = heartRec(pl); if (n) hearts.set(pl, n);
+      const r = hearts.get(pl), at = idx++;
+      if (r && r.cv.isConnected && Math.abs(r.W - pl.clientWidth) < 2) continue;
+      if (r) { dropRec(r); hearts.delete(pl); }
+      const n = heartRec(pl, at); if (n) { if (r && r.on) n.t0 = r.t0; hearts.set(pl, n); }
     }
-    for (const [pl, r] of hearts) if (!pl.isConnected) { r.cv.remove(); r.over.remove(); r.cast && r.cast.remove(); hearts.delete(pl); }
+    for (const [pl, r] of hearts) if (!pl.isConnected) { dropRec(r); hearts.delete(pl); }
   }
-
   function loop(now) {
     raf = 0; if (!on) return;
     for (const rec of live.values()) if (rec.ctx && rec.vis && rec.cv.isConnected) draw(rec, now);
@@ -413,7 +332,7 @@
     const want = isOn();
     if (want === on) { if (on) soon(); return; }
     on = want;
-    if (!on) { for (const r of hearts.values()) { r.cv.remove(); r.over.remove(); r.cast && r.cast.remove(); } hearts.clear(); for (const [el, rec] of live) { (rec.box || rec.cv).remove(); el.classList.remove("prPic"); } live.clear(); cancelAnimationFrame(raf); raf = 0; return; }
+    if (!on) { for (const r of hearts.values()) dropRec(r); hearts.clear(); for (const [el, rec] of live) { (rec.box || rec.cv).remove(); el.classList.remove("prPic"); } live.clear(); cancelAnimationFrame(raf); raf = 0; return; }
     if (!io && "IntersectionObserver" in window) io = new IntersectionObserver((es) => { for (const e of es) { const r = live.get(e.target); if (r) r.vis = e.isIntersecting; } });
     const go = () => soon();
     if (document.fonts && document.fonts.load) document.fonts.load(`${WEIGHT} 32px ${FONT}`).then(go, go); else go();
@@ -421,7 +340,7 @@
 
   new MutationObserver(setOn).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bdk"] });
   const startBody = () => {
-    new MutationObserver((ms) => { if (!on) return; for (const m of ms) if (m.target.nodeType === 1 && !(m.target.classList && m.target.classList.contains("prStones"))) { for (const n of m.addedNodes) if (n.nodeType === 1 && n.className !== "prStones" && n.className !== "prPicBox" && n.className !== "prHearts" && n.className !== "prHeartsOut" && n.className !== "prHeartsCast") { soon(); return; } if (m.type === "characterData") { soon(); return; } } })
+    new MutationObserver((ms) => { if (!on) return; for (const m of ms) if (m.target.nodeType === 1 && !(m.target.classList && m.target.classList.contains("prStones"))) { for (const n of m.addedNodes) if (n.nodeType === 1 && n.className !== "prStones" && n.className !== "prPicBox" && n.className !== "prHeartsLit" && n.className !== "prHeartHits") { soon(); return; } if (m.type === "characterData") { soon(); return; } } })
       .observe(document.body, { childList: true, subtree: true, characterData: true });
     addEventListener("resize", soon);
     setOn();

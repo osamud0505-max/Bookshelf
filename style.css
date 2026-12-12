@@ -3570,8 +3570,7 @@ html[data-bdk="closet"] { --uFont: 'Princess Sofia C', 'Princess Sofia', 'Playfa
 html[data-bdk="closet"] .searchBox .input { text-indent: .25em; }
 html[data-bdk="closet"] .searchBox .input::placeholder { text-indent: .25em; }
 /* v559: the twinkling light inside the shelf hearts (princess.js), behind the heart apron (plank::after, z 1) */
-.prHearts { display: none; } /* v564: the painted bulbs replace the drawn glass */
-/* v560: the light and glitter spilling out of the hearts, over the apron */
-.prHeartsOut { position: absolute; left: 0; top: -26px; z-index: 2; pointer-events: none; }
-/* v567: princess heart lamps' light cast onto the closet rail/clothes (canvas in .lights, in front of the clothes) */
-.prHeartsCast { position: absolute; left: 0; top: 0; z-index: 50; pointer-events: none; }
+/* v568: the heart bulbs' lit twin (princess.js), over the painted apron; only its opacity moves. Tap a heart: lamps on/off */
+.prHeartsLit { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
+.prHeartHits { position: absolute; left: 0; top: 0; right: 0; height: 0; z-index: 4; }
+.prHeartHit { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; border-radius: 40%; -webkit-tap-highlight-color: transparent; }
