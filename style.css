@@ -3670,11 +3670,7 @@ html[data-mh][data-ui] .fab { color: var(--mhDeep) !important; background: linea
 html[data-mh][data-ui] .subtitle { background: color-mix(in srgb, var(--mhDeep) 80%, transparent); }
 /* v573: the counts inside the pills read like part of the label: same lettering, upright, full-height figures */
 html[data-ui] .tab .count, html[data-winx] .tab .count, html[data-bdk="vampireMirror"] .tab .count { font-style: normal !important; font-variant-numeric: lining-nums; opacity: .8; }
-/* v575 (osamu: "each theme's menu has the text in the same font as the theme"): in every ready-made look the sheets (Customize,
-   the book page, shelves...) use the room's own lettering: headings in its title font (--mT), all other text and buttons in the
-   font its pills use (--mB), set by app.js LOOK_FONTS. Typed text in boxes stays plain so it's easy to read and edit.
+/* v575 (osamu): in every ready-made look the menus' (Customize, book page...) big headings use the room's own title font
+   (--mT, set by app.js LOOK_FONTS); all other text stays in the normal app font (osamu: only the headlines).
    The look tiles carry their OWN look's title font inline (app.js lookTile), so each name shows how that room is lettered. */
-html[data-mfont] .sheet { font-family: var(--mB); }
-html[data-mfont] .sheet :is(button, .btn, select, label, .seg button) { font-family: var(--mB); }
-html[data-mfont] .sheet :is(.sheetTitle, h1, h2, h3, .label), html[data-mfont] #customizeSheet .group > .label { font-family: var(--mT); font-weight: 400; letter-spacing: .01em; }
-html[data-mfont] .sheet :is(input, textarea) { font-family: 'Inter Tight', system-ui, sans-serif; }
+html[data-mfont] .sheet :is(.sheetTitle, h1, h2, h3), html[data-mfont] #customizeSheet .group > .label { font-family: var(--mT); font-weight: 400; letter-spacing: .01em; }

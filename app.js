@@ -155,8 +155,7 @@
     document.documentElement.dataset.bdk = s.backdrop || "";
     // v463: rooms whose buttons, pills, search bar and titles are made of the room's own materials (style.css, html[data-ui])
     { const r = document.documentElement; if (ROOM_UI.has(s.backdrop || "")) r.dataset.ui = "1"; else delete r.dataset.ui; }
-    // v575 (osamu): the menus (Customize, the book page...) are lettered in the room's own fonts: headings in its title font,
-    // the rest in the font its pills use (already the readable one where the title font is too wild small). Minimal keeps its own.
+    // v575 (osamu): the menus' big headings (Customize, the book page...) are in the room's own title font. Minimal keeps its own.
     { const r = document.documentElement, f = LOOK_FONTS[s.lookKey || (Object.entries(D.LOOKS).find(([, L]) => L.set.backdrop === s.backdrop && L.set.theme === s.theme) || ["minimal"])[0]];
       if (f) { r.dataset.mfont = "1"; r.style.setProperty("--mT", f[0]); r.style.setProperty("--mB", f[1]); }
       else { delete r.dataset.mfont; r.style.removeProperty("--mT"); r.style.removeProperty("--mB"); } }
