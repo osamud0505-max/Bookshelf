@@ -3691,7 +3691,14 @@ html[data-bdk="damask"] .headerActions .iconBtn,
 html[data-bdk="greenDamask"] .headerActions .iconBtn,
 html[data-bdk="enchanted"] .headerActions .iconBtn,
 html[data-bdk="closet"] .headerActions .iconBtn,
-html[data-bdk="vampireMirror"] .headerActions .iconBtn {
+html[data-bdk="vampireMirror"] .headerActions .iconBtn,
+html[data-bdk="mhFrankie"] .headerActions .iconBtn,
+html[data-bdk="mhDraculaura"] .headerActions .iconBtn,
+html[data-bdk="mhClawdeen"] .headerActions .iconBtn,
+html[data-bdk="mhCleo"] .headerActions .iconBtn,
+html[data-bdk="mhLagoona"] .headerActions .iconBtn,
+html[data-bdk="mhGhoulia"] .headerActions .iconBtn,
+html[data-bdk="mhAbbey"] .headerActions .iconBtn {
   width: var(--bw) !important; height: var(--bh) !important; padding: var(--bpad); border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
   background: var(--bimg) center / 100% 100% no-repeat !important; color: var(--bink) !important; filter: var(--bfx); }
 html[data-bdk="galleryWall"] .headerActions .iconBtn svg,
@@ -3708,7 +3715,14 @@ html[data-bdk="damask"] .headerActions .iconBtn svg,
 html[data-bdk="greenDamask"] .headerActions .iconBtn svg,
 html[data-bdk="enchanted"] .headerActions .iconBtn svg,
 html[data-bdk="closet"] .headerActions .iconBtn svg,
-html[data-bdk="vampireMirror"] .headerActions .iconBtn svg {
+html[data-bdk="vampireMirror"] .headerActions .iconBtn svg,
+html[data-bdk="mhFrankie"] .headerActions .iconBtn svg,
+html[data-bdk="mhDraculaura"] .headerActions .iconBtn svg,
+html[data-bdk="mhClawdeen"] .headerActions .iconBtn svg,
+html[data-bdk="mhCleo"] .headerActions .iconBtn svg,
+html[data-bdk="mhLagoona"] .headerActions .iconBtn svg,
+html[data-bdk="mhGhoulia"] .headerActions .iconBtn svg,
+html[data-bdk="mhAbbey"] .headerActions .iconBtn svg {
   position: relative; width: var(--bico); height: var(--bico); filter: var(--bicofx) !important; }
 html[data-bdk="galleryWall"] .headerActions .iconBtn:disabled,
 html[data-bdk="cottageRoses"] .headerActions .iconBtn:disabled,
@@ -3724,8 +3738,15 @@ html[data-bdk="damask"] .headerActions .iconBtn:disabled,
 html[data-bdk="greenDamask"] .headerActions .iconBtn:disabled,
 html[data-bdk="enchanted"] .headerActions .iconBtn:disabled,
 html[data-bdk="closet"] .headerActions .iconBtn:disabled,
-html[data-bdk="vampireMirror"] .headerActions .iconBtn:disabled { opacity: .5; }
-@media (max-width: 400px) { html[data-bdk="galleryWall"] .headerActions .iconBtn, html[data-bdk="cottageRoses"] .headerActions .iconBtn, html[data-bdk="libraryStacks"] .headerActions .iconBtn, html[data-bdk="study"] .headerActions .iconBtn, html[data-bdk="teaNight"] .headerActions .iconBtn, html[data-bdk="castleIvy"] .headerActions .iconBtn, html[data-bdk="witchTower"] .headerActions .iconBtn, html[data-bdk="night"] .headerActions .iconBtn, html[data-bdk="loftDusk"] .headerActions .iconBtn, html[data-bdk="cabinNight"] .headerActions .iconBtn, html[data-bdk="damask"] .headerActions .iconBtn, html[data-bdk="greenDamask"] .headerActions .iconBtn, html[data-bdk="enchanted"] .headerActions .iconBtn, html[data-bdk="closet"] .headerActions .iconBtn, html[data-bdk="vampireMirror"] .headerActions .iconBtn { width: calc(var(--bw) * .9) !important; height: calc(var(--bh) * .9) !important; } }
+html[data-bdk="vampireMirror"] .headerActions .iconBtn:disabled,
+html[data-bdk="mhFrankie"] .headerActions .iconBtn:disabled,
+html[data-bdk="mhDraculaura"] .headerActions .iconBtn:disabled,
+html[data-bdk="mhClawdeen"] .headerActions .iconBtn:disabled,
+html[data-bdk="mhCleo"] .headerActions .iconBtn:disabled,
+html[data-bdk="mhLagoona"] .headerActions .iconBtn:disabled,
+html[data-bdk="mhGhoulia"] .headerActions .iconBtn:disabled,
+html[data-bdk="mhAbbey"] .headerActions .iconBtn:disabled { opacity: .5; }
+@media (max-width: 400px) { html[data-bdk="galleryWall"] .headerActions .iconBtn, html[data-bdk="cottageRoses"] .headerActions .iconBtn, html[data-bdk="libraryStacks"] .headerActions .iconBtn, html[data-bdk="study"] .headerActions .iconBtn, html[data-bdk="teaNight"] .headerActions .iconBtn, html[data-bdk="castleIvy"] .headerActions .iconBtn, html[data-bdk="witchTower"] .headerActions .iconBtn, html[data-bdk="night"] .headerActions .iconBtn, html[data-bdk="loftDusk"] .headerActions .iconBtn, html[data-bdk="cabinNight"] .headerActions .iconBtn, html[data-bdk="damask"] .headerActions .iconBtn, html[data-bdk="greenDamask"] .headerActions .iconBtn, html[data-bdk="enchanted"] .headerActions .iconBtn, html[data-bdk="closet"] .headerActions .iconBtn, html[data-bdk="vampireMirror"] .headerActions .iconBtn, html[data-bdk="mhFrankie"] .headerActions .iconBtn, html[data-bdk="mhDraculaura"] .headerActions .iconBtn, html[data-bdk="mhClawdeen"] .headerActions .iconBtn, html[data-bdk="mhCleo"] .headerActions .iconBtn, html[data-bdk="mhLagoona"] .headerActions .iconBtn, html[data-bdk="mhGhoulia"] .headerActions .iconBtn, html[data-bdk="mhAbbey"] .headerActions .iconBtn { width: calc(var(--bw) * .9) !important; height: calc(var(--bh) * .9) !important; } }
 /* Candlelit: tiny oval portraits in the painting's own gilt frame, icon painted in cream */
 html[data-bdk="galleryWall"] { --bimg: url(obj/ui-candle-frame.webp); --bw: 38px; --bh: 44px; --bink: #f3dfb0; --bicofx: drop-shadow(0 0 1.5px rgba(20,12,4,.9)); --bico: 17px; --bpad: 0; --bfx: drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
 /* Cottage: embroidery hoops, icon backstitched in rose thread */
@@ -3756,6 +3777,20 @@ html[data-bdk="enchanted"] { --bimg: url(obj/ui-forest.webp); --bw: 44px; --bh: 
 html[data-bdk="closet"] { --bimg: url(obj/ui-closet.webp); --bw: 42px; --bh: 40px; --bink: #ffffff; --bicofx: drop-shadow(0 1px 1px rgba(140,20,80,.6)); --bico: 15px; --bpad: 0 0 4px; --bfx: drop-shadow(0 2px 3px rgba(80,0,40,.45)); }
 /* Vampire's lair: black coffins lined with red velvet (v578c, osamu: garnets not very vampire) */
 html[data-bdk="vampireMirror"] { --bimg: url(obj/ui-vampire2.webp); --bw: 34px; --bh: 46px; --bink: #f3d58a; --bicofx: drop-shadow(0 1px 1px #000); --bico: 15px; --bpad: 0 0 3px; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.7)); }
+/* Monster High Frankie: stitched mint felt patches with silver bolts */
+html[data-bdk="mhFrankie"] { --bimg: url(obj/ui-mh-frankie.webp); --bw: 46px; --bh: 38px; --bink: #10201c; --bicofx: none; --bico: 16px; --bpad: 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+/* Monster High Draculaura: hot-pink lacquer coffins */
+html[data-bdk="mhDraculaura"] { --bimg: url(obj/ui-mh-draculaura.webp); --bw: 34px; --bh: 46px; --bink: #ffffff; --bicofx: drop-shadow(0 1px 1px rgba(120,0,60,.7)); --bico: 15px; --bpad: 0 0 3px; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+/* Monster High Clawdeen: lilac full moons */
+html[data-bdk="mhClawdeen"] { --bimg: url(obj/ui-mh-clawdeen.webp); --bw: 42px; --bh: 42px; --bink: #4b1a7a; --bicofx: none; --bico: 17px; --bpad: 0; --bfx: drop-shadow(0 0 6px rgba(220,200,255,.45)); }
+/* Monster High Cleo: gold cartouches with turquoise inlay */
+html[data-bdk="mhCleo"] { --bimg: url(obj/ui-mh-cleo.webp); --bw: 36px; --bh: 46px; --bink: #fff3c4; --bicofx: drop-shadow(0 1px 1px rgba(0,40,40,.8)); --bico: 15px; --bpad: 0 0 6px; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+/* Monster High Lagoona: pearly scallop shells */
+html[data-bdk="mhLagoona"] { --bimg: url(obj/ui-mh-lagoona.webp); --bw: 44px; --bh: 42px; --bink: #0f5c63; --bicofx: none; --bico: 16px; --bpad: 0 0 5px; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+/* Monster High Ghoulia: comic speech bubbles */
+html[data-bdk="mhGhoulia"] { --bimg: url(obj/ui-mh-ghoulia.webp); --bw: 44px; --bh: 40px; --bink: #111111; --bicofx: none; --bico: 16px; --bpad: 0 0 7px; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+/* Monster High Abbey: ice cubes */
+html[data-bdk="mhAbbey"] { --bimg: url(obj/ui-mh-abbey.webp); --bw: 40px; --bh: 40px; --bink: #0e5f86; --bicofx: drop-shadow(0 1px 0 rgba(255,255,255,.5)); --bico: 17px; --bpad: 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
 html[data-bdk="cottageRoses"] .headerActions .iconBtn svg { stroke-width: 1.8; stroke-linecap: butt; stroke-dasharray: 2.8 .95; }
 html[data-bdk="cottageRoses"] .headerActions .iconBtn svg circle[r="1.5"] { stroke-dasharray: none; fill: currentColor; }
 html[data-bdk="galleryWall"] .headerActions .iconBtn svg { stroke-width: 2; }
