@@ -626,13 +626,13 @@
   // v536: a book's full cover wrap (back + spine + front, one picture) lives in the same store; b.wrapArt = { key, ar, s0, s1, sar }
   const wrapUrl = (b) => (b && b.wrapArt && spineUrls.get(b.wrapArt.key)) || null;
   // v580: the kind of edges the Gemini prompt asks for, remembered between books
-  const edgeKind = () => { try { const k = localStorage.getItem("shelf.edgeKind"); return ["solid", "illustration", "pattern", "plain"].includes(k) ? k : "solid"; } catch (e) { return "solid"; } };
+  const edgeKind = () => { try { const k = localStorage.getItem("shelf.edgeKind"); return ["solid", "gradient", "foil", "illustration", "pattern", "plain"].includes(k) ? k : "solid"; } catch (e) { return "solid"; } };
   const artKeys = (b) => [b.spineArt && b.spineArt.key, b.wrapArt && b.wrapArt.key, b.edgeArt && b.edgeArt.key].filter(Boolean);
   // v537 (osamu: each book's edges designed by Gemini too): b.edgeArt = { key, color } = the fore-edge picture, upright
   const edgeUrl = (b) => (b && b.edgeArt && spineUrls.get(b.edgeArt.key)) || null;
   const wrapOf = (b) => (wrapUrl(b) ? [b.wrapArt.s0, b.wrapArt.s1] : null);
   // v536 (osamu: sprayed edges): b.edges = { style: none | solid | ombre | speckle, c1, c2 }
-  const edgesOf = (b) => (edgeUrl(b) ? { style: "art", url: edgeUrl(b), c1: b.edgeArt.color || "#d8cfc0", ...(b.edgeArt.s0 != null ? { panels: [b.edgeArt.s0, b.edgeArt.s1] } : {}) } : b && b.edges && b.edges.style && b.edges.style !== "none" ? b.edges : null);
+  const edgesOf = (b) => (edgeUrl(b) ? { style: "art", url: edgeUrl(b), c1: b.edgeArt.color || "#d8cfc0", ...(b.edgeArt.s0 != null ? { panels: [b.edgeArt.s0, b.edgeArt.s1] } : {}), ...(b.edgeArt.shiny ? { shiny: true } : {}) } : b && b.edges && b.edges.style && b.edges.style !== "none" ? b.edges : null);
   /** Load every stored picture once at start; pictures no book (or the kept pre-restore shelf) points at are thrown away. */
   async function spineLoadAll() {
     try {
@@ -840,6 +840,9 @@ Around the whole cover: a thin margin of flat pure ${S.name} ${S.hex}. Do not us
   const EDGE_KINDS = {
     solid: "Sprayed edges in ONE solid colour taken from the cover (a very soft fade into a second cover colour at most). No pattern, no picture, no speckle. All three strips the same colour.",
     illustration: "Sprayed edges with a painted ILLUSTRATION: a scene or motif from this book's world, inspired by the cover, in the cover's colours, like the illustrated edges of a collector's edition. The fore-edge strip carries the main picture; the top and bottom strips carry a smaller matching motif or a colour from it. No text, no letters, no logos.",
+    // v591 (osamu): a fade of the cover's colours, and shiny metallic foil
+    gradient: "Sprayed edges in a smooth GRADIENT that blends three or four colours taken from the cover into each other (for example deep at one end, glowing in the middle, another cover colour at the other end), soft airbrushed transitions with no hard lines, no pattern and no picture. On the fore-edge the colours flow from the top of the book to the bottom; the top and bottom strips each carry the colour found at that end.",
+    foil: "SHINY METALLIC FOIL edges, like gilded or foil-stamped special editions: a mirror-like metal finish in a colour that suits the cover (gold, rose gold, silver, copper, or a metallic version of the cover's main colour; holographic only if the cover feels magical or modern). Bright specular highlights and soft reflections running across the stacked pages, the fine page lines still visible through the metal, a little natural unevenness in the shine. No pattern, no picture.",
     pattern: "Sprayed edges with a repeating decorative PATTERN that suits this book (for example florals, damask, stars, vines, geometric or art-deco shapes), in two or three of the cover's colours, the same pattern on all three strips. No text, no letters, no logos.",
     plain: "PLAIN, UNSPRAYED page edges, like an ordinary new book: natural off-white / cream paper, no ink, no colour, no pattern. Make it look like a close-up photograph of real paper: hundreds of very thin stacked pages, the finest page lines only just visible, slightly uneven where a few pages stand a hair proud, the faintest warm shading, soft and matte. It must NOT look like wood, stripes or planks.",
   };
@@ -2791,7 +2794,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
           <div class="field"><span class="hint">Sprayed edges</span><div class="seg" id="f-edge" hidden>${[["none", "None"], ["solid", "Solid"], ["ombre", "Ombré"], ["speckle", "Speckled"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${!b.edgeArt && ((b.edges && b.edges.style) || "none") === k}">${l}</button>`).join("")}</div>
             <div class="row"><button type="button" class="btn small primary" id="e-gen">Design with Gemini</button><label class="btn small" for="e-up">${edgeUrl(b) ? "Upload new edges" : "Upload edges"}<input type="file" id="e-up" accept="image/*" hidden></label>${b.edgeArt || b.edges ? `<button type="button" class="linkBtn" id="e-del">Remove</button>` : ""}</div>
             ${b.edgeArt ? `<div class="row" style="margin-top:6px"><span class="hint" style="flex:1">Sides of the edges on the picture</span><button type="button" class="btn small" id="e-adj">Adjust the cuts</button></div>` : ""}
-            <div id="e-prompt" hidden><div class="seg" id="e-kind" style="margin:6px 0">${[["solid", "Solid colour"], ["illustration", "Illustration"], ["pattern", "Pattern"], ["plain", "Plain paper"]].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${edgeKind() === k}">${l}</button>`).join("")}</div>
+            <div id="e-prompt" hidden><div class="seg" id="e-kind" style="margin:6px 0">${[["solid", "Solid colour"], ["gradient", "Gradient"], ["foil", "Shiny foil"], ["illustration", "Illustration"], ["pattern", "Pattern"], ["plain", "Plain paper"]].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${edgeKind() === k}">${l}</button>`).join("")}</div>
               <div id="e-gemini"><p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture here.</p>
               <textarea class="input" id="e-text" rows="7" readonly spellcheck="false"></textarea>
               <div class="row" style="margin-top:6px"><button type="button" class="btn small primary" id="e-copy">Copy prompt</button></div></div></div>
@@ -2915,7 +2918,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
         if (!got) { eMsg.textContent = "Couldn't cut that picture."; return; }
         const key = `ed-${id}-${Date.now().toString(36)}`;
         try { await spinePut(key, got.blob); } catch (err) { eMsg.textContent = "This browser wouldn't store the picture."; return; }
-        stage({ edgeArt: { key, color: got.color || null, ...(got.s0 != null ? { s0: got.s0, s1: got.s1 } : {}) } }); toast("Edges added. Tap Save to keep them.");
+        stage({ edgeArt: { key, color: got.color || null, ...(got.s0 != null ? { s0: got.s0, s1: got.s1 } : {}), ...(edgeKind() === "foil" ? { shiny: true } : {}) } }); toast("Edges added. Tap Save to keep them.");
       };
       const eAdj = look.querySelector("#e-adj");
       if (eAdj) eAdj.onclick = async () => { const ea = view().edgeArt, u = edgeUrl(view()); if (!u || !ea) return; const src = await wrapReload(u, { s0: ea.s0 != null ? ea.s0 : 0.4, s1: ea.s1 != null ? ea.s1 : 0.6 }); if (!src) return; if (ea.s0 == null) { delete src.guess.s0; delete src.guess.s1; } await edgeSave(src); };
