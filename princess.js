@@ -161,7 +161,7 @@
     // a four-point glint with a soft violet-pink bloom
     g.save(); g.globalCompositeOperation = "lighter";
     let gr = g.createRadialGradient(x, y, 0, x, y, len * 0.9);
-    gr.addColorStop(0, `rgba(255,150,235,${0.55 * a})`); gr.addColorStop(0.4, `rgba(214,80,255,${0.28 * a})`); gr.addColorStop(1, "rgba(160,40,255,0)");
+    gr.addColorStop(0, `rgba(255,150,235,${0.4 * a})`); gr.addColorStop(0.4, `rgba(214,80,255,${0.2 * a})`); gr.addColorStop(1, "rgba(160,40,255,0)");
     g.fillStyle = gr; g.beginPath(); g.arc(x, y, len * 0.9, 0, 6.2832); g.fill();
     g.globalAlpha = a; g.fillStyle = "#fff";
     for (const [dx, dy, l] of [[1, 0, len], [0, 1, len], [0.7, 0.7, len * 0.42], [0.7, -0.7, len * 0.42]]) {
@@ -190,7 +190,7 @@
         g.drawImage(sp.c, s.x - sp.R / dpr, s.y - sp.R / dpr, (sp.R * 2) / dpr, (sp.R * 2) / dpr);
       }
       if (lit > 0.05) {
-        g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = lit * 0.75;
+        g.save(); g.globalCompositeOperation = "lighter"; g.globalAlpha = lit * 0.38;
         const gr = g.createRadialGradient(s.x, s.y, 0, s.x, s.y, s.r * 2.6);
         gr.addColorStop(0, "rgba(255,220,245,.9)"); gr.addColorStop(0.5, "rgba(230,110,255,.35)"); gr.addColorStop(1, "rgba(200,60,255,0)");
         g.fillStyle = gr; g.beginPath(); g.arc(s.x, s.y, s.r * 2.6, 0, 6.2832); g.fill(); g.restore();
@@ -199,7 +199,12 @@
       if (near > 0.55 && Math.sin(s.ph * 7.3 + Math.floor((now - rec.t0) / SWEEP_MS) * 1.7) > 0.72) flares.push([s, (near - 0.55) / 0.45]);
     }
     g.globalAlpha = 1;
-    for (const [s, a] of flares) star(g, s.x, s.y, rec.fs * 0.3, Math.sin(a * 1.5708));
+    // v570 (osamu: the flare on the "f" became a white blob hiding the letter): neighbouring stones flared together and their
+    // blooms added up to white, so only one flare per letter-width of the band, brightest first
+    const kept = [];
+    flares.sort((p, q) => q[1] - p[1]);
+    for (const f of flares) if (kept.length < 2 && kept.every((k) => Math.hypot(k[0].x - f[0].x, k[0].y - f[0].y) > rec.fs * 0.9)) kept.push(f);
+    for (const [s, a] of kept) star(g, s.x, s.y, rec.fs * 0.26, Math.sin(a * 1.5708) * 0.85);
     // the crown jewels always glint softly, slowly, out of step
     for (const j of rec.jewels) { const a = 0.35 + 0.65 * Math.max(0, Math.sin(now / 1400 + j.ph)); star(g, j.x, j.y, rec.fs * 0.2 * (0.7 + a * 0.3), a); }
   }

@@ -3588,14 +3588,14 @@ html[data-bdk="closet"] .searchBox .input::placeholder { text-indent: .25em; }
 @font-face { font-family: 'MH Ghoulia'; src: url(fonts/mh-ghoulia.woff2) format("woff2"); font-display: swap; unicode-range: U+0020-002F, U+003A-007E, U+00A0-017F, U+2010-2027; }
 @font-face { font-family: 'MH Abbey'; src: url(fonts/mh-abbey.woff2) format("woff2"); font-display: swap; }
 html[data-bdk="mhFrankie"] { --mhFont: 'MH Frankie'; --mhTs: .74; --mhUs: 1; --mhSmFam: 'Fredoka', system-ui, sans-serif; }
-html[data-bdk="mhDraculaura"] { --mhFont: 'MH Draculaura'; --mhTs: 1; --mhUs: 1; }
+html[data-bdk="mhDraculaura"] { --mhFont: 'MH Draculaura'; --mhNum: 'Pirata One'; --mhTs: .86; --mhUs: 1; }
 html[data-bdk="mhClawdeen"] { --mhFont: 'MH Clawdeen'; --mhTs: 1; --mhUs: 1; }
 html[data-bdk="mhCleo"] { --mhFont: 'MH Cleo'; --mhTs: 1; --mhUs: 1; }
 html[data-bdk="mhLagoona"] { --mhFont: 'MH Lagoona'; --mhTs: 1; --mhUs: 1; --mhSmFam: 'MH Lagoona Plain', 'Fredoka', system-ui, sans-serif; }
-html[data-bdk="mhGhoulia"] { --mhFont: 'MH Ghoulia'; --mhTs: 1; --mhUs: 1; }
-html[data-bdk="mhAbbey"] { --mhFont: 'MH Abbey'; --mhTs: 1; --mhUs: 1; }
+html[data-bdk="mhGhoulia"] { --mhFont: 'MH Ghoulia'; --mhNum: 'Rubik Wet Paint'; --mhTs: 1; --mhUs: 1; }
+html[data-bdk="mhAbbey"] { --mhFont: 'MH Abbey'; --mhTs: 1; --mhUs: 1; --mhSmFam: 'Fredoka', system-ui, sans-serif; }
 html[data-mh][data-ui] {
-  --mhFam: var(--mhFont), 'Fredoka', system-ui, sans-serif;
+  --mhFam: var(--mhFont), var(--mhNum, 'Fredoka'), 'Fredoka', system-ui, sans-serif;
   --uFont: var(--mhSmFam, var(--mhFam)); --uSmallFont: var(--mhSmFam, var(--mhFam)); --uLs: .03em;
   --uOnInkSh: 0 0 3px #0d0a10, 0 1px 3px #0d0a10;
   --uFs: calc(1.02rem * var(--mhUs, 1)); --uSmallFs: calc(.98rem * var(--mhUs, 1)); }
@@ -3612,3 +3612,20 @@ html[data-mh][data-ui] .sectionTitle .count { font-family: var(--mhSmFam, var(--
    Lagoona's titles are Sandy Toes Star Fish (osamu); its stars are busy at pill size, so her labels are plain Sandy Toes */
 html[data-bdk="mhFrankie"][data-ui] { --uW: 700; --uSmallW: 700; }
 html[data-mh][data-ui] .searchBox input::placeholder { font-family: var(--mhSmFam, var(--mhFam)); letter-spacing: .03em; }
+/* ---- v570 (osamu's screenshots: "so many issues"):
+   - the shelf count sat glued to the last word ("READ24" can't break), so a long title wrapped before its last word while the
+     glow copy behind (no count) didn't: Draculaura's "TO READ" showed a second READ in another pink. The count is now its own
+     box, so both copies wrap at the same place (every room with outlined/glowing titles).
+   - numbers: Nightfang and Zombie City stamp DEMO on some digits; their numbers now come from look-alike free fonts
+     (Pirata One for Draculaura, Rubik Wet Paint for Ghoulia) instead of the plain round font. Counts and the stats pill use
+     the room's own lettering.
+   - Abbey: blackletter at pill size was hard to read -> her labels are Fredoka (titles keep Plymouth Rock); her icy glow
+     was a harsh cyan blur -> tighter and softer. */
+html[data-ui] .sectionTitle .count, html[data-winx] .sectionTitle .count, html[data-bdk="vampireMirror"] .sectionTitle .count { display: inline-block; }
+html[data-mh][data-ui] .sectionTitle .count { font-family: var(--mhSmFam, var(--mhFam)); font-weight: 400; font-size: 1.15rem; }
+html[data-bdk="mhFrankie"][data-ui] .sectionTitle .count, html[data-bdk="mhAbbey"][data-ui] .sectionTitle .count { font-weight: 700; font-size: 1.02rem; }
+html[data-mh][data-ui] .subtitle { font-family: var(--mhSmFam, var(--mhFam)); }
+html[data-bdk="mhAbbey"][data-ui] { --uW: 700; --uSmallW: 700; }
+html[data-bdk="mhAbbey"][data-ui] :is(.title, .sectionTitle)[data-text]::before {
+  -webkit-text-stroke: .02em var(--mhAcc); text-shadow: 0 0 .06em var(--mhAcc), 0 0 .18em color-mix(in srgb, var(--mhAcc) 40%, transparent); }
+html[data-bdk="mhAbbey"][data-ui] :is(.title, .sectionTitle) { background-image: linear-gradient(#e9fbff, #e9fbff); }
