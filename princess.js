@@ -214,6 +214,7 @@
   // of the hole and light coming out of it"): two canvases per shelf. Under the apron: the heart's tinted glass (vibrant pink
   // you see the rail through, a glossy streak, a brighter core breathing). Over the apron: the light spilling out round each
   // heart and glitter that pours out of the hole and drifts down over the shelf front, twinkling pink and white.
+  // v576: lit twin retinted to the theme pinks (obj/closet-heart-bulb-lit2.webp, princess/hearts/lit/mk3.py)
   // v568 (osamu: the v559-v567 light drawn over the bulbs "doesn't even look like lights"): no more drawn haze, rays or
   // sparkle. Like the tea lanterns and the witch dew, each bulb has a LIT TWIN of osamu's own painting, made in code
   // (project files princess/hearts/lit/mk2.py: the pink glass glowing from inside, the painted filament white-hot, the bevel
@@ -221,7 +222,7 @@
   // bulbs catch one after another with a short stutter, then breathe very gently; tap a heart to switch that shelf's lamps
   // off or on.
   const TILE = 59.8, TILE_H = 59.5, HX0 = 16.1, HX1 = 44.1, HY0 = 13.6, HY1 = 37.6; // heart incl. bevel, in apron-tile px
-  const LIT = new Image(); LIT.decoding = "async"; LIT.src = "obj/closet-heart-bulb-lit.webp";
+  const LIT = new Image(); LIT.decoding = "async"; LIT.src = "obj/closet-heart-bulb-lit2.webp";
   const hearts = new Map(); // plank -> rec
   const lampOn = new Map(); // shelf number -> on/off (the app rebuilds shelves often; a rebuilt lit shelf stays lit, no re-ignite)
   function heartRec(pl, idx) {
@@ -238,7 +239,7 @@
       b.style.left = (i * tw + HX0 * k) + "px"; b.style.width = ((HX1 - HX0) * k) + "px"; b.style.top = HY0 + "px"; b.style.height = (HY1 - HY0) + "px";
       b.addEventListener("click", (e) => { e.stopPropagation(); toggleLamps(pl); });
       hits.append(b);
-      bulbs.push({ x: i * tw, ph: Math.random() * 6.283, per: 2600 + Math.random() * 1400, jit: 0.8 + Math.random() * 0.4, dipAt: now + 3000 + Math.random() * 12000 });
+      bulbs.push({ x: i * tw, ph: Math.random() * 6.283, per: 2600 + Math.random() * 1400, jit: 0.8 + Math.random() * 0.4 });
     }
     pl.append(cv, hits);
     return { pl, idx, cv, hits, g: cv.getContext("2d"), dpr, W, tw, bulbs, on, t0: seen ? -1e9 : now + 250, offAt: -1e9, offFrom: null, last: 0 };
@@ -257,6 +258,33 @@
     for (let i = 1; i < IGN.length; i++) if (t < IGN[i][0]) { const [a, va] = IGN[i - 1], [b, vb] = IGN[i]; const k = (t - a) / (b - a); return va + (vb - va) * k * k * (3 - 2 * k); }
     return 1;
   }
+  // v577 (osamu: more like lamps, some flicker, the light fading now and then, nicer switching): while lit, every bulb on
+  // its own clock now and then either flickers (a few quick dips, like a loose filament) or slowly fades down and comes
+  // back (like the power sagging); bulbs stay mostly steady so it doesn't look broken
+  const OFF = [[0, 1], [50, 1.12], [100, 0.25], [170, 0.7], [230, 0.12], [300, 0.45], [420, 0.25]];
+  function keyed(K, t) {
+    if (t <= K[0][0]) return K[0][1]; if (t >= K[K.length - 1][0]) return K[K.length - 1][1];
+    for (let i = 1; i < K.length; i++) if (t < K[i][0]) { const [a, va] = K[i - 1], [b, vb] = K[i]; const k = (t - a) / (b - a); return va + (vb - va) * k * k * (3 - 2 * k); }
+    return 1;
+  }
+  function nextEvent(b, now) {
+    const fl = Math.random() < 0.6;
+    b.ev = { at: now + 3500 + Math.random() * 11000, type: fl ? "flick" : "fade" };
+    if (fl) { // 2-5 quick dips of different depths
+      const K = [[0, 1]]; let t = 0; const n = 2 + Math.floor(Math.random() * 4);
+      for (let k = 0; k < n; k++) { t += 40 + Math.random() * 50; K.push([t, 0.3 + Math.random() * 0.45]); t += 40 + Math.random() * 70; K.push([t, 0.85 + Math.random() * 0.15]); }
+      K.push([t + 80, 1]); b.ev.K = K; b.ev.len = t + 80;
+    } else { b.ev.depth = 0.35 + Math.random() * 0.2; b.ev.len = 1800 + Math.random() * 1600; }
+  }
+  function litLevel(b, now) {
+    let v = 0.95 + 0.05 * Math.sin((now / b.per) * 6.283 + b.ph);
+    if (reduce.matches) return v;
+    if (!b.ev) nextEvent(b, now);
+    const t = now - b.ev.at;
+    if (t > b.ev.len) nextEvent(b, now);
+    else if (t > 0) v *= b.ev.type === "flick" ? keyed(b.ev.K, t) : 1 - b.ev.depth * Math.pow(Math.sin((t / b.ev.len) * Math.PI), 2);
+    return v;
+  }
   function drawHearts(r, now) {
     if (now - r.last < 30) return; r.last = now;
     const g = r.g; g.setTransform(r.dpr, 0, 0, r.dpr, 0, 0); g.clearRect(0, 0, r.W, TILE_H);
@@ -265,14 +293,10 @@
       const b = r.bulbs[i]; let lvl;
       if (r.on) {
         lvl = reduce.matches ? 1 : ignite(now - r.t0 - i * 170, b.jit);
-        if (lvl >= 1) { // lit: a very slow, gentle breath, and now and then a tiny dip like a real filament
-          lvl = 0.93 + 0.07 * Math.sin((now / b.per) * 6.283 + b.ph);
-          if (now > b.dipAt + 260) b.dipAt = now + 4000 + Math.random() * 14000;
-          const dt = now - b.dipAt; if (dt > 0 && dt < 260) lvl *= 1 - 0.16 * Math.sin((dt / 260) * Math.PI);
-        }
-      } else { // switching off: drops at once to a dim glow and the filament dies away
-        const t = now - r.offAt - i * 60, from = r.offFrom ? r.offFrom[i] : 1;
-        lvl = t <= 0 ? from : from * (t < 70 ? 1 - 0.6 * (t / 70) : 0.4 * Math.exp(-(t - 70) / 160));
+        if (lvl >= 1) lvl = litLevel(b, now); // v577: steady glow with now-and-then flickers and slow fades
+      } else { // v577 switching off: the bulb sputters (bright, out, a weak catch) and its filament dies away
+        const t = now - r.offAt - i * 90, from = r.offFrom ? r.offFrom[i] : 1;
+        lvl = t <= 0 ? from : t < 420 ? from * keyed(OFF, t) : from * 0.25 * Math.exp(-(t - 420) / 260);
       }
       b.lvl = lvl;
       if (lvl < 0.005) continue;
