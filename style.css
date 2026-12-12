@@ -3740,8 +3740,8 @@ html[data-bdk="teaNight"] { --bimg: url(obj/ui-teahouse.webp); --bw: 40px; --bh:
 html[data-bdk="castleIvy"] { --bimg: url(obj/ui-castle.webp); --bw: 38px; --bh: 44px; --bink: #161c25; --bicofx: drop-shadow(0 1px 0 rgba(210,225,245,.45)); --bico: 17px; --bpad: 0 0 6px; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
 /* Witch's tower: nailed weathered-wood tags, icon in chalk */
 html[data-bdk="witchTower"] { --bimg: url(obj/ui-witch.webp); --bw: 42px; --bh: 38px; --bink: #e4ddcb; --bicofx: drop-shadow(0 1px 1px rgba(0,0,0,.6)); --bico: 18px; --bpad: 3px 0 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
-/* Starry night: little white paper lanterns like the chosen pill */
-html[data-bdk="night"] { --bimg: url(obj/ui-starry.webp); --bw: 42px; --bh: 42px; --bink: #1d2848; --bicofx: none; --bico: 17px; --bpad: 3px 0 0; --bfx: drop-shadow(0 0 7px rgba(215,228,255,.5)); }
+/* Starry night: folded white paper stars like the one hanging from the chosen pill (v578c, osamu: lanterns didn't fit) */
+html[data-bdk="night"] { --bimg: url(obj/ui-starry2.webp); --bw: 44px; --bh: 44px; --bink: #1d2848; --bicofx: none; --bico: 15px; --bpad: 3px 0 0; --bfx: drop-shadow(0 0 6px rgba(215,228,255,.45)); }
 /* Brick loft: riveted blackened-steel plates, icon glowing amber like the bulbs */
 html[data-bdk="loftDusk"] { --bimg: url(obj/ui-loft.webp); --bw: 38px; --bh: 38px; --bink: #ffb347; --bicofx: drop-shadow(0 0 3px rgba(255,160,60,.8)); --bico: 18px; --bpad: 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
 /* Cozy cabin: log slices, icon burnt into the wood */
@@ -3754,8 +3754,8 @@ html[data-bdk="greenDamask"] { --bimg: url(obj/ui-victorian.webp); --bw: 38px; -
 html[data-bdk="enchanted"] { --bimg: url(obj/ui-forest.webp); --bw: 44px; --bh: 44px; --bink: #ece4ff; --bicofx: drop-shadow(0 0 3px rgba(200,170,255,.9)); --bico: 16px; --bpad: 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
 /* Princess closet: pink lacquer hearts set with rhinestones */
 html[data-bdk="closet"] { --bimg: url(obj/ui-closet.webp); --bw: 42px; --bh: 40px; --bink: #ffffff; --bicofx: drop-shadow(0 1px 1px rgba(140,20,80,.6)); --bico: 15px; --bpad: 0 0 4px; --bfx: drop-shadow(0 2px 3px rgba(80,0,40,.45)); }
-/* Vampire's lair: cushion-cut garnets in gold claw settings */
-html[data-bdk="vampireMirror"] { --bimg: url(obj/ui-vampire.webp); --bw: 42px; --bh: 42px; --bink: #f6d98e; --bicofx: drop-shadow(0 1px 1px #000); --bico: 15px; --bpad: 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+/* Vampire's lair: black coffins lined with red velvet (v578c, osamu: garnets not very vampire) */
+html[data-bdk="vampireMirror"] { --bimg: url(obj/ui-vampire2.webp); --bw: 34px; --bh: 46px; --bink: #f3d58a; --bicofx: drop-shadow(0 1px 1px #000); --bico: 15px; --bpad: 0 0 3px; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.7)); }
 html[data-bdk="cottageRoses"] .headerActions .iconBtn svg { stroke-width: 1.8; stroke-linecap: butt; stroke-dasharray: 2.8 .95; }
 html[data-bdk="cottageRoses"] .headerActions .iconBtn svg circle[r="1.5"] { stroke-dasharray: none; fill: currentColor; }
 html[data-bdk="galleryWall"] .headerActions .iconBtn svg { stroke-width: 2; }
