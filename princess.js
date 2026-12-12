@@ -213,7 +213,7 @@
   // of the hole and light coming out of it"): two canvases per shelf. Under the apron: the heart's tinted glass (vibrant pink
   // you see the rail through, a glossy streak, a brighter core breathing). Over the apron: the light spilling out round each
   // heart and glitter that pours out of the hole and drifts down over the shelf front, twinkling pink and white.
-  const TILE = 59.8, HX0 = 18.1, HX1 = 43.5, HY0 = 14.8, HY1 = 36.3, OUT = 26; // OUT: room over the apron for light/sparkles
+  const TILE = 59.8, HX0 = 17.6, HX1 = 42.3, HY0 = 15.2, HY1 = 35.0, OUT = 26; // v564: osamu's painted bulb apron (obj/closet-heart-bulb.webp) // OUT: room over the apron for light/sparkles
   const hearts = new Map(); // plank -> rec
   function heartPath(g, h) { // the heart hole's outline (matches the apron's cut-out)
     const w = h.x1 - h.x0, H = h.y1 - h.y0, x = h.x0, y = h.y0;
@@ -246,20 +246,18 @@
     o.setTransform(r.dpr, 0, 0, r.dpr, 0, r.dpr * OUT); o.clearRect(0, -OUT, r.W, 60 + OUT * 2);
     for (const h of r.holes) {
       const br = 0.8 + 0.2 * Math.sin(now / 1500 + h.ph), w = h.x1 - h.x0, H = h.y1 - h.y0;
-      // v563 (osamu: "the hearts need to look like light bulbs"): the glass is lit from inside: white-hot at the centre, vibrant
-      // pink towards the edge, the rail only a faint shadow through it, a bright inner rim and a glassy highlight
-      g.save(); heartPath(g, h); g.clip();
-      let gr = g.createRadialGradient(h.cx, h.cy - H * 0.05, 0, h.cx, h.cy, w * 0.62);
-      gr.addColorStop(0, `rgba(255,250,253,${0.9 + 0.08 * br})`); gr.addColorStop(0.3, `rgba(255,185,232,${0.88})`);
-      gr.addColorStop(0.7, "rgba(255,70,185,.86)"); gr.addColorStop(1, "rgba(220,10,140,.9)");
-      g.fillStyle = gr; g.fillRect(h.x0 - 1, h.y0 - 1, w + 2, H + 2);
-      g.lineWidth = 2.2; g.strokeStyle = `rgba(255,215,245,${0.55 * br})`; heartPath(g, h); g.stroke(); // the glass edge catching the light
-      g.globalAlpha = 0.7; g.fillStyle = "#fff"; g.beginPath();
-      g.ellipse(h.x0 + w * 0.3, h.y0 + H * 0.28, w * 0.13, H * 0.06, -0.55, 0, 6.2832); g.fill();
-      g.restore();
+      // v564: the bulbs are osamu's painting now (the apron is solid, nothing shows through), so the light is laid over it: the
+      // filament glows white-hot and lights the pink glass from inside, breathing slowly
+      let gr;
+      o.save(); heartPath(o, h); o.clip(); o.globalCompositeOperation = "lighter";
+      gr = o.createRadialGradient(h.cx, h.cy + H * 0.08, 0, h.cx, h.cy + H * 0.05, w * 0.55); // v564b: softer so the painted pink glass + filament still read
+      gr.addColorStop(0, `rgba(255,235,240,${0.5 * br})`); gr.addColorStop(0.22, `rgba(255,140,205,${0.28 * br})`);
+      gr.addColorStop(0.65, `rgba(255,60,165,${0.1 * br})`); gr.addColorStop(1, "rgba(255,40,150,0)");
+      o.fillStyle = gr; o.fillRect(h.x0 - 1, h.y0 - 1, w + 2, H + 2);
+      o.restore();
       // the bulb's bloom over the shelf front: the heart's own shape glowing out (canvas blur), then a wide soft halo
       o.save(); o.globalCompositeOperation = "lighter";
-      o.shadowColor = `rgba(255,60,190,${0.85 * br})`; o.shadowBlur = 14 * r.dpr; o.fillStyle = `rgba(255,170,230,${0.28 * br})`;
+      o.shadowColor = `rgba(255,50,180,${0.7 * br})`; o.shadowBlur = 14 * r.dpr; o.fillStyle = `rgba(255,120,210,${0.07 * br})`;
       heartPath(o, h); o.fill(); o.shadowBlur = 26 * r.dpr; o.shadowColor = `rgba(255,90,200,${0.55 * br})`; heartPath(o, h); o.fill();
       o.shadowBlur = 0; o.shadowColor = "transparent";
       gr = o.createRadialGradient(h.cx, h.cy, w * 0.3, h.cx, h.cy, w * 1.35);

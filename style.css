@@ -2592,7 +2592,7 @@ html[data-bdk="teaNight"] .shelf.hasLights[data-lights="chinese"] .caption { pad
 html[data-bdk="closet"] .shelf .plank { background: transparent; box-shadow: none; }
 html[data-bdk="closet"] .plank::after { display: block; content: ""; position: absolute; inset: 0 0 auto; top: 0; height: 60px; z-index: 1;
   opacity: 1; mix-blend-mode: normal; pointer-events: none;
-  background: url(obj/closet-heart-apron2.webp) 0 0 / 59.8px 60px round no-repeat;
+  background: url(obj/closet-heart-bulb.webp) 0 0 / 59.8px 59.5px round no-repeat; /* v564 osamu's bulb apron */
   filter: drop-shadow(0 4px 4px rgba(42,4,24,.45)); }
 html[data-bdk="closet"] .stage::before { content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none;
   bottom: calc(var(--top-d) * -.5); height: var(--top-d);
@@ -2600,7 +2600,7 @@ html[data-bdk="closet"] .stage::before { content: ""; position: absolute; left: 
 html[data-bdk="closet"] .shelf.is3d .stage::before { bottom: calc(var(--b3off, 0px) * -1); }
 html[data-bdk="closet"] .plank::before { display: block; content: ""; position: absolute; left: -10px; right: -10px; top: 8px; height: 110px; pointer-events: none; z-index: -2;
   opacity: .55; mix-blend-mode: normal;
-  background: url(obj/closet-heart-apron2.webp) 8px 10px / 59.8px 60px repeat-x;
+  background: url(obj/closet-heart-bulb.webp) 8px 10px / 59.8px 59.5px repeat-x;
   filter: brightness(0) blur(7px); }
 html[data-bdk="closet"] .track::before { display: none; }
 /* v405: the rod windows over the hook tips fade in over a pixel or two at their sides, so no edge shows */
@@ -3570,6 +3570,6 @@ html[data-bdk="closet"] { --uFont: 'Princess Sofia C', 'Princess Sofia', 'Playfa
 html[data-bdk="closet"] .searchBox .input { text-indent: .25em; }
 html[data-bdk="closet"] .searchBox .input::placeholder { text-indent: .25em; }
 /* v559: the twinkling light inside the shelf hearts (princess.js), behind the heart apron (plank::after, z 1) */
-.prHearts { position: absolute; left: 0; top: 0; height: 60px; z-index: 1; pointer-events: none; }
+.prHearts { display: none; } /* v564: the painted bulbs replace the drawn glass */
 /* v560: the light and glitter spilling out of the hearts, over the apron */
 .prHeartsOut { position: absolute; left: 0; top: -26px; z-index: 2; pointer-events: none; }
