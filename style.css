@@ -3674,23 +3674,89 @@ html[data-ui] .tab .count, html[data-winx] .tab .count, html[data-bdk="vampireMi
    (--mT, set by app.js LOOK_FONTS); all other text stays in the normal app font (osamu: only the headlines).
    The look tiles carry their OWN look's title font inline (app.js lookTile), so each name shows how that room is lettered. */
 html[data-mfont] .sheet :is(.sheetTitle, h1, h2, h3), html[data-mfont] #customizeSheet .group > .label { font-family: var(--mT); font-weight: 400; letter-spacing: .01em; }
-/* v578 (osamu: the round header buttons didn't match any room, every room was the same glossy disc recoloured).
-   Each room now gets header buttons that are a real object from that room, painted as a picture in obj/ui-*.webp
-   (made by project files bookshelf/themed-ui/buttons/make.py). Pilot: Candlelit + Cottage. No shine, no glow cut off. */
-html[data-bdk="galleryWall"] .headerActions .iconBtn, html[data-bdk="cottageRoses"] .headerActions .iconBtn {
-  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background-color: transparent !important; }
-html[data-bdk="galleryWall"] .headerActions .iconBtn svg, html[data-bdk="cottageRoses"] .headerActions .iconBtn svg { position: relative; }
-/* Candlelit: tiny oval portraits in the painting's own gilt frame; the icon is painted in cream on the dark varnished canvas */
-html[data-bdk="galleryWall"] .headerActions .iconBtn { width: 38px; height: 44px;
-  background: url(obj/ui-candle-frame.webp) center / 100% 100% no-repeat !important; color: #f3dfb0 !important;
-  filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
-html[data-bdk="galleryWall"] .headerActions .iconBtn svg { width: 17px; height: 17px; stroke-width: 2; filter: drop-shadow(0 0 1.5px rgba(20,12,4,.9)) !important; }
-html[data-bdk="galleryWall"] .headerActions .iconBtn:disabled { opacity: .55; filter: drop-shadow(0 3px 3px rgba(0,0,0,.6)) saturate(.5); }
-/* Cottage: little embroidery hoops; the icon is stitched in rose thread (backstitch, French knots for the dots) */
-html[data-bdk="cottageRoses"] .headerActions .iconBtn { width: 40px; height: 40px;
-  background: url(obj/ui-cottage-hoop.webp) center / 100% 100% no-repeat !important; color: #b04a6a !important;
-  filter: drop-shadow(0 2px 2px rgba(110,70,50,.35)); }
-html[data-bdk="cottageRoses"] .headerActions .iconBtn svg { width: 19px; height: 19px; stroke-width: 1.8; stroke-linecap: butt; stroke-dasharray: 2.8 .95; filter: drop-shadow(0 .6px 0 rgba(90,30,50,.35)) !important; }
+/* v578 (osamu: the round header buttons didn't match any room; every room was the same glossy disc recoloured).
+   Each room's header buttons are now a picture of a real thing from that room (obj/ui-*.webp, made by
+   project files bookshelf/themed-ui/buttons/make.py; this block by make-css.py). No shine bands, no tap flash. */
+html[data-bdk="galleryWall"] .headerActions .iconBtn,
+html[data-bdk="cottageRoses"] .headerActions .iconBtn,
+html[data-bdk="libraryStacks"] .headerActions .iconBtn,
+html[data-bdk="study"] .headerActions .iconBtn,
+html[data-bdk="teaNight"] .headerActions .iconBtn,
+html[data-bdk="castleIvy"] .headerActions .iconBtn,
+html[data-bdk="witchTower"] .headerActions .iconBtn,
+html[data-bdk="night"] .headerActions .iconBtn,
+html[data-bdk="loftDusk"] .headerActions .iconBtn,
+html[data-bdk="cabinNight"] .headerActions .iconBtn,
+html[data-bdk="damask"] .headerActions .iconBtn,
+html[data-bdk="greenDamask"] .headerActions .iconBtn,
+html[data-bdk="enchanted"] .headerActions .iconBtn,
+html[data-bdk="closet"] .headerActions .iconBtn,
+html[data-bdk="vampireMirror"] .headerActions .iconBtn {
+  width: var(--bw) !important; height: var(--bh) !important; padding: var(--bpad); border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
+  background: var(--bimg) center / 100% 100% no-repeat !important; color: var(--bink) !important; filter: var(--bfx); }
+html[data-bdk="galleryWall"] .headerActions .iconBtn svg,
+html[data-bdk="cottageRoses"] .headerActions .iconBtn svg,
+html[data-bdk="libraryStacks"] .headerActions .iconBtn svg,
+html[data-bdk="study"] .headerActions .iconBtn svg,
+html[data-bdk="teaNight"] .headerActions .iconBtn svg,
+html[data-bdk="castleIvy"] .headerActions .iconBtn svg,
+html[data-bdk="witchTower"] .headerActions .iconBtn svg,
+html[data-bdk="night"] .headerActions .iconBtn svg,
+html[data-bdk="loftDusk"] .headerActions .iconBtn svg,
+html[data-bdk="cabinNight"] .headerActions .iconBtn svg,
+html[data-bdk="damask"] .headerActions .iconBtn svg,
+html[data-bdk="greenDamask"] .headerActions .iconBtn svg,
+html[data-bdk="enchanted"] .headerActions .iconBtn svg,
+html[data-bdk="closet"] .headerActions .iconBtn svg,
+html[data-bdk="vampireMirror"] .headerActions .iconBtn svg {
+  position: relative; width: var(--bico); height: var(--bico); filter: var(--bicofx) !important; }
+html[data-bdk="galleryWall"] .headerActions .iconBtn:disabled,
+html[data-bdk="cottageRoses"] .headerActions .iconBtn:disabled,
+html[data-bdk="libraryStacks"] .headerActions .iconBtn:disabled,
+html[data-bdk="study"] .headerActions .iconBtn:disabled,
+html[data-bdk="teaNight"] .headerActions .iconBtn:disabled,
+html[data-bdk="castleIvy"] .headerActions .iconBtn:disabled,
+html[data-bdk="witchTower"] .headerActions .iconBtn:disabled,
+html[data-bdk="night"] .headerActions .iconBtn:disabled,
+html[data-bdk="loftDusk"] .headerActions .iconBtn:disabled,
+html[data-bdk="cabinNight"] .headerActions .iconBtn:disabled,
+html[data-bdk="damask"] .headerActions .iconBtn:disabled,
+html[data-bdk="greenDamask"] .headerActions .iconBtn:disabled,
+html[data-bdk="enchanted"] .headerActions .iconBtn:disabled,
+html[data-bdk="closet"] .headerActions .iconBtn:disabled,
+html[data-bdk="vampireMirror"] .headerActions .iconBtn:disabled { opacity: .5; }
+@media (max-width: 400px) { html[data-bdk="galleryWall"] .headerActions .iconBtn, html[data-bdk="cottageRoses"] .headerActions .iconBtn, html[data-bdk="libraryStacks"] .headerActions .iconBtn, html[data-bdk="study"] .headerActions .iconBtn, html[data-bdk="teaNight"] .headerActions .iconBtn, html[data-bdk="castleIvy"] .headerActions .iconBtn, html[data-bdk="witchTower"] .headerActions .iconBtn, html[data-bdk="night"] .headerActions .iconBtn, html[data-bdk="loftDusk"] .headerActions .iconBtn, html[data-bdk="cabinNight"] .headerActions .iconBtn, html[data-bdk="damask"] .headerActions .iconBtn, html[data-bdk="greenDamask"] .headerActions .iconBtn, html[data-bdk="enchanted"] .headerActions .iconBtn, html[data-bdk="closet"] .headerActions .iconBtn, html[data-bdk="vampireMirror"] .headerActions .iconBtn { width: calc(var(--bw) * .9) !important; height: calc(var(--bh) * .9) !important; } }
+/* Candlelit: tiny oval portraits in the painting's own gilt frame, icon painted in cream */
+html[data-bdk="galleryWall"] { --bimg: url(obj/ui-candle-frame.webp); --bw: 38px; --bh: 44px; --bink: #f3dfb0; --bicofx: drop-shadow(0 0 1.5px rgba(20,12,4,.9)); --bico: 17px; --bpad: 0; --bfx: drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
+/* Cottage: embroidery hoops, icon backstitched in rose thread */
+html[data-bdk="cottageRoses"] { --bimg: url(obj/ui-cottage-hoop.webp); --bw: 40px; --bh: 40px; --bink: #b04a6a; --bicofx: drop-shadow(0 .6px 0 rgba(90,30,50,.35)); --bico: 19px; --bpad: 0; --bfx: drop-shadow(0 2px 2px rgba(110,70,50,.35)); }
+/* Old library: brass card-catalogue label holders, icon inked on the card */
+html[data-bdk="libraryStacks"] { --bimg: url(obj/ui-library.webp); --bw: 42px; --bh: 33px; --bink: #3b2a18; --bicofx: none; --bico: 16px; --bpad: 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+/* Dark academia: oxblood wax seals, icon pressed into the wax */
+html[data-bdk="study"] { --bimg: url(obj/ui-academia.webp); --bw: 42px; --bh: 42px; --bink: #2a0307; --bicofx: drop-shadow(0 1px 0 rgba(255,150,150,.6)); --bico: 17px; --bpad: 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+/* Tea house: red seal impressions on rice paper */
+html[data-bdk="teaNight"] { --bimg: url(obj/ui-teahouse.webp); --bw: 40px; --bh: 40px; --bink: #b3261e; --bicofx: none; --bico: 17px; --bpad: 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+/* Haunted castle: carved stone shields, icon chiselled in */
+html[data-bdk="castleIvy"] { --bimg: url(obj/ui-castle.webp); --bw: 38px; --bh: 44px; --bink: #161c25; --bicofx: drop-shadow(0 1px 0 rgba(210,225,245,.45)); --bico: 17px; --bpad: 0 0 6px; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+/* Witch's tower: nailed weathered-wood tags, icon in chalk */
+html[data-bdk="witchTower"] { --bimg: url(obj/ui-witch.webp); --bw: 42px; --bh: 38px; --bink: #e4ddcb; --bicofx: drop-shadow(0 1px 1px rgba(0,0,0,.6)); --bico: 18px; --bpad: 3px 0 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+/* Starry night: little white paper lanterns like the chosen pill */
+html[data-bdk="night"] { --bimg: url(obj/ui-starry.webp); --bw: 42px; --bh: 42px; --bink: #1d2848; --bicofx: none; --bico: 17px; --bpad: 3px 0 0; --bfx: drop-shadow(0 0 7px rgba(215,228,255,.5)); }
+/* Brick loft: riveted blackened-steel plates, icon glowing amber like the bulbs */
+html[data-bdk="loftDusk"] { --bimg: url(obj/ui-loft.webp); --bw: 38px; --bh: 38px; --bink: #ffb347; --bicofx: drop-shadow(0 0 3px rgba(255,160,60,.8)); --bico: 18px; --bpad: 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+/* Cozy cabin: log slices, icon burnt into the wood */
+html[data-bdk="cabinNight"] { --bimg: url(obj/ui-cabin.webp); --bw: 42px; --bh: 42px; --bink: #4a2a12; --bicofx: drop-shadow(0 0 .8px rgba(60,30,10,.7)); --bico: 18px; --bpad: 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+/* Gothic romance: cast-iron quatrefoils lined with crimson silk */
+html[data-bdk="damask"] { --bimg: url(obj/ui-bordello.webp); --bw: 42px; --bh: 42px; --bink: #f0cf86; --bicofx: drop-shadow(0 1px 1px #000); --bico: 16px; --bpad: 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+/* Victorian parlour: green agate cameos in gold rope bezels, icon raised in ivory */
+html[data-bdk="greenDamask"] { --bimg: url(obj/ui-victorian.webp); --bw: 38px; --bh: 44px; --bink: #f6eedc; --bicofx: drop-shadow(0 1px 1px rgba(0,0,0,.55)); --bico: 17px; --bpad: 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.55)); }
+/* Enchanted forest: moonlit leaves, icon glowing like the fairy dust */
+html[data-bdk="enchanted"] { --bimg: url(obj/ui-forest.webp); --bw: 44px; --bh: 44px; --bink: #ece4ff; --bicofx: drop-shadow(0 0 3px rgba(200,170,255,.9)); --bico: 16px; --bpad: 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+/* Princess closet: pink lacquer hearts set with rhinestones */
+html[data-bdk="closet"] { --bimg: url(obj/ui-closet.webp); --bw: 42px; --bh: 40px; --bink: #ffffff; --bicofx: drop-shadow(0 1px 1px rgba(140,20,80,.6)); --bico: 15px; --bpad: 0 0 4px; --bfx: drop-shadow(0 2px 3px rgba(80,0,40,.45)); }
+/* Vampire's lair: cushion-cut garnets in gold claw settings */
+html[data-bdk="vampireMirror"] { --bimg: url(obj/ui-vampire.webp); --bw: 42px; --bh: 42px; --bink: #f6d98e; --bicofx: drop-shadow(0 1px 1px #000); --bico: 15px; --bpad: 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+html[data-bdk="cottageRoses"] .headerActions .iconBtn svg { stroke-width: 1.8; stroke-linecap: butt; stroke-dasharray: 2.8 .95; }
 html[data-bdk="cottageRoses"] .headerActions .iconBtn svg circle[r="1.5"] { stroke-dasharray: none; fill: currentColor; }
-html[data-bdk="cottageRoses"] .headerActions .iconBtn:disabled { opacity: .6; filter: drop-shadow(0 2px 2px rgba(110,70,50,.3)) saturate(.35); }
-@media (max-width: 400px) { html[data-bdk="galleryWall"] .headerActions .iconBtn { width: 36px; height: 42px; } html[data-bdk="cottageRoses"] .headerActions .iconBtn { width: 38px; height: 38px; } }
+html[data-bdk="galleryWall"] .headerActions .iconBtn svg { stroke-width: 2; }
+/* end v578 room buttons */
