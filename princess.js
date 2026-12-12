@@ -214,6 +214,7 @@
   // of the hole and light coming out of it"): two canvases per shelf. Under the apron: the heart's tinted glass (vibrant pink
   // you see the rail through, a glossy streak, a brighter core breathing). Over the apron: the light spilling out round each
   // heart and glitter that pours out of the hole and drifts down over the shelf front, twinkling pink and white.
+  // v576: lit twin retinted to the theme pinks (obj/closet-heart-bulb-lit2.webp, princess/hearts/lit/mk3.py)
   // v568 (osamu: the v559-v567 light drawn over the bulbs "doesn't even look like lights"): no more drawn haze, rays or
   // sparkle. Like the tea lanterns and the witch dew, each bulb has a LIT TWIN of osamu's own painting, made in code
   // (project files princess/hearts/lit/mk2.py: the pink glass glowing from inside, the painted filament white-hot, the bevel
@@ -221,7 +222,7 @@
   // bulbs catch one after another with a short stutter, then breathe very gently; tap a heart to switch that shelf's lamps
   // off or on.
   const TILE = 59.8, TILE_H = 59.5, HX0 = 16.1, HX1 = 44.1, HY0 = 13.6, HY1 = 37.6; // heart incl. bevel, in apron-tile px
-  const LIT = new Image(); LIT.decoding = "async"; LIT.src = "obj/closet-heart-bulb-lit.webp";
+  const LIT = new Image(); LIT.decoding = "async"; LIT.src = "obj/closet-heart-bulb-lit2.webp";
   const hearts = new Map(); // plank -> rec
   const lampOn = new Map(); // shelf number -> on/off (the app rebuilds shelves often; a rebuilt lit shelf stays lit, no re-ignite)
   function heartRec(pl, idx) {
