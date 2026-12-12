@@ -2925,7 +2925,10 @@ Background: flat pure ${S.name} ${S.hex} everywhere around it, evenly lit, no sh
       // v428 (osamu): the spine preview is the 3D book too, turned so its spine faces you, drawn with the design being made
       let pv3 = null, pv3e = null;
       const drawPreview = () => {
-        const base = innerWidth < 560 ? 330 : 380;
+        const narrow = innerWidth < 560, twoV = !!edgesOf(view());
+        // v588 (osamu: with edges the two previews took half the page and squeezed the controls): on a phone the spine and
+        // edges previews sit side by side ABOVE the controls, smaller, and the controls get the full width
+        const base = narrow ? (twoV ? 220 : 330) : 380;
         if (can3d()) {
           try {
             // v549 (osamu: see the sprayed edges next to the spine): a second view turned round to the fore-edge

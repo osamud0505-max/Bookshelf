@@ -3549,6 +3549,11 @@ html[data-bdk="night"] .tabs, html[data-bdk="vampireMirror"] .tabs { padding-bot
 
 /* v549: book page preview shows the spine and, beside it, the sprayed page edges */
 .lookPreview.two { width: auto; gap: 6px; }
+/* v588: on a phone, with both previews, they sit above the controls (centred, smaller) and the controls use the full width */
+@media (max-width: 559px) {
+  .lookRow:has(> .lookPreview.two) { flex-direction: column; align-items: stretch; gap: 8px; }
+  .lookRow > .lookPreview.two { position: static; align-self: center; gap: 18px; padding: 4px 0 0; }
+}
 
 /* v552 (osamu: princess lettering): rhinestone titles. The page lays the words out in the script, invisible; princess.js
    draws the crystal stones over them on a canvas (.prStones) */

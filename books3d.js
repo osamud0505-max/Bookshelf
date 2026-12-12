@@ -26,15 +26,21 @@
   }
   // v579: the page block's sides without sprayed paint: leaf lines across the thickness, a seam between sewn sections now and
   // then, and a faint grain down the height. One small tile for every book, laid LEAF_U px across and LEAF_V px down
-  const LEAF_U = 24, LEAF_V = 96;
+  // v588 (osamu: the v579 sides read as planks of wood): real page edges are almost one tone; the leaves only show as very
+  // fine, faint lines, with now and then a slightly darker or lighter leaf. No regular seams, no brown tint
+  const LEAF_U = 40, LEAF_V = 160;
   let leafT = null;
   function leafTex() {
     if (leafT) return leafT;
-    const W = 64, H = 128, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
-    g.fillStyle = "#ebe0c9"; g.fillRect(0, 0, W, H);
-    for (let x = 0; x < W; x++) { const v = (Math.random() - 0.5) * 0.18; g.fillStyle = v < 0 ? `rgba(70,50,25,${-v})` : `rgba(255,252,244,${v})`; g.fillRect(x, 0, 1, H);
-      if (x % 11 === 5) { g.fillStyle = "rgba(60,40,18,.28)"; g.fillRect(x, 0, 1, H); g.fillStyle = "rgba(255,250,238,.2)"; g.fillRect(x + 1, 0, 1, H); } }
-    for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(90,70,40,${Math.random() * 0.06})`; g.fillRect(Math.random() * W, Math.random() * H, 1, 2 + Math.random() * 6); }
+    const W = 256, H = 256, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+    g.fillStyle = "#f1ece1"; g.fillRect(0, 0, W, H);
+    for (let x = 0; x < W; x++) {
+      const v = (Math.random() - 0.5) * 0.05 + (Math.random() < 0.06 ? -0.06 : 0);
+      g.fillStyle = v < 0 ? `rgba(105,95,80,${-v})` : `rgba(255,255,252,${v * 1.4})`; g.fillRect(x, 0, 1, H);
+      if (x & 1) { g.fillStyle = "rgba(110,100,85,.035)"; g.fillRect(x, 0, 1, H); }
+    }
+    // a little unevenness down the height: leaves that do not quite line up
+    for (let i = 0; i < 900; i++) { g.fillStyle = Math.random() < 0.5 ? `rgba(110,100,85,${Math.random() * 0.05})` : `rgba(255,255,250,${Math.random() * 0.06})`; g.fillRect(Math.floor(Math.random() * W), Math.random() * H, 1, 3 + Math.random() * 14); }
     leafT = new THREE.CanvasTexture(c); leafT.colorSpace = THREE.SRGBColorSpace; leafT.wrapS = leafT.wrapT = THREE.RepeatWrapping; leafT.anisotropy = 4; leafT.userData.shared = true;
     return leafT;
   }
@@ -138,7 +144,9 @@
     const p = new THREE.Shape();
     p.moveTo(-d / 2 + t + gap, back); p.lineTo(-d / 2 + t + gap, w - bulge);
     p.absellipse(0, w - bulge, d / 2 - t - gap, Math.max(0.3, bulge - t - gap), Math.PI, 0, true);
-    p.lineTo(d / 2 - t - gap, back); p.closePath();
+    // v588: a hardcover's fore-edge is curved inward (the mirror of the rounded spine), so light rolls across it like real pages
+    const cv = hard ? Math.min(bulge * 0.75, w * 0.05) : Math.min(d * 0.02, 0.6);
+    p.lineTo(d / 2 - t - gap, back); p.quadraticCurveTo(0, back + cv * 2, -d / 2 + t + gap, back);
     const PH = h - sq * 2;
     const plainSides = !(o.edges && o.edges.style && o.edges.style !== "none");
     const pagesGeo = new THREE.ExtrudeGeometry(p, { depth: PH, bevelEnabled: false, curveSegments: 16 });
@@ -148,7 +156,13 @@
       // showed one row of the picture stretched down its height
       const capEnd = pagesGeo.groups.length > 1 ? pagesGeo.groups[1].start : pos.count;
       for (let k = 0; k < pos.count; k++) { const z = pos.getZ(k); if (k < capEnd) uv.setXY(k, (pos.getX(k) + d / 2) / d, 1 - pos.getY(k) / w); else if (plainSides) uv.setXY(k, (pos.getX(k) + d / 2) / LEAF_U, z / LEAF_V); else uv.setXY(k, (pos.getX(k) + d / 2) / d, 1 - z / PH); }
-      uv.needsUpdate = true; }
+      uv.needsUpdate = true;
+      // v588: the curved fore-edge and spine side are shaded smoothly (the extrusion gives each strip its own flat normal,
+      // which showed as a hard line down the middle of the curved pages): normals of side vertices at the same spot averaged
+      const nr = pagesGeo.attributes.normal, acc = new Map(), keyOf = (k) => pos.getX(k).toFixed(3) + "," + pos.getY(k).toFixed(3) + "," + pos.getZ(k).toFixed(3);
+      for (let k = capEnd; k < pos.count; k++) { const kk = keyOf(k), a = acc.get(kk) || [0, 0, 0]; a[0] += nr.getX(k); a[1] += nr.getY(k); a[2] += nr.getZ(k); acc.set(kk, a); }
+      for (let k = capEnd; k < pos.count; k++) { const a = acc.get(keyOf(k)), L = Math.hypot(a[0], a[1], a[2]) || 1; nr.setXYZ(k, a[0] / L, a[1] / L, a[2] / L); }
+      nr.needsUpdate = true; }
     pagesGeo.rotateX(Math.PI / 2); pagesGeo.translate(0, h - sq, -w / 2);
     // the page top, painted for this book. v579 (osamu: the tops looked like white bricks): real stacked paper, i.e. a leaf
     // line for every few sheets, the sewn sections (signatures) showing as darker seams with a lit lip beside them, sheets that
@@ -157,30 +171,30 @@
     // its own bump map, so the seams and leaf lines catch the light as the book turns (no extra texture memory)
     const W = 128, Hh = 256, tc = document.createElement("canvas"); tc.width = W; tc.height = Hh; const c = tc.getContext("2d");
     const spray = o.edges && o.edges.style && o.edges.style !== "none" ? o.edges : null;
-    c.fillStyle = spray ? spray.c1 : "#f1ead9"; c.fillRect(0, 0, W, Hh);
+    c.fillStyle = spray ? spray.c1 : "#f2ede2"; c.fillRect(0, 0, W, Hh);
     { let r = ([...String(o.title || "")].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) % 2147483647, Math.round(h * 131 + w * 17 + d * 7)) % 2147483646) + 1; const rnd = () => (r = (r * 48271) % 2147483647) / 2147483647;
       const sig = Math.max(5, Math.round(W / Math.max(3, d / 2))); // about one section every 2px of thickness
       let next = sig * (0.6 + rnd() * 0.8);
       for (let x = 0; x < W; x++) {
         // each column of texels is a few sheets: a gentle tone of its own, darker or lighter
-        const v = (rnd() - 0.5) * 0.09;
-        c.fillStyle = v < 0 ? `rgba(80,65,45,${-v})` : `rgba(255,253,248,${v})`; c.fillRect(x, 0, 1, Hh);
-        if (x & 1) { c.fillStyle = "rgba(90,75,55,.045)"; c.fillRect(x, 0, 1, Hh); }
+        const v = (rnd() - 0.5) * 0.05 + (rnd() < 0.06 ? -0.05 : 0);
+        c.fillStyle = v < 0 ? `rgba(105,95,80,${-v})` : `rgba(255,255,252,${v * 1.4})`; c.fillRect(x, 0, 1, Hh);
+        if (x & 1) { c.fillStyle = "rgba(110,100,85,.035)"; c.fillRect(x, 0, 1, Hh); }
         if (x >= next) { // a seam between sections: a dark line with a lit lip
-          c.fillStyle = `rgba(70,52,30,${0.06 + rnd() * 0.12})`; c.fillRect(x, 0, 1, Hh);
-          c.fillStyle = `rgba(255,253,246,${0.08 + rnd() * 0.14})`; c.fillRect(x + 1, 0, 1, Hh);
+          c.fillStyle = `rgba(100,88,70,${0.04 + rnd() * 0.06})`; c.fillRect(x, 0, 1, Hh);
+          c.fillStyle = `rgba(255,255,250,${0.05 + rnd() * 0.08})`; c.fillRect(x + 1, 0, 1, Hh);
           next = x + Math.max(2, sig * (0.35 + rnd() * 1.3));
         }
         // the fore-edge: leaves end a little unevenly, some proud and catching the light, some tucked back in shade
         const ragged = 2 + rnd() * 7, dark = rnd() < 0.5;
-        c.fillStyle = dark ? `rgba(70,52,30,${0.08 + rnd() * 0.14})` : `rgba(255,253,248,${0.1 + rnd() * 0.2})`;
+        c.fillStyle = dark ? `rgba(100,88,70,${0.05 + rnd() * 0.1})` : `rgba(255,255,250,${0.08 + rnd() * 0.14})`;
         c.fillRect(x, Hh - ragged, 1, ragged);
       }
       // a soft grime and shade towards the fore-edge and the spine end, where hands and dust meet the paper
-      let gr = c.createLinearGradient(0, Hh, 0, Hh * 0.7); gr.addColorStop(0, "rgba(100,80,55,.13)"); gr.addColorStop(1, "rgba(100,80,55,0)"); c.fillStyle = gr; c.fillRect(0, Hh * 0.7, W, Hh * 0.3);
+      let gr = c.createLinearGradient(0, Hh, 0, Hh * 0.7); gr.addColorStop(0, "rgba(100,90,75,.1)"); gr.addColorStop(1, "rgba(100,90,75,0)"); c.fillStyle = gr; c.fillRect(0, Hh * 0.7, W, Hh * 0.3);
       // faint blotches so the block is never one flat tone
       for (let k = 0; k < 14; k++) { const x = rnd() * W, y = rnd() * Hh, R = 14 + rnd() * 40, g3 = c.createRadialGradient(x, y, 0, x, y, R);
-        g3.addColorStop(0, rnd() < 0.5 ? "rgba(120,100,70,.05)" : "rgba(255,253,246,.06)"); g3.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g3; c.fillRect(x - R, y - R, R * 2, R * 2); }
+        g3.addColorStop(0, rnd() < 0.5 ? "rgba(120,110,90,.04)" : "rgba(255,255,250,.05)"); g3.addColorStop(1, "rgba(0,0,0,0)"); c.fillStyle = g3; c.fillRect(x - R, y - R, R * 2, R * 2); }
     }
     {
       // the covers stand proud of the pages and shade them where they meet: softly along both boards, deeper round the spine
@@ -200,9 +214,9 @@
       }
     }
     const topTex = new THREE.CanvasTexture(tc); topTex.colorSpace = THREE.SRGBColorSpace; topTex.flipY = false; topTex.anisotropy = 4;
-    const pageTop = new THREE.MeshStandardMaterial({ color: "#f4efe6", roughness: 0.92, map: topTex, bumpMap: topTex, bumpScale: 0.45 });
+    const pageTop = new THREE.MeshStandardMaterial({ color: "#f4efe6", roughness: 0.92, map: topTex, bumpMap: topTex, bumpScale: 0.3 });
     // v579: the fore-edge and tail without sprayed paint show the leaves too (one small shared tile, laid at a fixed real size)
-    const pageSide = spray ? new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.7, map: edgeTex(spray, o.onTex) }) : new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.92, map: leafTex(), bumpMap: leafTex(), bumpScale: 0.6 });
+    const pageSide = spray ? new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.7, map: edgeTex(spray, o.onTex) }) : new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.92, map: leafTex(), bumpMap: leafTex(), bumpScale: 0.25 });
     mats.push(pageTop, pageSide);
     const pages = new THREE.Mesh(pagesGeo, [pageTop, pageSide]); pages.castShadow = pages.receiveShadow = true; g.add(pages);
 
