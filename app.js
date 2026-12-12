@@ -653,6 +653,55 @@
   async function spinesRestore(map) {
     for (const [k, u] of Object.entries(map || {})) { try { await spinePut(k, dataUrlToBlob(u)); } catch (e) { /* skip */ } }
   }
+  // v576 (osamu: a green cover's edges were cut full of holes by the green screen): every book gets a backdrop colour its own
+  // cover doesn't use (green, else magenta, else blue), and an upload keys out whichever of them is round the picture's border
+  const SCREENS = {
+    green: { name: "green", hex: "#00FF00", lead: (r, g, b) => g - Math.max(r, b), hi: (r, g, b) => g, ch: [1] },
+    magenta: { name: "magenta", hex: "#FF00FF", lead: (r, g, b) => Math.min(r, b) - g, hi: (r, g, b) => Math.min(r, b), ch: [0, 2] },
+    blue: { name: "blue", hex: "#0000FF", lead: (r, g, b) => b - Math.max(r, g), hi: (r, g, b) => b, ch: [2] },
+  };
+  const screenCache = new Map();
+  // how much of the cover sits near each screen colour; green stays the screen unless the cover really uses it
+  function pickScreen(frac) {
+    if (frac.green < 0.004) return "green";
+    return ["green", "magenta", "blue"].reduce((a, k) => (frac[k] < frac[a] - 0.002 ? k : a), "green");
+  }
+  function screenFor(b) {
+    const hit = b && b.coverUrl && screenCache.get(b.coverUrl); if (hit) return SCREENS[hit];
+    // cover not read (yet): go by the colours we already know for the book
+    const frac = { green: 0, magenta: 0, blue: 0 };
+    for (const hx of [b && b.spineColor, b && b.titleInk]) {
+      const m = /^#?([0-9a-f]{6})$/i.exec(hx || ""); if (!m) continue;
+      const v = parseInt(m[1], 16), r = v >> 16, g = (v >> 8) & 255, bl = v & 255;
+      for (const k in SCREENS) if (SCREENS[k].lead(r, g, bl) > 35) frac[k] += 0.5;
+    }
+    return SCREENS[pickScreen(frac)];
+  }
+  async function screenMeasure(b) {
+    const u = b && b.coverUrl; if (!u || screenCache.has(u)) return;
+    const img = await loadImg(u, true); if (!img) return;
+    try {
+      const W = 64, H = Math.max(8, Math.round((64 * img.naturalHeight) / img.naturalWidth));
+      const c = document.createElement("canvas"); c.width = W; c.height = H;
+      const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(img, 0, 0, W, H);
+      const px = g.getImageData(0, 0, W, H).data, frac = { green: 0, magenta: 0, blue: 0 }, n = W * H;
+      for (let i = 0; i < px.length; i += 4) for (const k in SCREENS) if (SCREENS[k].lead(px[i], px[i + 1], px[i + 2]) > 35) frac[k] += 1 / n;
+      screenCache.set(u, pickScreen(frac));
+    } catch (e) { /* host refused colour reading: keep the guess from the book's colours */ }
+  }
+  // which screen colour a painted picture actually has: the one most of its border pixels are
+  function screenOf(px, W, H) {
+    const n = { green: 0, magenta: 0, blue: 0 };
+    const at = (x, y) => { const i = (y * W + x) * 4, r = px[i], g = px[i + 1], b = px[i + 2]; for (const k in SCREENS) { const S = SCREENS[k]; if (S.hi(r, g, b) > 150 && S.lead(r, g, b) > 120) n[k]++; } };
+    for (let x = 0; x < W; x += 2) { at(x, 0); at(x, H - 1); }
+    for (let y = 0; y < H; y += 2) { at(0, y); at(W - 1, y); }
+    return SCREENS[["magenta", "blue"].reduce((a, k) => (n[k] > n[a] ? k : a), "green")];
+  }
+  // soft key of one pixel against screen S: clear past a big lead, half see-through in between, colour spill taken off the fringe
+  function keyPx(px, i, S) {
+    const ld = S.lead(px[i], px[i + 1], px[i + 2]), a = ld <= 28 ? 1 : ld >= 62 ? 0 : 1 - (ld - 28) / 34;
+    if (a < 1) { const ex = ld - 10; for (const c of S.ch) px[i + c] -= ex; px[i + 3] = Math.round(a * 255); }
+  }
   /** Cut the spine out of Gemini's picture: key out the green, trim to the spine, stand it upright. */
   function spineFromPhoto(file) {
     return new Promise((resolve) => {
@@ -667,11 +716,8 @@
         const id = g.getImageData(0, 0, W, H), px = id.data;
         // green screen: how far green stands above red and blue. A sage or olive spine stays (small lead);
         // Gemini's bright or shaded green backdrop goes (big lead). Edges are softened and de-greened.
-        for (let i = 0; i < px.length; i += 4) {
-          const r = px[i], gg = px[i + 1], bl = px[i + 2], m = Math.max(r, bl), lead = gg - m;
-          const a = lead <= 28 ? 1 : lead >= 62 ? 0 : 1 - (lead - 28) / 34;
-          if (a < 1) { px[i + 1] = Math.min(gg, m + 10); px[i + 3] = Math.round(a * 255); }
-        }
+        const S = screenOf(px, W, H); // v576: green, magenta or blue, whichever the picture was painted on
+        for (let i = 0; i < px.length; i += 4) keyPx(px, i, S);
         // the spine is the solid upright block: columns mostly opaque, then rows mostly opaque within them
         const colOk = (x) => { let n = 0; for (let y = 0; y < H; y++) if (px[(y * W + x) * 4 + 3] > 200) n++; return n > H * 0.25; };
         const rowOk = (y, x0, x1) => { let n = 0; for (let x = x0; x <= x1; x++) if (px[(y * W + x) * 4 + 3] > 200) n++; return n > (x1 - x0 + 1) * 0.5; };
@@ -709,6 +755,7 @@
   }
   /** A fresh Gemini prompt for this one book's spine. */
   function spinePrompt(b) {
+    const S = screenFor(b);
     const { h: hh, d } = dims({ ...b, spineArt: null }, 230);
     const ratio = Math.max(3, Math.round(hh / d));
     const pages = b.pageCount ? `about ${b.pageCount} pages` : "a normal novel";
@@ -720,7 +767,7 @@ Text on the spine, spelled exactly: the title "${b.title}"${b.author ? ` and the
 
 Shape: the spine stands upright in the centre of the image and fills about 90% of the image height. Its width is about 1/${ratio} of its height (${pages}). Show only the spine: no front cover, no back cover, no pages, no shelf, no other books, no hands.
 
-Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no shadow, no gradient, no green reflections on the book. Portrait image, 9:16.`;
+Background: flat pure ${S.name} ${S.hex} everywhere around the spine, evenly lit, no shadow, no gradient, no ${S.name} reflections on the book, and no ${S.name} anywhere on the spine itself. Portrait image, 9:16.`;
   }
 
   /** v540 (osamu: most covers have no frames, so none are added; the front stays as the attached cover). v538: a Gemini prompt for the book's whole cover laid out flat,
@@ -734,7 +781,7 @@ Background: flat pure green #00FF00 everywhere around the spine, evenly lit, no 
   }
   function wrapPrompt(b) {
     const { h: hh, w, d } = dims({ ...b, spineArt: null, wrapArt: null }, 230);
-    const tot = 2 * w + d, pct = Math.max(6, Math.round((d / tot) * 100)), au = b.author ? b.author.split(",")[0].trim() : "", passage = backPassage(b);
+    const S = screenFor(b), tot = 2 * w + d, pct = Math.max(6, Math.round((d / tot) * 100)), au = b.author ? b.author.split(",")[0].trim() : "", passage = backPassage(b);
     return `Create the complete printed cover of the book "${b.title}"${au ? ` by ${au}` : ""} as ONE flat piece of artwork, like a printer's full-cover file: BACK cover on the left, SPINE in the middle, FRONT cover on the right, side by side, edge to edge, all exactly the same height.
 
 This is a flat digital design, NOT a photograph: no perspective, no shadows, no folds, no hinges, no creases, no wear, no table, no book thickness. Straight-on and perfectly rectangular.
@@ -746,7 +793,7 @@ SPINE (middle, about ${pct}% of the total width): continue the front cover's own
 BACK (left panel): continue the front cover's own artwork and background so the back, spine and front read as one wraparound design, in the same style and colours, with no frames or borders the front doesn't have. ${passage ? `On it, in a clean serif that suits the cover, this passage, spelled exactly: "${passage}" Under it, centred and small: "— ${au || "the author"} —" and the title "${b.title}" in italics.` : `On it, the title "${b.title}" in italics${au ? ` and "— ${au} —" under it` : ""}, small and elegant.`} No barcode, no price, no other text.
 
 Spell every word exactly as written here. Back and front are the same width. The spine is exactly in the centre.
-Around the whole cover: a thin margin of flat pure green #00FF00. Landscape image, 3:2.`;
+Around the whole cover: a thin margin of flat pure ${S.name} ${S.hex}. Do not use that ${S.name} anywhere in the cover itself. Landscape image, 3:2.`;
   }
   /** v543: books that already have a full cover, other volumes of the same series first (same author, then most title words shared) */
   function matchCandidates(b) {
@@ -761,12 +808,12 @@ Around the whole cover: a thin margin of flat pure green #00FF00. Landscape imag
   /** v543: the same layout as another volume's finished full cover (picture 1), with this book's front (picture 2) */
   function matchPrompt(b, o) {
     const { w, d } = dims({ ...b, spineArt: null, wrapArt: null }, 230), pct = Math.max(6, Math.round((d / (2 * w + d)) * 100));
-    const au = b.author ? b.author.split(",")[0].trim() : "", passage = backPassage(b);
+    const au = b.author ? b.author.split(",")[0].trim() : "", passage = backPassage(b), S = screenFor(b);
     return `I am attaching two pictures.
 Picture 1: the finished full cover (back, spine and front laid out flat) of another volume in the same series, "${o.title}".
 Picture 2: the front cover of "${b.title}"${au ? ` by ${au}` : ""}.
 
-Make the full cover of "${b.title}" as ONE flat piece of artwork in EXACTLY the same layout as picture 1: BACK on the left, SPINE in the middle, FRONT on the right, the same proportions, the same green margin around it, landscape 3:2.
+Make the full cover of "${b.title}" as ONE flat piece of artwork in EXACTLY the same layout as picture 1: BACK on the left, SPINE in the middle, FRONT on the right, the same proportions, landscape 3:2.
 
 Keep exactly the same from picture 1: where every piece of text sits on the spine and the back, the order of the text, the fonts, the letter sizes, the letter spacing, the alignment, the direction the spine text runs, any lines, rules or ornaments, and the width of the spine (about ${pct}% of the total width). Do not add, remove or move anything.
 
@@ -776,11 +823,11 @@ Change only:
 - The words: the spine says "${b.title}"${au ? ` and "${au}"` : ""}, split into lines the same way picture 1 splits its title and series/volume words.${passage ? ` The passage on the back, spelled exactly: "${passage}"` : ""} The back's title line says "${b.title}".
 
 This is a flat digital design, NOT a photograph: no perspective, no shadows, no folds, no book thickness. Spell every word exactly as written here. No barcode, no price, no other text.
-Around the whole cover: a thin margin of flat pure green #00FF00, like picture 1.`;
+Around the whole cover: a thin margin of flat pure ${S.name} ${S.hex}. Do not use that ${S.name} anywhere in the cover itself.`;
   }
   /** v537 (osamu): a Gemini prompt for this book's own sprayed / decorated page edges, painted as the fore-edge seen head-on. */
   function edgePrompt(b) {
-    const { h: hh, d } = dims(b, 230), ratio = Math.max(3, Math.round(hh / d));
+    const { h: hh, d } = dims(b, 230), ratio = Math.max(3, Math.round(hh / d)), S = screenFor(b);
     return `Design the SPRAYED PAGE EDGES for a special edition of the book "${b.title}"${b.author ? ` by ${b.author}` : ""}: the fore-edge, the side of the page block opposite the spine, seen perfectly straight on and flat.
 
 Use the attached cover only for its colours and mood. Make an original sprayed-edge design that suits this book: it can be a solid sprayed colour, a fade between two colours, a speckle, a repeating pattern, or a simple stencilled illustration. No text, no letters, no logos.
@@ -789,7 +836,7 @@ Make it look real: ink sprayed onto the edges of many thin stacked pages, so the
 
 Shape: the fore-edge stands upright in the centre of the image and fills about 90% of the image height. Its width is about 1/${ratio} of its height. Show only the page edge: no covers, no spine, no shelf, no hands.
 
-Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow, no gradient, no green on the edges. Portrait image, 9:16.`;
+Background: flat pure ${S.name} ${S.hex} everywhere around it, evenly lit, no shadow, no gradient. Do not use that ${S.name} anywhere in the edge design itself. Portrait image, 9:16.`;
   }
   /** v536: cut the full cover wrap out of Gemini's picture (green keyed out) and find the spine's two edges in it.
    *  v539 (osamu: "upload the cover manually so everything looks good"): the cuts are only a first guess; wrapEditor lets you
@@ -808,8 +855,8 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
         // v545 (osamu: a green aurora on the cover was cut out as holes): only the green margin that is joined to the picture's
         // edges is keyed out; green inside the artwork stays exactly as painted
         const N = W * H, out = new Uint8Array(N), q = new Int32Array(N); let qh = 0, qt = 0;
-        const lead = (k) => { const i = k * 4; return px[i + 1] - Math.max(px[i], px[i + 2]); };
-        const seed = (k) => { if (!out[k] && px[k * 4 + 1] > 150 && lead(k) > 120) { out[k] = 1; q[qt++] = k; } }; // near-pure screen green only, so the fill can't leak into green art
+        const S = screenOf(px, W, H); // v576: green, magenta or blue, whichever the picture was painted on
+        const seed = (k) => { const i = k * 4; if (!out[k] && S.hi(px[i], px[i + 1], px[i + 2]) > 150 && S.lead(px[i], px[i + 1], px[i + 2]) > 120) { out[k] = 1; q[qt++] = k; } }; // near-pure screen colour only, so the fill can't leak into the art
         for (let x = 0; x < W; x++) { seed(x); seed((H - 1) * W + x); }
         for (let y = 0; y < H; y++) { seed(y * W); seed(y * W + W - 1); }
         while (qh < qt) { const k = q[qh++], x = k % W; if (x > 0) seed(k - 1); if (x < W - 1) seed(k + 1); if (k >= W) seed(k - W); if (k < N - W) seed(k + W); }
@@ -817,9 +864,7 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
           // the margin itself, and a soft 1px fringe next to it
           const edge = out[k] || (k % W > 0 && out[k - 1]) || (k % W < W - 1 && out[k + 1]) || (k >= W && out[k - W]) || (k < N - W && out[k + W]);
           if (!edge) continue;
-          const i = k * 4, r = px[i], gg = px[i + 1], bl = px[i + 2], m = Math.max(r, bl), ld = gg - m;
-          const al = ld <= 28 ? 1 : ld >= 62 ? 0 : 1 - (ld - 28) / 34;
-          if (al < 1) { px[i + 1] = Math.min(gg, m + 10); px[i + 3] = Math.round(al * 255); }
+          keyPx(px, k * 4, S);
         }
         g.putImageData(id, 0, 0);
         const op = (x, y) => px[(y * W + x) * 4 + 3] > 200;
@@ -2695,7 +2740,7 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
           <div class="field paintSpine" hidden><span class="hint">Spine picture</span>
             <div class="row"><button type="button" class="btn small primary" id="s-gen" aria-expanded="${promptOpen}">Prompt for Gemini</button><label class="btn small" for="s-up">${spineUrl(b) ? "Upload a new spine" : "Upload spine"}<input type="file" id="s-up" accept="image/*" hidden></label>${b.spineArt ? `<button type="button" class="linkBtn" id="s-del">Remove</button>` : ""}</div>
             <div id="s-prompt" ${promptOpen ? "" : "hidden"}>
-              <p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture Gemini paints here. The green is cut away for you.</p>
+              <p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture Gemini paints here. The background is cut away for you.</p>
               <textarea class="input" id="s-text" rows="7" readonly spellcheck="false"></textarea>
               <div class="row" style="margin-top:6px"><button type="button" class="btn small primary" id="s-copy">Copy prompt</button>${b.coverUrl ? `<a class="btn small" id="s-cover" href="${esc(b.coverUrl)}" target="_blank" rel="noopener" download="${esc((b.title || "cover").replace(/[^\w\- ]+/g, ""))}-cover.jpg">Open the cover to save it</a>` : ""}</div>
             </div>
@@ -2740,8 +2785,8 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
       const useSpine = async (f) => {
         sMsg.textContent = "Cutting out the spine…";
         const got = await spineFromPhoto(f);
-        if (!got) { sMsg.textContent = "Couldn't find the spine in that picture. It needs to stand on a plain green background."; return; }
-        if (got.ar > 0.5) { sMsg.textContent = "That came out wider than a spine. Check the green background is plain, or try another picture."; return; }
+        if (!got) { sMsg.textContent = "Couldn't find the spine in that picture. It needs to stand on a plain background."; return; }
+        if (got.ar > 0.5) { sMsg.textContent = "That came out wider than a spine. Check the background is plain, or try another picture."; return; }
         const key = `sp-${id}-${Date.now().toString(36)}`;
         try { await spinePut(key, got.blob); } catch (err) { sMsg.textContent = "This browser wouldn't store the picture."; return; }
         const patch = { spineArt: { key, ar: +got.ar.toFixed(4) } };
@@ -2806,6 +2851,8 @@ Background: flat pure green #00FF00 everywhere around it, evenly lit, no shadow,
       look.querySelectorAll("#f-edge button").forEach((btn) => (btn.onclick = () => { const e0 = edgeNow(); stage({ edgeArt: null, edges: btn.dataset.v === "none" ? null : { style: btn.dataset.v, c1: e0.c1 || view().spineColor || "#7a1020", c2: e0.c2 || "#111111" } }); }));
       // v537: the book's own edge design, painted in Gemini (cut out like a spine: an upright strip on green)
       const eMsg = look.querySelector("#e-msg"), eText = look.querySelector("#e-text");
+      // v576: read the cover once to pick its backdrop colour, then refresh the prompts
+      screenMeasure(view()).then(() => { if (!look.isConnected) return; sText.value = spinePrompt(view()); wText.value = wrapText(); eText.value = edgePrompt(view()); });
       look.querySelector("#e-gen").onclick = () => { const pp = look.querySelector("#e-prompt"); pp.hidden = !pp.hidden; if (!pp.hidden) eText.value = edgePrompt(view()); };
       look.querySelector("#e-copy").onclick = async () => {
         let ok = false;
