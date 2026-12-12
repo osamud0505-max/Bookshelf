@@ -3698,7 +3698,8 @@ html[data-bdk="mhClawdeen"] .headerActions .iconBtn,
 html[data-bdk="mhCleo"] .headerActions .iconBtn,
 html[data-bdk="mhLagoona"] .headerActions .iconBtn,
 html[data-bdk="mhGhoulia"] .headerActions .iconBtn,
-html[data-bdk="mhAbbey"] .headerActions .iconBtn {
+html[data-bdk="mhAbbey"] .headerActions .iconBtn,
+html[data-bdk="bratz"] .headerActions .iconBtn {
   width: var(--bw) !important; height: var(--bh) !important; padding: var(--bpad); border: 0 !important; border-radius: 0 !important; box-shadow: none !important;
   background: var(--bimg) center / 100% 100% no-repeat !important; color: var(--bink) !important; filter: var(--bfx); }
 html[data-bdk="galleryWall"] .headerActions .iconBtn svg,
@@ -3722,7 +3723,8 @@ html[data-bdk="mhClawdeen"] .headerActions .iconBtn svg,
 html[data-bdk="mhCleo"] .headerActions .iconBtn svg,
 html[data-bdk="mhLagoona"] .headerActions .iconBtn svg,
 html[data-bdk="mhGhoulia"] .headerActions .iconBtn svg,
-html[data-bdk="mhAbbey"] .headerActions .iconBtn svg {
+html[data-bdk="mhAbbey"] .headerActions .iconBtn svg,
+html[data-bdk="bratz"] .headerActions .iconBtn svg {
   position: relative; width: var(--bico); height: var(--bico); filter: var(--bicofx) !important; }
 html[data-bdk="galleryWall"] .headerActions .iconBtn:disabled,
 html[data-bdk="cottageRoses"] .headerActions .iconBtn:disabled,
@@ -3745,8 +3747,9 @@ html[data-bdk="mhClawdeen"] .headerActions .iconBtn:disabled,
 html[data-bdk="mhCleo"] .headerActions .iconBtn:disabled,
 html[data-bdk="mhLagoona"] .headerActions .iconBtn:disabled,
 html[data-bdk="mhGhoulia"] .headerActions .iconBtn:disabled,
-html[data-bdk="mhAbbey"] .headerActions .iconBtn:disabled { opacity: .5; }
-@media (max-width: 400px) { html[data-bdk="galleryWall"] .headerActions .iconBtn, html[data-bdk="cottageRoses"] .headerActions .iconBtn, html[data-bdk="libraryStacks"] .headerActions .iconBtn, html[data-bdk="study"] .headerActions .iconBtn, html[data-bdk="teaNight"] .headerActions .iconBtn, html[data-bdk="castleIvy"] .headerActions .iconBtn, html[data-bdk="witchTower"] .headerActions .iconBtn, html[data-bdk="night"] .headerActions .iconBtn, html[data-bdk="loftDusk"] .headerActions .iconBtn, html[data-bdk="cabinNight"] .headerActions .iconBtn, html[data-bdk="damask"] .headerActions .iconBtn, html[data-bdk="greenDamask"] .headerActions .iconBtn, html[data-bdk="enchanted"] .headerActions .iconBtn, html[data-bdk="closet"] .headerActions .iconBtn, html[data-bdk="vampireMirror"] .headerActions .iconBtn, html[data-bdk="mhFrankie"] .headerActions .iconBtn, html[data-bdk="mhDraculaura"] .headerActions .iconBtn, html[data-bdk="mhClawdeen"] .headerActions .iconBtn, html[data-bdk="mhCleo"] .headerActions .iconBtn, html[data-bdk="mhLagoona"] .headerActions .iconBtn, html[data-bdk="mhGhoulia"] .headerActions .iconBtn, html[data-bdk="mhAbbey"] .headerActions .iconBtn { width: calc(var(--bw) * .9) !important; height: calc(var(--bh) * .9) !important; } }
+html[data-bdk="mhAbbey"] .headerActions .iconBtn:disabled,
+html[data-bdk="bratz"] .headerActions .iconBtn:disabled { opacity: .5; }
+@media (max-width: 400px) { html[data-bdk="galleryWall"] .headerActions .iconBtn, html[data-bdk="cottageRoses"] .headerActions .iconBtn, html[data-bdk="libraryStacks"] .headerActions .iconBtn, html[data-bdk="study"] .headerActions .iconBtn, html[data-bdk="teaNight"] .headerActions .iconBtn, html[data-bdk="castleIvy"] .headerActions .iconBtn, html[data-bdk="witchTower"] .headerActions .iconBtn, html[data-bdk="night"] .headerActions .iconBtn, html[data-bdk="loftDusk"] .headerActions .iconBtn, html[data-bdk="cabinNight"] .headerActions .iconBtn, html[data-bdk="damask"] .headerActions .iconBtn, html[data-bdk="greenDamask"] .headerActions .iconBtn, html[data-bdk="enchanted"] .headerActions .iconBtn, html[data-bdk="closet"] .headerActions .iconBtn, html[data-bdk="vampireMirror"] .headerActions .iconBtn, html[data-bdk="mhFrankie"] .headerActions .iconBtn, html[data-bdk="mhDraculaura"] .headerActions .iconBtn, html[data-bdk="mhClawdeen"] .headerActions .iconBtn, html[data-bdk="mhCleo"] .headerActions .iconBtn, html[data-bdk="mhLagoona"] .headerActions .iconBtn, html[data-bdk="mhGhoulia"] .headerActions .iconBtn, html[data-bdk="mhAbbey"] .headerActions .iconBtn, html[data-bdk="bratz"] .headerActions .iconBtn { width: calc(var(--bw) * .9) !important; height: calc(var(--bh) * .9) !important; } }
 /* Candlelit: tiny oval portraits in the painting's own gilt frame, icon painted in cream */
 html[data-bdk="galleryWall"] { --bimg: url(obj/ui-candle-frame.webp); --bw: 38px; --bh: 44px; --bink: #f3dfb0; --bicofx: drop-shadow(0 0 1.5px rgba(20,12,4,.9)); --bico: 17px; --bpad: 0; --bfx: drop-shadow(0 3px 3px rgba(0,0,0,.6)); }
 /* Cottage: embroidery hoops, icon backstitched in rose thread */
@@ -3791,6 +3794,8 @@ html[data-bdk="mhLagoona"] { --bimg: url(obj/ui-mh-lagoona.webp); --bw: 44px; --
 html[data-bdk="mhGhoulia"] { --bimg: url(obj/ui-mh-ghoulia.webp); --bw: 44px; --bh: 40px; --bink: #111111; --bicofx: none; --bico: 16px; --bpad: 0 0 7px; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
 /* Monster High Abbey: ice cubes */
 html[data-bdk="mhAbbey"] { --bimg: url(obj/ui-mh-abbey.webp); --bw: 40px; --bh: 40px; --bink: #0e5f86; --bicofx: drop-shadow(0 1px 0 rgba(255,255,255,.5)); --bico: 17px; --bpad: 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+/* Bratz: purple glitter die-cut stickers with a white border, like the BRATZ title */
+html[data-bdk="bratz"] { --bimg: url(obj/ui-bratz.webp); --bw: 42px; --bh: 42px; --bink: #ffffff; --bicofx: drop-shadow(0 1px 1px rgba(60,0,110,.8)); --bico: 17px; --bpad: 0; --bfx: drop-shadow(0 3px 0 #5a1aa6) drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
 html[data-bdk="cottageRoses"] .headerActions .iconBtn svg { stroke-width: 1.8; stroke-linecap: butt; stroke-dasharray: 2.8 .95; }
 html[data-bdk="cottageRoses"] .headerActions .iconBtn svg circle[r="1.5"] { stroke-dasharray: none; fill: currentColor; }
 html[data-bdk="galleryWall"] .headerActions .iconBtn svg { stroke-width: 2; }
