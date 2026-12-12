@@ -281,7 +281,7 @@
   const GLIT_ON = new Set(["single-c3", "single-c5", "single-c8", "single-c1", "single-b6", "shoe-3", "shoe-4"]);
   // sequins: a sequin that faces away goes darker, so the flashing ones stand out on silver and gold
   const GLIT_DARK = new Set(["single-c3", "single-c8", "shoe-3", "shoe-4"]);
-  const GLIT_V = 2;
+  const GLIT_V = 4;
   let glitData = null, glitLoad = null;
   const glitPics = {};
   const glitSet = new Set();
@@ -316,8 +316,9 @@
         } catch (e) { g.tint = [255, 255, 255]; }
         const bl = document.createElement("canvas"); bl.width = bl.height = 32; const bq = bl.getContext("2d"), [tr, tg, tb] = g.tint;
         const gr = bq.createRadialGradient(16, 16, 0, 16, 16, 16);
-        gr.addColorStop(0, `rgba(255,255,255,1)`); gr.addColorStop(0.16, `rgba(255,255,255,.75)`); gr.addColorStop(0.32, `rgba(${tr},${tg},${tb},.45)`); gr.addColorStop(0.6, `rgba(${tr},${tg},${tb},.12)`); gr.addColorStop(1, `rgba(${tr},${tg},${tb},0)`);
-        bq.fillStyle = gr; bq.fillRect(0, 0, 32, 32); g.bloom = bl;
+        const lt = (v) => Math.round(v + (255 - v) * 0.3);
+        gr.addColorStop(0, `rgba(${lt(tr)},${lt(tg)},${lt(tb)},1)`); gr.addColorStop(0.16, `rgba(${tr},${tg},${tb},.75)`); gr.addColorStop(0.32, `rgba(${tr},${tg},${tb},.45)`); gr.addColorStop(0.6, `rgba(${tr},${tg},${tb},.12)`); gr.addColorStop(1, `rgba(${tr},${tg},${tb},0)`);
+        bq.fillStyle = gr; bq.fillRect(0, 0, 32, 32); g.bloom = bl; g.starCol = `rgb(${lt(tr)},${lt(tg)},${lt(tb)})`;
         g.img = im; g.W = W; g.H = H;
         if (GLIT_DARK.has(p.f)) { const dk = new Image(); dk.decoding = "async"; dk.src = `obj/closet-glit-${p.f}-dk.webp?v=${GLIT_V}`; dk.addEventListener("load", () => { g.dk = dk; }, { once: true }); }
         glitSet.add(g); glitKick();
@@ -376,20 +377,20 @@
     if (stars.length) {
       c.globalCompositeOperation = "lighter";
       for (const f of stars) {
-        const x = (f.x + f.w / 2) * sx, y = (f.y + f.h / 2) * sy, R = (Math.max(f.w, f.h) * sx * 0.5 + 3.4 * dpr) * (0.7 + 0.5 * f.v);
+        const x = (f.x + f.w / 2) * sx, y = (f.y + f.h / 2) * sy, R = (Math.max(f.w, f.h) * sx * 0.5 + 1.8 * dpr) * (0.7 + 0.4 * f.v);
         c.globalAlpha = Math.min(1, (f.v - 0.25) / 0.5);
         c.drawImage(g.bloom, x - R, y - R, R * 2, R * 2);
       }
       for (const f of stars) {
         if (!f.star || f.v < 0.45) continue;
         const x = (f.x + f.w / 2) * sx, y = (f.y + f.h / 2) * sy, k = (f.v - 0.45) / 0.55;
-        const L = (4 + 7 * k) * dpr, w = 0.6 * dpr;
+        const L = (2.2 + 3.3 * k) * dpr, w = 0.45 * dpr;
         c.globalAlpha = Math.min(1, 0.4 + 0.6 * k);
-        c.fillStyle = "#fff";
+        c.fillStyle = g.starCol || "#fff";
         c.beginPath(); c.moveTo(x - L, y); c.lineTo(x, y - w); c.lineTo(x + L, y); c.lineTo(x, y + w); c.closePath(); c.fill();
         c.beginPath(); c.moveTo(x, y - L); c.lineTo(x + w, y); c.lineTo(x, y + L); c.lineTo(x - w, y); c.closePath(); c.fill();
         c.globalAlpha = 0.5 * k;
-        c.beginPath(); c.arc(x, y, 1.1 * dpr, 0, 7); c.fill();
+        c.beginPath(); c.arc(x, y, 0.7 * dpr, 0, 7); c.fill();
       }
     }
     c.globalAlpha = 1;
