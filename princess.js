@@ -204,9 +204,97 @@
     for (const j of rec.jewels) { const a = 0.35 + 0.65 * Math.max(0, Math.sin(now / 1400 + j.ph)); star(g, j.x, j.y, rec.fs * 0.2 * (0.7 + a * 0.3), a); }
   }
 
+
+  // ---- v559 (osamu: light and shine inside the shelf hearts, like their twinkling glitter-lights clip): a canvas behind the
+  // heart apron of every shelf (so it only shows through the heart holes) with a soft pink glow and glitter that twinkles in
+  // pink and white, a few specks flaring into little star crosses. The apron tile is 59.8 x 60 px, repeated "round", and its
+  // heart hole spans x 18.1-43.5, y 14.8-36.3 of a tile
+  // v560 (osamu: "filled with vibrant pink, like glass where you can still semi see the rod, then sparkling that comes out
+  // of the hole and light coming out of it"): two canvases per shelf. Under the apron: the heart's tinted glass (vibrant pink
+  // you see the rail through, a glossy streak, a brighter core breathing). Over the apron: the light spilling out round each
+  // heart and glitter that pours out of the hole and drifts down over the shelf front, twinkling pink and white.
+  // v568 (osamu: the v559-v567 light drawn over the bulbs "doesn't even look like lights"): no more drawn haze, rays or
+  // sparkle. Like the tea lanterns and the witch dew, each bulb has a LIT TWIN of osamu's own painting, made in code
+  // (project files princess/hearts/lit/mk2.py: the pink glass glowing from inside, the painted filament white-hot, the bevel
+  // and the board round it lit pink). A canvas over the apron draws the lit twin per bulb and only its opacity moves: the
+  // bulbs catch one after another with a short stutter, then breathe very gently; tap a heart to switch that shelf's lamps
+  // off or on.
+  const TILE = 59.8, TILE_H = 59.5, HX0 = 16.1, HX1 = 44.1, HY0 = 13.6, HY1 = 37.6; // heart incl. bevel, in apron-tile px
+  const LIT = new Image(); LIT.decoding = "async"; LIT.src = "obj/closet-heart-bulb-lit.webp";
+  const hearts = new Map(); // plank -> rec
+  const lampOn = new Map(); // shelf number -> on/off (the app rebuilds shelves often; a rebuilt lit shelf stays lit, no re-ignite)
+  function heartRec(pl, idx) {
+    const W = pl.clientWidth; if (W < 40) return null;
+    const n = Math.max(1, Math.round(W / TILE)), tw = W / n, dpr = Math.min(3, devicePixelRatio || 1);
+    const cv = document.createElement("canvas"); cv.className = "prHeartsLit"; cv.setAttribute("aria-hidden", "true");
+    cv.width = Math.round(W * dpr); cv.height = Math.round(TILE_H * dpr); cv.style.width = W + "px"; cv.style.height = TILE_H + "px";
+    const hits = document.createElement("div"); hits.className = "prHeartHits";
+    const now = performance.now(), seen = lampOn.has(idx), on = seen ? lampOn.get(idx) : true, bulbs = [];
+    if (!seen) lampOn.set(idx, true);
+    for (let i = 0; i < n; i++) {
+      const k = tw / TILE, b = document.createElement("button");
+      b.type = "button"; b.className = "prHeartHit"; b.setAttribute("aria-label", "Heart lamps on or off");
+      b.style.left = (i * tw + HX0 * k) + "px"; b.style.width = ((HX1 - HX0) * k) + "px"; b.style.top = HY0 + "px"; b.style.height = (HY1 - HY0) + "px";
+      b.addEventListener("click", (e) => { e.stopPropagation(); toggleLamps(pl); });
+      hits.append(b);
+      bulbs.push({ x: i * tw, ph: Math.random() * 6.283, per: 2600 + Math.random() * 1400, jit: 0.8 + Math.random() * 0.4, dipAt: now + 3000 + Math.random() * 12000 });
+    }
+    pl.append(cv, hits);
+    return { pl, idx, cv, hits, g: cv.getContext("2d"), dpr, W, tw, bulbs, on, t0: seen ? -1e9 : now + 250, offAt: -1e9, offFrom: null, last: 0 };
+  }
+  function toggleLamps(pl) {
+    const r = hearts.get(pl); if (!r) return;
+    const now = performance.now();
+    if (r.on) { r.on = false; r.offAt = now; r.offFrom = r.bulbs.map((b) => b.lvl || 0); }
+    else { r.on = true; r.t0 = now; }
+    lampOn.set(r.idx, r.on);
+  }
+  // a bulb catching: a weak first flash, out, a brighter stutter, out again, then it settles bright (all within ~0.8s)
+  const IGN = [[0, 0], [40, 0.45], [90, 0.08], [150, 0.12], [190, 0.72], [240, 0.2], [300, 0.35], [360, 0.9], [520, 0.82], [800, 1]];
+  function ignite(t, jit) {
+    t /= jit; if (t <= 0) return 0; if (t >= 800) return 1;
+    for (let i = 1; i < IGN.length; i++) if (t < IGN[i][0]) { const [a, va] = IGN[i - 1], [b, vb] = IGN[i]; const k = (t - a) / (b - a); return va + (vb - va) * k * k * (3 - 2 * k); }
+    return 1;
+  }
+  function drawHearts(r, now) {
+    if (now - r.last < 30) return; r.last = now;
+    const g = r.g; g.setTransform(r.dpr, 0, 0, r.dpr, 0, 0); g.clearRect(0, 0, r.W, TILE_H);
+    if (!LIT.complete || !LIT.naturalWidth) return;
+    for (let i = 0; i < r.bulbs.length; i++) {
+      const b = r.bulbs[i]; let lvl;
+      if (r.on) {
+        lvl = reduce.matches ? 1 : ignite(now - r.t0 - i * 170, b.jit);
+        if (lvl >= 1) { // lit: a very slow, gentle breath, and now and then a tiny dip like a real filament
+          lvl = 0.93 + 0.07 * Math.sin((now / b.per) * 6.283 + b.ph);
+          if (now > b.dipAt + 260) b.dipAt = now + 4000 + Math.random() * 14000;
+          const dt = now - b.dipAt; if (dt > 0 && dt < 260) lvl *= 1 - 0.16 * Math.sin((dt / 260) * Math.PI);
+        }
+      } else { // switching off: drops at once to a dim glow and the filament dies away
+        const t = now - r.offAt - i * 60, from = r.offFrom ? r.offFrom[i] : 1;
+        lvl = t <= 0 ? from : from * (t < 70 ? 1 - 0.6 * (t / 70) : 0.4 * Math.exp(-(t - 70) / 160));
+      }
+      b.lvl = lvl;
+      if (lvl < 0.005) continue;
+      g.globalAlpha = Math.min(1, lvl);
+      g.drawImage(LIT, b.x, 0, r.tw, TILE_H);
+    }
+    g.globalAlpha = 1;
+  }
+  function dropRec(r) { r.cv.remove(); r.hits.remove(); }
+  function scanHearts() {
+    let idx = 0;
+    for (const pl of document.querySelectorAll(".shelf .plank")) {
+      const r = hearts.get(pl), at = idx++;
+      if (r && r.cv.isConnected && Math.abs(r.W - pl.clientWidth) < 2) continue;
+      if (r) { dropRec(r); hearts.delete(pl); }
+      const n = heartRec(pl, at); if (n) { if (r && r.on) n.t0 = r.t0; hearts.set(pl, n); }
+    }
+    for (const [pl, r] of hearts) if (!pl.isConnected) { dropRec(r); hearts.delete(pl); }
+  }
   function loop(now) {
     raf = 0; if (!on) return;
     for (const rec of live.values()) if (rec.ctx && rec.vis && rec.cv.isConnected) draw(rec, now);
+    for (const r of hearts.values()) if (r.cv.isConnected) drawHearts(r, now);
     if (!reduce.matches) raf = requestAnimationFrame(loop);
   }
 
@@ -233,6 +321,7 @@
       if (old) { (old.box || old.cv).remove(); live.delete(el); }
       const rec = key ? build(el) : null; if (rec) live.set(el, rec);
     }
+    scanHearts();
     for (const [el, rec] of live) if (!el.isConnected) { (rec.box || rec.cv).remove(); live.delete(el); if (io) io.unobserve(el); }
     if (!raf) raf = requestAnimationFrame(loop);
   }
@@ -243,7 +332,7 @@
     const want = isOn();
     if (want === on) { if (on) soon(); return; }
     on = want;
-    if (!on) { for (const [el, rec] of live) { (rec.box || rec.cv).remove(); el.classList.remove("prPic"); } live.clear(); cancelAnimationFrame(raf); raf = 0; return; }
+    if (!on) { for (const r of hearts.values()) dropRec(r); hearts.clear(); for (const [el, rec] of live) { (rec.box || rec.cv).remove(); el.classList.remove("prPic"); } live.clear(); cancelAnimationFrame(raf); raf = 0; return; }
     if (!io && "IntersectionObserver" in window) io = new IntersectionObserver((es) => { for (const e of es) { const r = live.get(e.target); if (r) r.vis = e.isIntersecting; } });
     const go = () => soon();
     if (document.fonts && document.fonts.load) document.fonts.load(`${WEIGHT} 32px ${FONT}`).then(go, go); else go();
@@ -251,7 +340,7 @@
 
   new MutationObserver(setOn).observe(document.documentElement, { attributes: true, attributeFilter: ["data-bdk"] });
   const startBody = () => {
-    new MutationObserver((ms) => { if (!on) return; for (const m of ms) if (m.target.nodeType === 1 && !(m.target.classList && m.target.classList.contains("prStones"))) { for (const n of m.addedNodes) if (n.nodeType === 1 && n.className !== "prStones" && n.className !== "prPicBox") { soon(); return; } if (m.type === "characterData") { soon(); return; } } })
+    new MutationObserver((ms) => { if (!on) return; for (const m of ms) if (m.target.nodeType === 1 && !(m.target.classList && m.target.classList.contains("prStones"))) { for (const n of m.addedNodes) if (n.nodeType === 1 && n.className !== "prStones" && n.className !== "prPicBox" && n.className !== "prHeartsLit" && n.className !== "prHeartHits") { soon(); return; } if (m.type === "characterData") { soon(); return; } } })
       .observe(document.body, { childList: true, subtree: true, characterData: true });
     addEventListener("resize", soon);
     setOn();
