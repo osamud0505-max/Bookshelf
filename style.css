@@ -1462,7 +1462,11 @@ html[data-bdk="closet"] .slot::before { background: rgba(28,0,16,.8); box-shadow
 /* v219: smoother panels. The panel slides as one GPU layer (transform only, nothing that re-lays out the page), the
    dimming is a plain fade, and while a panel is open the room's backdrop effects (glitter, fog...) pause so the phone
    only has the panel to draw. */
-.sheet { will-change: transform; animation: sheetUp .34s cubic-bezier(.22,1,.36,1); }
+/* v594 (osamu's video: coloured speckles flickered round the panel's rounded top corners while typing in it): the panel was
+   kept as its own GPU layer for good (will-change), and on Android Chrome a scrolling layer with rounded corners that is
+   redrawn (the typing cursor blinking) can show stale pixels in the see-through corners. The slide animation gets its own
+   layer anyway while it runs; once still, the panel is drawn with the page like everything else. */
+.sheet { animation: sheetUp .34s cubic-bezier(.22,1,.36,1); }
 @keyframes sheetUp { from { transform: translate3d(0, 100%, 0); } }
 .sheet.closing { animation: sheetDown2 .26s cubic-bezier(.55,0,.75,.35) forwards; }
 @keyframes sheetDown2 { to { transform: translate3d(0, 100%, 0); } }

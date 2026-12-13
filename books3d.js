@@ -772,7 +772,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
       _p.set(A.p.x + (T.x - A.p.x) * mK, A.p.y + (T.y - A.p.y) * yK + Math.sin(Math.PI * mK) * T.H * 0.06 + bob, A.p.z + (T.z - A.p.z) * zK);
       _qT.setFromEuler(_e.set(-0.05, -Math.PI / 2 - LIFT_YAW + sway, LIFT_ROLL, "XYZ"));
       _q.copy(A.q).slerp(_qT, mK);
-      _sc.setScalar(1 + (T.s - 1) * mK); spun(rec, hold);
+      _sc.setScalar(1 + (T.s - 1) * mK); spun(rec, hold); clearRow(rec, hold);
       rec.outer.matrix.compose(_p, _q, _sc); rec.outer.matrixWorldNeedsUpdate = true;
       rec.node.position.set(0, 0, 0); rec.node.rotation.set(0, 0, 0);
     }
@@ -789,7 +789,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
       _p.set(A.p.x + (T.x - A.p.x) * mK, y0 + (T.y - y0) * mK + Math.sin(Math.PI * mK) * T.H * 0.06 + bob, z0 + (T.z - z0) * mK);
       _qT.setFromEuler(_e.set(-0.05, -Math.PI / 2 - LIFT_YAW + sway, LIFT_ROLL, "XYZ"));
       _q.copy(A.q).slerp(_qT, mK);
-      _sc.setScalar(1 + (T.s - 1) * mK); spun(rec, hold);
+      _sc.setScalar(1 + (T.s - 1) * mK); spun(rec, hold); clearRow(rec, hold);
       rec.outer.matrix.compose(_p, _q, _sc); rec.outer.matrixWorldNeedsUpdate = true;
       rec.node.position.set(0, 0, 0); rec.node.rotation.set(0, 0, 0);
     }
@@ -798,17 +798,39 @@ vec2 gLayer(vec3 p, float d, float sz) {
     const _qS = new THREE.Quaternion(), _c1 = new THREE.Vector3(), _c2 = new THREE.Vector3(), _bx = new THREE.Box3(), _bm = new THREE.Box3(), _m4 = new THREE.Matrix4(), _mi = new THREE.Matrix4();
     function spun(rec, k) {
       const sp = SPIN.get(rec.id); if (!sp || (!sp.yaw && !sp.pitch) || k <= 0) return;
-      if (!rec.spinC) {
-        rec.node.position.set(0, 0, 0); rec.node.rotation.set(0, 0, 0); rec.node.updateMatrixWorld(true);
-        _mi.copy(rec.node.matrixWorld).invert(); _bx.makeEmpty();
-        rec.node.traverse((m) => { if (!m.isMesh || !m.geometry) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
-          _bm.copy(m.geometry.boundingBox).applyMatrix4(_m4.multiplyMatrices(_mi, m.matrixWorld)); _bx.union(_bm); });
-        rec.spinC = _bx.isEmpty() ? new THREE.Vector3() : _bx.getCenter(new THREE.Vector3());
-      }
+      if (!rec.spinC) rec.spinC = localBox(rec).getCenter(new THREE.Vector3());
       const sc = _sc.x;
       _qS.setFromEuler(_e.set(sp.pitch * k, sp.yaw * k, 0, "XYZ"));
       _c1.copy(rec.spinC).applyQuaternion(_q); _q.premultiply(_qS); _c2.copy(rec.spinC).applyQuaternion(_q);
       _p.addScaledVector(_c1.sub(_c2), sc);
+    }
+    // the book's own box (node at rest), measured once
+    function localBox(rec) {
+      if (rec.lbox) return rec.lbox;
+      rec.node.position.set(0, 0, 0); rec.node.rotation.set(0, 0, 0); rec.node.updateMatrixWorld(true);
+      _mi.copy(rec.node.matrixWorld).invert(); _bx.makeEmpty();
+      rec.node.traverse((m) => { if (!m.isMesh || !m.geometry) return; if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        _bm.copy(m.geometry.boundingBox).applyMatrix4(_m4.multiplyMatrices(_mi, m.matrixWorld)); _bx.union(_bm); });
+      rec.lbox = _bx.isEmpty() ? new THREE.Box3(new THREE.Vector3(), new THREE.Vector3()) : _bx.clone();
+      return rec.lbox;
+    }
+    // v594 (osamu: turning the picked-up book swung its back half through the books on the shelf behind it): if any corner of the
+    // floating book reaches back past the front of the row, the whole book is moved towards you along the lines of sight and
+    // shrunk by the same amount. Seen from the camera that is exactly the same picture (same place, same size on screen), but
+    // in depth it now sits clear in front of the row, so nothing on the shelf can cut through it. It fades in with the hold, so
+    // the book still slides back into its place when put back.
+    const _cr = new THREE.Vector3();
+    function clearRow(rec, k) {
+      if (k <= 0) return;
+      const bx = localBox(rec), C = camera.position, zClear = 3 + (rec.liftTo ? rec.liftTo.H * 0.015 : 0);
+      let zMin = Infinity;
+      for (let i = 0; i < 8; i++) {
+        _cr.set(i & 1 ? bx.max.x : bx.min.x, i & 2 ? bx.max.y : bx.min.y, i & 4 ? bx.max.z : bx.min.z).multiplyScalar(_sc.x).applyQuaternion(_q).add(_p);
+        if (_cr.z < zMin) zMin = _cr.z;
+      }
+      if (!(zMin < zClear) || C.z - zMin <= 0) return;
+      const t = 1 + ((C.z - zClear) / (C.z - zMin) - 1) * k; // < 1: towards the camera
+      _p.sub(C).multiplyScalar(t).add(C); _sc.multiplyScalar(t);
     }
     const spinning = () => { for (const v of SPIN.values()) if (v.live) return true; return false; };
     let liftRaf = 0, liftLast = 0;
@@ -945,7 +967,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
             rec.liftTo = { x: viewW / 2, y: Math.max(H * 0.04, yT), z: zT, H, s: (Dc - zT) / Dc };
             applyLift(rec, performance.now());
             rec.box = null; // no contact shadow at its foot once it is off the floor; the light still throws its real shadow
-          } else { rec.liftFrom = null; rec.spinC = null; }
+          } else { rec.liftFrom = null; rec.spinC = null; rec.lbox = null; }
           const cover = rec.node.userData.cover;
           // v426 (osamu: a leaning book showed a bare black side, "like there isn't a cover"): the front cover always shows, as on a real book
           if (cover) cover.visible = true;
