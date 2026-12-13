@@ -941,7 +941,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
           if (!it.visible) continue;
           const [a, b, c, d2, e, f2] = it.A, ox = it.ox, oy = it.oy, h = it.h;
           const X0 = -a * ox + c * (h - oy) + e + ox, Y0 = h - oy - (-b * ox + d2 * (h - oy) + f2);
-          rec.outer.matrix.set(a, -c, 0, X0 + (it.dx || 0), -b, d2, 0, Y0, 0, 0, 1, 0, 0, 0, 0, 1); // v548: it.dx = a book being moved along the row, or one sliding aside
+          rec.outer.matrix.set(a, -c, 0, X0 + (it.dx || 0), -b, d2, 0, Y0 + (it.dy || 0), 0, 0, 1, 0, 0, 0, 0, 1); // v548: it.dx = a book being moved along the row, or one sliding aside; v597: it.dy = a lying book moved up or down a pile
           rec.outer.matrixWorldNeedsUpdate = true;
           const turn = 1 - it.open, q = (turn * Math.PI) / 2;
           rec.node.rotation.set(0, -it.open * Math.PI / 2, 0);
