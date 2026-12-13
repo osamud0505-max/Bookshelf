@@ -2931,7 +2931,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     };
     sheetGuard = () => { if (!dirty()) return true; showBar(true); bar.scrollIntoView({ block: "nearest" }); return false; };
 
-    let heroB3 = null, heroSig = "";
+    let heroB3 = null, heroSig = "", pvKeep = {};
     const draw = () => {
       const b = view(); if (!b) return closeSheet(true);
       const scroll = sheet.scrollTop;
@@ -2947,30 +2947,34 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
         try {
           const o = book3dOpts(b, heroBase);
           const sig = JSON.stringify(o);
-          const make = () => {
-            if (!heroB3 || heroB3.dead || heroSig !== sig) { if (heroB3) heroB3.dispose(); heroB3 = window.Books3D.hero(heroBox, o, 0.16); heroSig = sig; }
-            else heroBox.append(heroB3.canvas); // the page was redrawn (a rating, a note): the same book stays, no flicker
-            window.Books3D.sweep(); // books from pages already closed are let go
-          };
           heroBox.classList.add("is3d");
-          if (opening) {
-            // v599 (osamu: "look how slow the response to my tap on the book is"): building the 3D book (its paint, its
-            // shaders, reading the picture back) held the page for a long beat on a phone before it could even start to slide
-            // up. The page now slides up at once with the book's place kept, and the 3D book is drawn just after the first
-            // frame, while the page is still sliding
-            const pad = Math.round(o.h * 0.06);
-            const hold = document.createElement("div"); hold.style.cssText = `width:${Math.round(o.w + o.d * 0.6 + pad * 2)}px;height:${Math.round(o.h + pad * 2)}px`;
-            heroBox.append(hold);
+          if (heroB3 && !heroB3.dead && heroSig === sig) {
+            heroBox.append(heroB3.canvas); // the page was redrawn (a rating, a note): the same book stays, no flicker
+            const hb = heroB3; turnTo = (v) => hb.setTurn(v);
+          } else {
+            // v599/v601 (osamu: "look how slow the response to my tap", opening the page and then each option on it): building the 3D book (its paint, its shaders, reading the
+            // picture back) held the page for a long beat on a phone. The page now shows at once (sliding up, or the button you
+            // tapped lit), and the 3D book is built just after that first frame. Until then the place is kept: by the book as
+            // it was (a change of finish, binding, spine…) or, on opening, by an empty box of the book's size
+            const old = heroB3 && !heroB3.dead ? heroB3 : null;
+            let hold = null;
+            if (old) heroBox.append(old.canvas);
+            else {
+              const pad = Math.round(o.h * 0.06);
+              hold = document.createElement("div"); hold.style.cssText = `width:${Math.round(o.w + o.d * 0.6 + pad * 2)}px;height:${Math.round(o.h + pad * 2)}px`;
+              heroBox.append(hold);
+            }
             let want = 0.16;
             turnTo = (v) => { want = v; if (heroB3 && !heroB3.dead) heroB3.setTurn(v); };
             afterPaint(() => {
-              if (!heroBox.isConnected || openSheet !== sheet) return;
-              hold.remove();
-              try { make(); if (want !== 0.16) heroB3.setTurn(want); } catch (e) { console.warn("3D book page failed", e); heroBox.classList.remove("is3d"); heroBox.append(bookEl(view() || b, heroBase, 0.16)); }
+              if (!heroBox.isConnected || openSheet !== sheet) return; // redrawn again meanwhile: that drawing builds it
+              try {
+                const next = window.Books3D.hero(heroBox, o, want);
+                if (hold) hold.remove();
+                if (old) old.dispose();
+                heroB3 = next; heroSig = sig; window.Books3D.sweep(); // books from pages already closed are let go
+              } catch (e) { console.warn("3D book page failed", e); if (hold) hold.remove(); heroBox.classList.remove("is3d"); heroBox.append(bookEl(view() || b, heroBase, 0.16)); }
             });
-          } else {
-            make();
-            const hb = heroB3; turnTo = (v) => hb.setTurn(v);
           }
         } catch (e) { console.warn("3D book page failed", e); turnTo = null; }
       }
@@ -3210,8 +3214,10 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       ec2.onchange = () => { const e0 = edgeNow(); if (e0.style !== "none") stage({ edges: { ...e0, c2: ec2.value } }); };
       const preview = look.querySelector(".lookPreview");
       // v428 (osamu): the spine preview is the 3D book too, turned so its spine faces you, drawn with the design being made
-      let pv3 = null, pv3e = null;
-      const drawPreview = () => {
+      // the 3D previews are kept between redraws of the page: unchanged, they are simply moved into the new page
+      let { pv3, pv3e, sig: pvSig } = pvKeep;
+      const keepPv = () => { pvKeep = { pv3, pv3e, sig: pvSig }; };
+      const drawPreview = (force) => {
         const narrow = innerWidth < 560, twoV = !!edgesOf(view());
         // v588 (osamu: with edges the two previews took half the page and squeezed the controls): on a phone the spine and
         // edges previews sit side by side ABOVE the controls, smaller, and the controls get the full width
@@ -3219,16 +3225,23 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
         if (can3d()) {
           try {
             // v549 (osamu: see the sprayed edges next to the spine): a second view turned round to the fore-edge
-            const o3 = book3dOpts(view(), base), next = window.Books3D.hero(preview, o3, 0.78, true);
+            const o3 = book3dOpts(view(), base), sig3 = JSON.stringify([o3, narrow]);
+            if (force !== true && pv3 && !pv3.dead && (!pv3e || !pv3e.dead) && sig3 === pvSig) {
+              preview.replaceChildren(pv3.canvas, ...(pv3e ? [pv3e.canvas] : [])); preview.classList.add("is3d"); preview.classList.toggle("two", !!pv3e); return;
+            }
+            const next = window.Books3D.hero(preview, o3, 0.78, true);
             const nextE = o3.edges ? window.Books3D.hero(preview, o3, 0, "edge") : null;
             [...preview.children].forEach((n) => { if (n !== next.canvas && (!nextE || n !== nextE.canvas)) n.remove(); });
-            if (pv3) pv3.dispose(); if (pv3e) pv3e.dispose(); pv3 = next; pv3e = nextE; preview.classList.add("is3d"); preview.classList.toggle("two", !!nextE); window.Books3D.sweep(); return;
+            if (pv3) pv3.dispose(); if (pv3e) pv3e.dispose(); pv3 = next; pv3e = nextE; pvSig = sig3; keepPv(); preview.classList.add("is3d"); preview.classList.toggle("two", !!nextE); window.Books3D.sweep(); return;
           } catch (e) { console.warn("3D spine preview failed", e); }
         }
         preview.replaceChildren(bookEl(view(), base, 1));
       };
-      // v599: the spine preview sits further down the page; on opening it is drawn once the page has finished sliding up
-      if (opening) afterPaint(() => { if (preview.isConnected && openSheet === sheet) drawPreview(); }, 380); else drawPreview();
+      // v599: on opening the spine preview is drawn once the page has finished sliding up. v601 (osamu: Matte/Glossy, binding,
+      // spine shape still answered slowly): on a redraw the old preview stays in place and is rebuilt a moment after the tap,
+      // only if the book's look changed
+      if (pv3 && !pv3.dead) { preview.replaceChildren(pv3.canvas, ...(pv3e && !pv3e.dead ? [pv3e.canvas] : [])); preview.classList.add("is3d"); preview.classList.toggle("two", !!pv3e); }
+      afterPaint(() => { if (preview.isConnected && openSheet === sheet) drawPreview(); }, opening ? 380 : 60);
       const resetBtn = look.querySelector("#d-reset");
       if (resetBtn) resetBtn.onclick = () => stage({ spineDesign: null, spineText: "", spineFont: null, spineSize: null });
       const thick = look.querySelector("#f-thick");
