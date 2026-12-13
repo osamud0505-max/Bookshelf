@@ -2113,7 +2113,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       const LEAN = (16 * Math.PI) / 180;
       // each leaning book settles at its own angle, between about 11 and 19 degrees
       const leanA0 = (i) => LEAN * (0.7 + (hash((+books[i].id || i) * 13 + 5) % 6) * 0.1);
-      const leanAng = []; // v596: the angle each leaning book really settles at (see leanOnLean below)
+      const leanAng = []; // v597: the angle each leaning book really settles at (see leanOnLean below)
       const leanA = (i) => leanAng[i] != null ? leanAng[i] : leanA0(i);
       // how much room each book takes in the row
       const widths = [];
@@ -2132,7 +2132,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       // stands, else the one on its right; only when neither stands does it rest on a pile or another leaning book
       const stands = (j) => j >= 0 && j < count && dm[j] && poses[j] === "stand";
       const leanLeft = [];
-      // v596 (osamu: "when books are leaning they can't lean together"): a book next to one that already leans its way leans onto
+      // v597 (osamu: "when books are leaning they can't lean together"): a book next to one that already leans its way leans onto
       // it, like dominoes, resting on that book's slanted side (not on air beside its foot) and leaning at least as far
       const isLean = (j) => j >= 0 && j < count && dm[j] && poses[j] === "lean" && !groupOf.has(j);
       for (let i = 0; i < count; i++) leanLeft[i] = stands(i - 1) || (isLean(i - 1) && leanLeft[i - 1]) ? true : stands(i + 1) ? false : i > 0;
@@ -2237,7 +2237,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
           slot.style.transformOrigin = "50% 50%";
           slot.style.transform = `translate3d(${(cx - W / 2).toFixed(1)}px,${(h_ / 2 - cy).toFixed(1)}px,0) rotate(${(-90 * (1 - open)).toFixed(2)}deg)`;
           slot.classList.add("lying");
-          bookPos[i].cy = cy; bookPos[i].lx = cx; bookPos[i].half = W / 2; // v596: where it lies, measured up from the shelf (moving a book up or down a pile)
+          bookPos[i].cy = cy; bookPos[i].lx = cx; bookPos[i].half = W / 2; // v597: where it lies, measured up from the shelf (moving a book up or down a pile)
           if (i === g.end) pileAt.set(g, { cx: lyX + h_ / 2, top: g.y, x: lyX, w: h_, c: books[i].spineColor });
         } else if (pose === "lean") {
           // resting on its bottom corner with its top against the neighbour; it straightens up as it turns to you
@@ -2256,7 +2256,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
           slot.style.transform = `translate3d(${left}px,0,0)`; // v282: every foot on the same line, as in osamu's picture
           slot.classList.remove("lying");
         }
-        // v596 (osamu: lying books were hard to move): the top book of a pile also takes the touch on its cover, seen from above
+        // v597 (osamu: lying books were hard to move): the top book of a pile also takes the touch on its cover, seen from above
         // over the pile, not only on the thin strip of its spine
         slot.classList.toggle("lieTop", groupOf.has(i) && i === groupOf.get(i).end);
         if (groupOf.has(i)) slot.style.setProperty("--lieHit", Math.round(dm[i].w * 0.36) + "px");
@@ -2436,7 +2436,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     // v548 (osamu: the moving looked bad: books jumped from place to place): the held book follows your finger exactly, and the
     // books it passes glide aside (each starts from where it was drawn and eases into its new place) instead of jumping
     const SLIDE_MS = 200, slideOff = new Map(); // book id -> { v: px still to cover, t0 }
-    // v596 (osamu: piles "can't follow my directions"): the book keeps the spot you grabbed it by under your finger (gx, gy) instead
+    // v597 (osamu: piles "can't follow my directions"): the book keeps the spot you grabbed it by under your finger (gx, gy) instead
     // of jumping to centre itself on it, and a lying book follows your finger up and down too, never below the shelf
     const restCx = (i) => (bookPos[i] ? (lyingAt(i) && bookPos[i].lx != null ? bookPos[i].lx : bookPos[i].c) : 0);
     const restCy = (i) => (bookPos[i] && bookPos[i].cy != null && lyingAt(i) ? bookPos[i].cy : null);
@@ -2467,7 +2467,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       const d = moveDrag; if (!d || !bookPos.length) return;
       const x = d.x - d.gx, lying = lyingAt(d.i);
       const spanOf = (k) => pileSpans.find((p) => k >= p.s && k <= p.e);
-      // v596: over a pile, a lying book finds its place in the pile by height: it goes to the level nearest your finger
+      // v597: over a pile, a lying book finds its place in the pile by height: it goes to the level nearest your finger
       const over = lying ? pileSpans.find((p) => x >= p.L && x <= p.R && (p.e > p.s || p.s !== d.i)) : null;
       if (over) {
         const y = d.yUp - d.gy;

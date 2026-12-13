@@ -941,7 +941,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
           if (!it.visible) continue;
           const [a, b, c, d2, e, f2] = it.A, ox = it.ox, oy = it.oy, h = it.h;
           const X0 = -a * ox + c * (h - oy) + e + ox, Y0 = h - oy - (-b * ox + d2 * (h - oy) + f2);
-          rec.outer.matrix.set(a, -c, 0, X0 + (it.dx || 0), -b, d2, 0, Y0 + (it.dy || 0), 0, 0, 1, 0, 0, 0, 0, 1); // v548: it.dx = a book being moved along the row, or one sliding aside; v596: it.dy = a lying book moved up or down a pile
+          rec.outer.matrix.set(a, -c, 0, X0 + (it.dx || 0), -b, d2, 0, Y0 + (it.dy || 0), 0, 0, 1, 0, 0, 0, 0, 1); // v548: it.dx = a book being moved along the row, or one sliding aside; v597: it.dy = a lying book moved up or down a pile
           rec.outer.matrixWorldNeedsUpdate = true;
           const turn = 1 - it.open, q = (turn * Math.PI) / 2;
           rec.node.rotation.set(0, -it.open * Math.PI / 2, 0);
@@ -955,6 +955,10 @@ vec2 gLayer(vec3 p, float d, float sz) {
           // v469 (osamu): a tapped book is taken out of the row: it slides straight out towards you, then rises and turns its
           // cover to you, floating a little in front of the shelf in the middle of the screen, while the row closes up behind it
           rec.lift = it.lift || 0;
+          // v595 (osamu's video: "a shadow left behind whenever a book is lifted"): the book held up in front of the shelf threw its
+          // real shadow back onto the shelf floor, a dark slanted patch beside the row where no book stands. Like the contact
+          // shadow, the cast shadow now goes as soon as the book leaves the floor and comes back when it lands again
+          castsShadow(rec.node, !(rec.lift > 0.001));
           if (rec.lift > 0.001) {
             rec.node.updateMatrix();
             const rowW = new THREE.Matrix4().multiplyMatrices(rec.outer.matrix, rec.node.matrix), p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3();
@@ -1191,6 +1195,13 @@ vec2 gLayer(vec3 p, float d, float sz) {
     };
     live.add(inst);
     return inst;
+  }
+  // switches a book's cast shadow off and on, keeping track of which of its parts cast one to begin with
+  function castsShadow(node, on) {
+    if (node.userData.casting === on) return;
+    if (!node.userData.casters) { const list = []; node.traverse((m) => { if (m.isMesh && m.castShadow) list.push(m); }); node.userData.casters = list; }
+    node.userData.casters.forEach((m) => { m.castShadow = on; });
+    node.userData.casting = on;
   }
   function disposeBook(node) {
     (node.userData.geos || []).forEach((g) => g.dispose());
