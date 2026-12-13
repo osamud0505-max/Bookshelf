@@ -112,7 +112,10 @@
   function buildBook(o) {
     const { h, w, d, hard } = o;
     const t = hard ? Math.max(1.5, h * 0.009) : 0.7;        // board thickness
-    const bulge = hard ? Math.min(d * 0.24, w * 0.2) : d * 0.07;
+    // v600 (osamu: hardcovers come with a rounded or a square spine): a rounded back curves out like a barrel; a square back is
+    // flat across with only its two corners turned, so the same U is built with a curve too shallow to see
+    const square = hard && o.spineShape === "square";
+    const bulge = square ? Math.min(d * 0.06, t * 0.8 + 0.4) : hard ? Math.min(d * 0.24, w * 0.2) : d * 0.07;
     const sq = hard ? Math.max(1.8, h * 0.012) : 0.4;        // the boards stand this much above and below the pages
     const g = new THREE.Group();
     const mats = [];
@@ -194,10 +197,12 @@
     const pages = new THREE.Mesh(pagesGeo, [pageTop, pageSide]); pages.castShadow = pages.receiveShadow = true; g.add(pages);
 
     // the spine's face: a thin skin on the curve, carrying the painted spine or the title
-    const N = 18, R = bev + 0.45, pos = [], uvs = [], idx = []; // just outside the case and its rounded edge, so the two never flicker through each other
+    const N = square ? 32 : 18, R = bev + 0.45, pos = [], uvs = [], idx = []; // just outside the case and its rounded edge, so the two never flicker through each other
     for (let j = 0; j <= N; j++) {
       const a = Math.PI - (j / N) * Math.PI;                  // left to right across the spine
-      const x = Math.cos(a) * (d / 2 + R), z = w / 2 - bulge + Math.sin(a) * (bulge + R);
+      // a square back is flat, so its picture is spread evenly across it (by width, not by angle round the curve)
+      const u = (j / N) * 2 - 1, rx = d / 2 + R, ry = bulge + R;
+      const x = square ? u * rx : Math.cos(a) * rx, z = w / 2 - bulge + (square ? Math.sqrt(Math.max(0, 1 - u * u)) : Math.sin(a)) * ry;
       pos.push(x, 0, z, x, h, z); uvs.push(j / N, 0, j / N, 1);
       if (j < N) { const q = j * 2; idx.push(q, q + 2, q + 1, q + 1, q + 2, q + 3); }
     }
@@ -930,7 +935,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
         const seen = new Set();
         for (const it of items) {
           seen.add(it.id);
-          const sig = [it.h, it.w, it.d, it.hard, it.glossy, it.color, it.spineUrl, it.coverUrl, it.coverSpine, it.wrapUrl, it.wrap ? it.wrap.join() : "", it.edges ? JSON.stringify(it.edges) : "", it.title, it.ink, it.design ? JSON.stringify(it.design) : ""].join("|");
+          const sig = [it.h, it.w, it.d, it.hard, it.spineShape, it.glossy, it.color, it.spineUrl, it.coverUrl, it.coverSpine, it.wrapUrl, it.wrap ? it.wrap.join() : "", it.edges ? JSON.stringify(it.edges) : "", it.title, it.ink, it.design ? JSON.stringify(it.design) : ""].join("|");
           let rec = books.get(it.id);
           if (!rec || rec.sig !== sig) {
             if (rec) { scene.remove(rec.outer); disposeBook(rec.node); }

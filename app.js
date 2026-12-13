@@ -799,7 +799,7 @@
     const { h: hh, d } = dims({ ...b, spineArt: null }, 230);
     const ratio = Math.max(3, Math.round(hh / d));
     const pages = b.pageCount ? `about ${b.pageCount} pages` : "a normal novel";
-    return `Paint the SPINE of the book "${b.title}"${b.author ? ` by ${b.author}` : ""}, seen perfectly straight on and flat, like a photograph taken head-on of a book standing on a shelf. Use the attached front cover as the reference: same colours, same typefaces, same edition, same era. ${b.binding === "paper" ? "This is a PAPERBACK: a flat, square spine printed on card, with a faint soft fold running down each long edge where it bends onto the covers, and no raised bands." : "This is a HARDCOVER: a cloth or leather case with a slightly rounded back, so the spine turns gently away from the light at both long edges, and the boards stand a hair proud of the head and tail."}
+    return `Paint the SPINE of the book "${b.title}"${b.author ? ` by ${b.author}` : ""}, seen perfectly straight on and flat, like a photograph taken head-on of a book standing on a shelf. Use the attached front cover as the reference: same colours, same typefaces, same edition, same era. ${b.binding === "paper" ? "This is a PAPERBACK: a flat, square spine printed on card, with a faint soft fold running down each long edge where it bends onto the covers, and no raised bands." : b.spineShape === "square" ? "This is a HARDCOVER with a SQUARE back: a cloth or leather case with a flat spine and crisp square corners, lit evenly across, and the boards stand a hair proud of the head and tail." : "This is a HARDCOVER: a cloth or leather case with a slightly rounded back, so the spine turns gently away from the light at both long edges, and the boards stand a hair proud of the head and tail."}
 
 Make it look like a real, gently read copy: realistic photo, soft rubbed edges, a few small creases and scuffs, slightly faded at the top. Not an illustration.
 
@@ -1215,7 +1215,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
   function book3dOpts(b, base) {
     const D_ = dims(b, base), fk = FONTS[b.spineFont] ? b.spineFont : FONTS[state.settings.spineFont] ? state.settings.spineFont : "classic";
     return { h: D_.h, w: D_.w, d: D_.d, color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor), wrapUrl: wrapUrl(b), wrap: wrapOf(b), edges: edgesOf(b),
-      font: FONTS[fk], title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h) };
+      font: FONTS[fk], title: b.title, author: b.author, hard: b.binding !== "paper", spineShape: b.binding !== "paper" && b.spineShape === "square" ? "square" : "round", glossy: b.finish === "glossy", design: design3d(b, D_.h) };
   }
   const can3d = () => !!(window.Books3D && window.Books3D.ready() && !window.Books3D.failed);
 
@@ -2357,7 +2357,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
             rec: parseFloat(slot.style.getPropertyValue("--rec") || 0) * 2, visible: slot.style.visibility !== "hidden" || op3[i] > 0,
             lift: is3dMode ? op3[i] || 0 : 0, dx: moveDx(b.id, i), dy: moveDy(b.id, i), gapDx: (widths[i] - fullW[i]) / 2, pile: groupOf.has(i), ride: groupOf.has(i) && i < groupOf.get(i).end ? pileRide(D_.d) : 0,
             color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor), font: FONTS[fk], wrapUrl: wrapUrl(b), wrap: wrapOf(b), edges: edgesOf(b),
-            title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h) });
+            title: b.title, author: b.author, hard: b.binding !== "paper", spineShape: b.binding !== "paper" && b.spineShape === "square" ? "square" : "round", glossy: b.finish === "glossy", design: design3d(b, D_.h) });
         }
         try {
           // the objects standing on the shelf cast real shadows too: each one's silhouette, where it stands
@@ -2993,7 +2993,8 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
           <span class="row newGenre" hidden style="flex-wrap:nowrap;margin-top:6px"><input class="input" placeholder="Type a genre" maxlength="40" aria-label="New genre"><button type="button" class="btn small primary">Add</button></span></label>
         <label class="field"><span class="label">Status</span><select class="input" id="f-status">${shelves().map(([k, l]) => `<option value="${k}" ${b.status === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
         <div class="field"><span class="label">Cover</span><div class="seg"><button data-v="matte" aria-pressed="${b.finish !== "glossy"}">Matte</button><button data-v="glossy" aria-pressed="${b.finish === "glossy"}">Glossy</button></div></div>
-        <div class="field"><span class="label">Binding</span><div class="seg bind"><button data-b="hard" aria-pressed="${b.binding !== "paper"}">Hardcover</button><button data-b="paper" aria-pressed="${b.binding === "paper"}">Paperback</button></div></div></div>`);
+        <div class="field"><span class="label">Binding</span><div class="seg bind"><button data-b="hard" aria-pressed="${b.binding !== "paper"}">Hardcover</button><button data-b="paper" aria-pressed="${b.binding === "paper"}">Paperback</button></div></div>
+        ${b.binding !== "paper" ? `<div class="field"><span class="label">Spine shape</span><div class="seg"><button data-sp="round" aria-pressed="${b.spineShape !== "square"}">Rounded</button><button data-sp="square" aria-pressed="${b.spineShape === "square"}">Square</button></div></div>` : ""}</div>`);
       quick.querySelector("#f-status").onchange = (e) => stage({ status: e.target.value });
       // v593 (osamu: "I wanna be able to write a genre that's not in"): the last choice in the list makes a new genre shelf
       const gSel = quick.querySelector("#f-genre"), gNew = quick.querySelector(".newGenre"), gIn = gNew.querySelector("input");
@@ -3012,6 +3013,8 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       gIn.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); addGenre(); } };
       quick.querySelectorAll(".seg button[data-v]").forEach((btn) => (btn.onclick = () => stage({ finish: btn.dataset.v })));
       quick.querySelectorAll(".seg button[data-b]").forEach((btn) => (btn.onclick = () => stage({ binding: btn.dataset.b })));
+      // v600 (osamu): a hardcover's back is rounded or square; old books stay rounded, as they always looked
+      quick.querySelectorAll(".seg button[data-sp]").forEach((btn) => (btn.onclick = () => stage({ spineShape: btn.dataset.sp })));
       body.append(quick);
 
       // summary
