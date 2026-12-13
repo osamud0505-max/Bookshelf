@@ -3561,29 +3561,39 @@ html[data-bdk="night"] .tabs, html[data-bdk="vampireMirror"] .tabs { padding-bot
   .lookRow > .lookPreview.two { position: static; align-self: center; gap: 18px; padding: 4px 0 0; }
 }
 
-/* v605-607 (osamu: Barbie lettering): Princess closet titles in White Dream (osamu's font, @font-face further down), white
-   letters with a pink neon glow (v608; a white rim on pink letters was rejected). Starella Script + a gloss sweep were tried in v605: osamu
-   preferred White Dream and called the light animation not good */
-html[data-bdk="closet"] :is(.title, .sectionTitle) { font-family: 'White Dream', 'Princess Sofia C', 'Princess Sofia', cursive !important;
-  font-weight: 400 !important; letter-spacing: .015em !important; position: relative; text-shadow: none !important; color: #e8288f !important;
-  background-image: linear-gradient(180deg, #fff, #ffd3ec) !important; background-size: 100% 100% !important; background-repeat: no-repeat !important;
+/* v605-613 (osamu: Barbie lettering): white letters with a pink neon glow (v608: no white rim, osamu wants this white).
+   Barbie shine (v611): every 8 s one soft wide white gloss glides across the letters while the pink glow behind swells with
+   it, then settles (v475: nothing stays across the words). No stars. Fonts tried: Starella, White Dream; now Princess Frog */
+/* v613 (osamu: "use this for all the font on this theme"): every bit of Princess closet lettering is Princess and the Frog
+   (fonts/princess-frog.woff2, public domain, all capitals); Starella and White Dream are gone */
+@font-face { font-family: 'Princess Frog'; src: url(fonts/princess-frog.woff2) format("woff2"); font-display: swap; }
+html[data-bdk="closet"] :is(.title, .sectionTitle) { font-family: 'Princess Frog', 'Cinzel', Georgia, serif !important;
+  font-weight: 400 !important; letter-spacing: .015em !important; position: relative; text-shadow: none !important; color: #fff !important;
+  background-image: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.35) 30%, #fff 50%, rgba(255,255,255,.35) 70%, rgba(255,255,255,0) 100%),
+    linear-gradient(180deg, #fff, #ffd3ec) !important;
+  background-size: 2.6em 100%, 100% 100% !important; background-repeat: no-repeat !important; background-position: -2.6em 0, 0 0;
   -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important;
-  animation: none; }
-html[data-bdk="closet"] .title { font-size: clamp(2.6rem, 12vw, 3.8rem); margin-top: .45em; line-height: 1.05; }
-html[data-bdk="closet"] .title.long { font-size: clamp(2.1rem, 9.6vw, 3.3rem); }
-html[data-bdk="closet"] .sectionTitle { font-size: 1.95rem; }
-/* v609 (osamu: the title looked cut off at the top): White Dream's tall loops reach above the font box, and the gradient fill
+  animation: barbieShine 8s cubic-bezier(.42, 0, .58, 1) infinite; }
+@keyframes barbieShine { 0%, 3% { background-position: -2.6em 0, 0 0; } 25%, 100% { background-position: 9em 0, 0 0; } }
+@keyframes barbieGlow {
+  0%, 3%, 34%, 100% { text-shadow: 0 0 .12em #ff4fae, 0 0 .3em rgba(255,60,170,.75), 0 .04em .05em rgba(90,0,45,.5); }
+  15% { text-shadow: 0 0 .16em #ff6fc0, 0 0 .5em rgba(255,80,185,.95), 0 .04em .05em rgba(90,0,45,.5); } }
+html[data-bdk="closet"] .title { font-size: clamp(1.9rem, 8.6vw, 2.8rem); margin-top: .45em; line-height: 1.05; }
+html[data-bdk="closet"] .title.long { font-size: clamp(1.7rem, 7.6vw, 2.5rem); }
+html[data-bdk="closet"] .sectionTitle { font-size: 1.55rem; animation-delay: 1.5s; }
+/* v609 (osamu: the title looked cut off at the top): script loops reach above the font box, and the gradient fill
    only paints inside the box, so give it room above (and below for tails) without moving anything */
 html[data-bdk="closet"] :is(.title, .sectionTitle) { padding-block: .38em .3em !important; margin-block: -.38em -.3em !important; padding-inline: .12em .2em !important; margin-inline: -.12em -.2em !important; }
 html[data-bdk="closet"] .header .title { margin-top: -.12em !important; }  /* keeps the title clear of the closet's top rail */
 /* v608 (osamu: didn't like the white rim): white letters with a pink neon glow behind them (the data-text copy, no stroke) */
-html[data-bdk="closet"] :is(.title, .sectionTitle)[data-text]::before { display: block !important; animation: none;
+html[data-bdk="closet"] :is(.title, .sectionTitle)[data-text]::before { display: block !important; animation: barbieGlow 8s cubic-bezier(.42, 0, .58, 1) infinite;
   color: transparent !important; -webkit-text-fill-color: transparent !important; -webkit-text-stroke: 0 !important;
-  text-shadow: 0 0 .12em #ff4fae, 0 0 .3em rgba(255,60,170,.75), 0 .04em .05em rgba(90,0,45,.5) !important; }
+  text-shadow: 0 0 .12em #ff4fae, 0 0 .3em rgba(255,60,170,.75), 0 .04em .05em rgba(90,0,45,.5); }
+html[data-bdk="closet"] .sectionTitle[data-text]::before { animation-delay: 1.5s; }
+@media (prefers-reduced-motion: reduce) { html[data-bdk="closet"] :is(.title, .sectionTitle), html[data-bdk="closet"] :is(.title, .sectionTitle)::before { animation: none !important; } }
 html[data-bdk="closet"] .sectionTitle .count[data-text]::before { display: none !important; }
 html[data-bdk="closet"] .sectionTitle .count { -webkit-text-fill-color: #ffe6f3 !important; color: #ffe6f3 !important; position: relative; z-index: 1;
-  font-family: 'Princess Sofia C', 'Princess Sofia', cursive !important; font-size: 1.15rem; margin-left: 10px; vertical-align: .25em; animation: none; background: none !important; }
-/* v607 (osamu: "the light animation is not good"): the gloss sweep and star twinkle are gone; titles are White Dream like the rest */
+  font-family: 'Princess Frog', 'Cinzel', Georgia, serif !important; font-size: 1rem; margin-left: 8px; vertical-align: .25em; animation: none; background: none !important; }
 .prStones { position: absolute; pointer-events: none; z-index: 0; }
 /* v553: osamu's rhinestone pictures as the titles (princess.js); the words stay for screen readers at size 0 */
 html[data-bdk="closet"] :is(.title, .sectionTitle).prPic { font-size: 0 !important; line-height: 0; margin-block: 0 !important; padding-block: 0 !important; }
@@ -3596,12 +3606,10 @@ html[data-bdk="closet"] .sectionTitle.prPic { white-space: nowrap; }  /* v571: t
    the letters centre. The search text starts a little in, so the swash of a capital that reaches left isn't clipped */
 @font-face { font-family: 'Princess Sofia C'; src: url(https://fonts.gstatic.com/s/princesssofia/v27/qWczB6yguIb8DZ_GXZst16n7GRz7.ttf) format("truetype");
   font-display: swap; ascent-override: 92%; descent-override: 38%; line-gap-override: 0%; }
-/* v606 (osamu: "use this for the rest of the text"): pills, search, subtitle and buttons in White Dream (fonts/white-dream.woff2,
-   Mans Greback, PERSONAL USE ONLY). Its free version stamps a box on digits, so digits fall through to Princess Sofia C.
-   Its own metrics put a deep 0.5em descent under the letters; overrides centre them in the pills like v557 did */
-@font-face { font-family: 'White Dream'; src: url(fonts/white-dream.woff2) format("woff2"); font-display: swap;
-  unicode-range: U+0020-002F, U+003A-007E, U+00A0-017F, U+2010-2027; ascent-override: 88%; descent-override: 40%; line-gap-override: 0%; }
-html[data-bdk="closet"] { --uFont: 'White Dream', 'Princess Sofia C', 'Princess Sofia', 'Playfair Display', cursive; --uSmallFont: 'White Dream', 'Princess Sofia C', 'Princess Sofia', 'Playfair Display', cursive; }
+html[data-bdk="closet"] { --uFont: 'Princess Frog', 'Cinzel', Georgia, serif; --uSmallFont: 'Princess Frog', 'Cinzel', Georgia, serif;  --uFs: .84rem; --uLs: 0; --uSmallFs: .9rem; --uSmallStyle: normal; }
+/* Princess Frog is all capitals and wide: smaller sizes so pills, search and titles fit on a phone */
+html[data-bdk="closet"] .searchBox .input { font-size: .9rem; }
+html[data-bdk="closet"] .statusTabs .tab { font-size: .76rem !important; padding: 0 8px !important; }
 html[data-bdk="closet"] .searchBox .input { text-indent: .25em; }
 html[data-bdk="closet"] .searchBox .input::placeholder { text-indent: .25em; }
 /* v559: the twinkling light inside the shelf hearts (princess.js), behind the heart apron (plank::after, z 1) */
