@@ -98,6 +98,35 @@
     ...(state.settings.customShelves || []),
   ];
   const shelfLabel = (k) => (shelves().find((x) => x[0] === k) || [k, "Shelf"])[1];
+  /* v592 (osamu: "Have separate shelfs for different genres... the main page will be the one with the different genre
+     shelves"): every book sits on one genre shelf on the main page. Its reading status (Reading / To read / Read / Did not
+     finish, plus any shelves made before v592) is only seen through the status buttons. The genre comes from Open Library's
+     subjects for the work (first match in this order wins) unless it was picked by hand on the book page (b.genre). */
+  const BUILTIN_GENRES = [
+    ["horror", "Horror", /horror|ghost stor|vampire|haunted|supernatural|occult|zombie|demonolog|gothic fiction/i],
+    ["scifi", "Science fiction", /science fiction|sci-fi|dystopia|robots|cyberpunk|time travel|space opera|extraterrestrial/i],
+    ["fantasy", "Fantasy", /fantasy|dragons|magic|wizards|fairy tales|fairies|mytholog|elves|witches/i],
+    ["mystery", "Mystery & thriller", /thriller|suspense|crime|detective|mystery|murder|spy stor|espionage/i],
+    ["romance", "Romance", /romance|love stor|romantic/i],
+    ["historical", "Historical fiction", /historical fiction|fiction, historical/i],
+    ["ya", "Young adult", /young adult|juvenile fiction|teen fiction|coming of age/i],
+    ["poetry", "Poetry", /poetry|poems/i],
+    ["classics", "Classics", /classic literature|classics|19th century|18th century|victorian/i],
+    ["nonfiction", "Non-fiction", /biograph|memoir|self-help|business|philosophy|essays|nonfiction|non-fiction|^history|\| history|popular works/i],
+    ["fiction", "Fiction", /fiction|novel|literature/i],
+    ["other", "Other", null],
+  ];
+  const genres = () => [
+    ...BUILTIN_GENRES.map(([k, l]) => [k, (state.settings.genreNames || {})[k] || l]),
+    ...(state.settings.customGenres || []),
+  ];
+  const genreOf = (b) => (b.genre && genres().some(([k]) => k === b.genre) ? b.genre : b.autoGenre || "other");
+  function genreFromSubjects(subjects) {
+    const all = (subjects || []).join(" | ");
+    if (!all) return "other";
+    for (const [k, , re] of BUILTIN_GENRES) if (re && re.test(all)) return k;
+    return "other";
+  }
 
   const hexRe = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i;
   const lum = (hex) => {
@@ -2500,7 +2529,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     // v577 (osamu): the reading-status pills (All / Reading / To read / Read) are gone from every look, so the shelves always
     // show everything, grouped by status. In the Monster High rooms the pill row instead names the girls: tap one to move
     // into her room (the current girl is the lit pill), each name in her own lettering.
-    state.shelf = "all";
+    if (state.shelf !== "all" && !shelves().some((x) => x[0] === state.shelf)) state.shelf = "all";
     const here = lookId(), mhKeys = Object.keys(D.LOOKS).filter((k) => /^mh[A-Z]/.test(k));
     const inMH = mhKeys.includes(here);
     tabs.hidden = !inMH || !!q;
@@ -2525,6 +2554,27 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
         const a = tabs.getBoundingClientRect(), b = t.getBoundingClientRect(); tabs.scrollLeft += (b.left + b.width / 2) - (a.left + a.width / 2); }); }
     } else { if (tabs.children.length) tabs.replaceChildren(); delete tabs.dataset.cur; }
 
+    // v592 (osamu): the reading-status shelves are reached only through these buttons, one per status, named exactly like
+    // the shelf. Tapping one shows that shelf alone; tapping it again (or "Back to genres") goes back to the genre shelves.
+    // In the Monster High rooms they sit on their own row under the girls' names. Same pill look as each room's old pills.
+    const sTabs = document.getElementById("statusTabs");
+    sTabs.hidden = !!q || !books.length;
+    const sList = shelves(), sSig = sList.map(([k, l]) => k + "=" + l).join("|");
+    if (sTabs.dataset.sig !== sSig) {
+      sTabs.dataset.sig = sSig;
+      sTabs.replaceChildren(...sList.map(([k, l]) => {
+        const t = h(`<button type="button" class="tab statusTab" aria-pressed="false">${esc(l)}<span class="count"></span></button>`);
+        t.dataset.shelf = k;
+        t.onclick = () => { state.shelf = state.shelf === k ? "all" : k; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+        return t;
+      }));
+    }
+    [...sTabs.children].forEach((t) => {
+      const k = t.dataset.shelf, n = books.filter((b) => b.status === k).length, on = String(state.shelf === k);
+      if (t.getAttribute("aria-pressed") !== on) t.setAttribute("aria-pressed", on);
+      const c = t.querySelector(".count"); if (c.textContent !== String(n)) c.textContent = String(n);
+    });
+
     main.querySelectorAll(".shelf").forEach((s) => s._dispose && s._dispose());
     main.replaceChildren();
     let shelfN = 0;
@@ -2533,6 +2583,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       const sec = h(`<section><div class="sectionHead"><h2 class="sectionTitle" data-text="${esc(title)}">${esc(title)}<span class="count" data-text="${list.length}">${list.length}</span></h2></div></section>`);
       // v573 (osamu: "i dont care about the only this shelf button or the little diamond button, just remove them"): neither is
       // shown any more, in any look (SHELF_TOOLS). Lights already hung on a shelf stay as they were.
+      if (opts.back) { const m = h(`<button class="linkBtn backBtn">Back to genres</button>`); m.onclick = () => { state.shelf = "all"; render(); }; sec.firstElementChild.append(m); }
       if (SHELF_TOOLS && opts.more) { const m = h(`<button class="linkBtn">Only this shelf</button>`); m.onclick = opts.more; sec.firstElementChild.append(m); }
       const sIdx = shelfN;
       if (SHELF_TOOLS) {
@@ -2592,13 +2643,14 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       return;
     }
     if (state.shelf === "all") {
-      for (const [k, l] of shelves()) {
-        const list = books.filter((b) => b.status === k);
-        if (list.length) section(k, l, list, { more: () => { state.shelf = k; render(); } });
+      // the main page: one shelf per genre that has books (genre shelves you made show even while empty)
+      const custom = new Set((state.settings.customGenres || []).map(([k]) => k));
+      for (const [k, l] of genres()) {
+        const list = books.filter((b) => genreOf(b) === k);
+        if (list.length || custom.has(k)) section("genre:" + k, l, list, { empty: "Nothing here yet. Pick this genre on a book's page to put it here." });
       }
     } else {
-      if (!shelves().some((x) => x[0] === state.shelf)) state.shelf = "all";
-      section(state.shelf, shelfLabel(state.shelf), books.filter((b) => b.status === state.shelf), { empty: "Nothing here yet." });
+      section(state.shelf, shelfLabel(state.shelf), books.filter((b) => b.status === state.shelf), { empty: "Nothing here yet.", back: true });
     }
   }
 
@@ -2731,10 +2783,12 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
 
       // shelf + finish
       const quick = h(`<div class="grid2">
-        <label class="field"><span class="label">Shelf</span><select class="input" id="f-status">${shelves().map(([k, l]) => `<option value="${k}" ${b.status === k ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+        <label class="field"><span class="label">Genre shelf</span><select class="input" id="f-genre">${genres().map(([k, l]) => `<option value="${k}" ${genreOf(b) === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+        <label class="field"><span class="label">Status</span><select class="input" id="f-status">${shelves().map(([k, l]) => `<option value="${k}" ${b.status === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
         <div class="field"><span class="label">Cover</span><div class="seg"><button data-v="matte" aria-pressed="${b.finish !== "glossy"}">Matte</button><button data-v="glossy" aria-pressed="${b.finish === "glossy"}">Glossy</button></div></div>
         <div class="field"><span class="label">Binding</span><div class="seg bind"><button data-b="hard" aria-pressed="${b.binding !== "paper"}">Hardcover</button><button data-b="paper" aria-pressed="${b.binding === "paper"}">Paperback</button></div></div></div>`);
       quick.querySelector("#f-status").onchange = (e) => stage({ status: e.target.value });
+      quick.querySelector("#f-genre").onchange = (e) => stage({ genre: e.target.value });
       quick.querySelectorAll(".seg button[data-v]").forEach((btn) => (btn.onclick = () => stage({ finish: btn.dataset.v })));
       quick.querySelectorAll(".seg button[data-b]").forEach((btn) => (btn.onclick = () => stage({ binding: btn.dataset.b })));
       body.append(quick);
@@ -3033,7 +3087,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     const body = h(`<div class="sheetBody padded">
       <div><h2 class="sheetTitle">Add a book</h2><p class="hint">Search by title or author. The cover and summary come with it.</p></div>
       <div class="row" style="flex-wrap:nowrap"><input class="input pill" id="q" type="search" placeholder="e.g. The Bell Jar" autocomplete="off"><span class="spinner" hidden></span></div>
-      <label class="field"><span class="label">Put it on</span><select class="input" id="addStatus">${shelves().map(([k, l]) => `<option value="${k}" ${k === defStatus ? "selected" : ""}>${l}</option>`).join("")}</select></label>
+      <label class="field"><span class="label">Status</span><select class="input" id="addStatus">${shelves().map(([k, l]) => `<option value="${k}" ${k === defStatus ? "selected" : ""}>${esc(l)}</option>`).join("")}</select><span class="hint">It goes on its genre shelf by itself. You can change the genre on the book's page.</span></label>
       <div class="results"></div>
       <details><summary class="hint" style="cursor:pointer">Can't find it? Add it by hand</summary>
         <div class="field" style="margin-top:10px"><input class="input" id="mTitle" placeholder="Title"><input class="input" id="mAuthor" placeholder="Author"><button class="btn primary" id="mAdd" style="align-self:flex-end">Add to shelf</button></div>
@@ -3073,7 +3127,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       ]);
       const b = newBook({ ...r, status, summary, coverAspect: cover.aspect, spineColor: cover.color || undefined });
       if (cover.color) { b.edgeV = 3; b.edgeInset = cover.inset; b.titleInk = cover.ink || null; }
-      if (subjects) b.autoFont = genreFont(subjects, r.year);
+      if (subjects) { b.autoFont = genreFont(subjects, r.year); b.autoGenre = genreFromSubjects(subjects); }
       state.books.push(b); save();
       state.filter = ""; document.getElementById("filter").value = "";
       if (state.shelf !== "all" && state.shelf !== status) state.shelf = status;
@@ -3089,35 +3143,44 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     const sheet = document.getElementById("customizeSheet");
     const draw = () => {
       sheet.replaceChildren(closeBtn());
-      const body = h(`<div class="sheetBody padded"><div><h2 class="sheetTitle">Shelves</h2><p class="hint">Make your own shelves, rename any of them, or remove ones you made.</p></div>
-        <div class="group"><h3 class="label">New shelf</h3><div class="row" style="flex-wrap:nowrap"><input class="input" id="sh-new" placeholder="e.g. Favourites, Fantasy, Book club" maxlength="40"><button class="btn primary" id="sh-add">Add</button></div></div>
-        <div class="group"><h3 class="label">Your shelves</h3><div class="shelfList"></div></div></div>`);
-      const list = body.querySelector(".shelfList");
-      for (const [k, l] of shelves()) {
-        const custom = !BUILTIN_SHELVES.some(([b]) => b === k);
-        const n = state.books.filter((b) => b.status === k).length;
-        const row = h(`<div class="shelfRow"><input class="input" value="${esc(l)}" maxlength="40" aria-label="Shelf name"><span class="hint">${n} ${n === 1 ? "book" : "books"}</span>${custom ? `<button class="btn small danger">Remove</button>` : `<span class="hint" title="Built-in shelf">●</span>`}</div>`);
-        row.querySelector("input").onchange = (e) => {
-          const name = e.target.value.trim(); if (!name) { e.target.value = l; return; }
-          if (custom) state.settings.customShelves = state.settings.customShelves.map(([id, nm]) => [id, id === k ? name : nm]);
-          else state.settings.shelfNames = { ...(state.settings.shelfNames || {}), [k]: name };
-          save(); render(); toast("Renamed");
-        };
-        const del = row.querySelector(".danger");
+      // v592: genre shelves (the main page) and status shelves (the buttons) are managed apart. New shelves are genre shelves.
+      const body = h(`<div class="sheetBody padded"><div><h2 class="sheetTitle">Shelves</h2><p class="hint">The main page has one shelf per genre. Reading, To read, Read and Did not finish open from their buttons.</p></div>
+        <div class="group"><h3 class="label">New genre shelf</h3><div class="row" style="flex-wrap:nowrap"><input class="input" id="sh-new" placeholder="e.g. Favourites, Dark academia, Book club" maxlength="40"><button class="btn primary" id="sh-add">Add</button></div></div>
+        <div class="group"><h3 class="label">Genre shelves</h3><div class="shelfList" id="sh-genres"></div></div>
+        <div class="group"><h3 class="label">Status buttons</h3><div class="shelfList" id="sh-status"></div></div></div>`);
+      const row = (l, n, removable, onName, onRemove, sure) => {
+        const r = h(`<div class="shelfRow"><input class="input" value="${esc(l)}" maxlength="40" aria-label="Shelf name"><span class="hint">${n} ${n === 1 ? "book" : "books"}</span>${removable ? `<button class="btn small danger">Remove</button>` : `<span class="hint" title="Built-in shelf">●</span>`}</div>`);
+        r.querySelector("input").onchange = (e) => { const name = e.target.value.trim(); if (!name) { e.target.value = l; return; } onName(name); save(); render(); toast("Renamed"); };
+        const del = r.querySelector(".danger");
         if (del) del.onclick = () => {
-          if (!del.dataset.armed) { del.dataset.armed = "1"; del.textContent = n ? `Move ${n} to To read & remove` : "Tap again"; return; }
-          state.books.forEach((b) => { if (b.status === k) b.status = "to_read"; });
-          state.settings.customShelves = state.settings.customShelves.filter(([id]) => id !== k);
-          if (state.shelf === k) state.shelf = "all";
-          save(); render(); draw();
+          if (!del.dataset.armed) { del.dataset.armed = "1"; del.textContent = n ? sure : "Tap again"; return; }
+          onRemove(); save(); render(); draw();
         };
-        list.append(row);
+        return r;
+      };
+      const gl = body.querySelector("#sh-genres");
+      for (const [k, l] of genres()) {
+        const custom = !BUILTIN_GENRES.some(([g]) => g === k), n = state.books.filter((b) => genreOf(b) === k).length;
+        if (!custom && !n) continue; // empty built-in genres stay out of the way
+        gl.append(row(l, n, custom,
+          (name) => { if (custom) state.settings.customGenres = state.settings.customGenres.map(([id, nm]) => [id, id === k ? name : nm]); else state.settings.genreNames = { ...(state.settings.genreNames || {}), [k]: name }; },
+          () => { state.books.forEach((b) => { if (b.genre === k) delete b.genre; }); state.settings.customGenres = state.settings.customGenres.filter(([id]) => id !== k); },
+          `Put ${n} back on their own genre & remove`));
+      }
+      const sl = body.querySelector("#sh-status");
+      for (const [k, l] of shelves()) {
+        const custom = !BUILTIN_SHELVES.some(([b]) => b === k), n = state.books.filter((b) => b.status === k).length;
+        sl.append(row(l, n, custom,
+          (name) => { if (custom) state.settings.customShelves = state.settings.customShelves.map(([id, nm]) => [id, id === k ? name : nm]); else state.settings.shelfNames = { ...(state.settings.shelfNames || {}), [k]: name }; },
+          () => { state.books.forEach((b) => { if (b.status === k) b.status = "to_read"; }); state.settings.customShelves = state.settings.customShelves.filter(([id]) => id !== k); if (state.shelf === k) state.shelf = "all"; },
+          `Move ${n} to To read & remove`));
       }
       const add = () => {
         const name = body.querySelector("#sh-new").value.trim(); if (!name) return;
-        const id = "shelf_" + Date.now().toString(36);
-        state.settings.customShelves = [...(state.settings.customShelves || []), [id, name]];
-        save(); render(); draw(); toast(`Added “${name}”`);
+        const id = "genre_" + Date.now().toString(36);
+        state.settings.customGenres = [...(state.settings.customGenres || []), [id, name]];
+        state.shelf = "all";
+        save(); render(); draw(); toast(`Added “${name}”. Pick it on a book's page to put the book there.`);
       };
       body.querySelector("#sh-add").onclick = add;
       body.querySelector("#sh-new").onkeydown = (e) => { if (e.key === "Enter") add(); };
@@ -3283,6 +3346,9 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
           const ds = d.settings || {}, cur = state.settings.customShelves || [], have = new Set(cur.map(([id]) => id));
           state.settings.customShelves = [...cur, ...(ds.customShelves || []).filter(([id]) => !have.has(id))];
           state.settings.shelfNames = { ...(ds.shelfNames || {}), ...(state.settings.shelfNames || {}) };
+          const cg = state.settings.customGenres || [], haveG = new Set(cg.map(([id]) => id));
+          state.settings.customGenres = [...cg, ...(ds.customGenres || []).filter(([id]) => !haveG.has(id))];
+          state.settings.genreNames = { ...(ds.genreNames || {}), ...(state.settings.genreNames || {}) };
         } else state.settings = { ...DEFAULT_SETTINGS, ...(d.settings || {}) };
         save(); render(); draw(); toast(`Restored ${d.books.length} books`);
       };
@@ -3361,6 +3427,24 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     veil.style.opacity = "0"; setTimeout(() => veil.remove(), 1000);
   })();
 
+  // v592: books added before genre shelves get their genre from Open Library once (one book at a time, one redraw at the end).
+  // Only autoGenre is added to each book; nothing else in it changes. A book that can't be looked up stays under "Other"
+  // and is tried again next visit.
+  (async () => {
+    const todo = state.books.filter((b) => !b.autoGenre && !b.genre);
+    if (!todo.length) return;
+    await new Promise((r) => setTimeout(r, 2500)); // after the page has faded in
+    if (todo.length > 2) toast("Sorting your books onto genre shelves…");
+    let changed = 0;
+    for (const b of todo) {
+      const subs = await findSubjects(b);
+      if (subs === null) continue; // offline: try next visit
+      const live = byId(b.id); if (!live || live.autoGenre) continue;
+      live.autoGenre = genreFromSubjects(subs); changed++;
+    }
+    if (changed) { save(true); if (!openSheet || openSheet.id !== "bookSheet") render(); }
+  })();
+
   // Fill in summaries for seeded/older books that don't have one yet,
   // and give older books a spine colour taken from their cover's edge.
   (async () => {
@@ -3391,7 +3475,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
   })();
 
   // Shared helpers for music.js
-  window.Shelf = { settings: () => state.settings, books: () => state.books, lookKey: () => state.settings.lookKey || (Object.entries(D.LOOKS).find(([, L]) => L.set.backdrop === state.settings.backdrop && L.set.theme === state.settings.theme) || [""])[0], h, esc, toast, showSheet, closeSheet, closeBtn, spineInk, byId, save, render, undo, redo, undoPair, recentRow, rememberColor };
+  window.Shelf = { settings: () => state.settings, books: () => state.books, switchLook, lookKey: () => state.settings.lookKey || (Object.entries(D.LOOKS).find(([, L]) => L.set.backdrop === state.settings.backdrop && L.set.theme === state.settings.theme) || [""])[0], h, esc, toast, showSheet, closeSheet, closeBtn, spineInk, byId, save, render, undo, redo, undoPair, recentRow, rememberColor };
   document.querySelector(".headerActions").prepend(undoPair("headerUndo"));
   spineLoadAll().then((n) => { if (n) render(); });
 })();

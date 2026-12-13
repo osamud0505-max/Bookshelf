@@ -3879,3 +3879,15 @@ html[data-bdk="cottageRoses"] :is(.headerActions .iconBtn, #fab) svg { stroke-wi
 html[data-bdk="cottageRoses"] .headerActions .iconBtn svg circle[r="1.5"] { stroke-dasharray: none; fill: currentColor; }
 html[data-bdk="galleryWall"] .headerActions .iconBtn svg { stroke-width: 2; }
 /* end v578 room buttons */
+
+/* v592: the status buttons (Reading / To read / Read / Did not finish) use each room's own pill look. Under the Monster High
+   girls' row they sit close below it, as a second row. */
+#tabs:not([hidden]) + .statusTabs { margin-top: -30px !important; }
+.sectionHead .backBtn { white-space: nowrap; }
+/* the four buttons share the row evenly and fit a phone's width without scrolling (counts drop on narrow screens) */
+.statusTabs .tab { flex: 1 0 auto; justify-content: center; }
+@media (max-width: 560px) {
+  .statusTabs { gap: 6px; }
+  .statusTabs .tab { padding: 0 9px !important; font-size: min(var(--uFs, .82rem), .84rem) !important; letter-spacing: 0 !important; }
+  .statusTabs .tab .count { display: none; }
+}
