@@ -2112,7 +2112,9 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       }
       const LEAN = (16 * Math.PI) / 180;
       // each leaning book settles at its own angle, between about 11 and 19 degrees
-      const leanA = (i) => LEAN * (0.7 + (hash((+books[i].id || i) * 13 + 5) % 6) * 0.1);
+      const leanA0 = (i) => LEAN * (0.7 + (hash((+books[i].id || i) * 13 + 5) % 6) * 0.1);
+      const leanAng = []; // v596: the angle each leaning book really settles at (see leanOnLean below)
+      const leanA = (i) => leanAng[i] != null ? leanAng[i] : leanA0(i);
       // how much room each book takes in the row
       const widths = [];
       for (const g of groups) {
@@ -2130,9 +2132,24 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       // stands, else the one on its right; only when neither stands does it rest on a pile or another leaning book
       const stands = (j) => j >= 0 && j < count && dm[j] && poses[j] === "stand";
       const leanLeft = [];
-      for (let i = 0; i < count; i++) leanLeft[i] = stands(i - 1) ? true : stands(i + 1) ? false : i > 0;
+      // v596 (osamu: "when books are leaning they can't lean together"): a book next to one that already leans its way leans onto
+      // it, like dominoes, resting on that book's slanted side (not on air beside its foot) and leaning at least as far
+      const isLean = (j) => j >= 0 && j < count && dm[j] && poses[j] === "lean" && !groupOf.has(j);
+      for (let i = 0; i < count; i++) leanLeft[i] = stands(i - 1) || (isLean(i - 1) && leanLeft[i - 1]) ? true : stands(i + 1) ? false : i > 0;
+      const leanOnLean = (i) => isLean(i) && (leanLeft[i] ? isLean(i - 1) && leanLeft[i - 1] : isLean(i + 1) && !leanLeft[i + 1]);
+      const DOMINO = (1.5 * Math.PI) / 180;
+      for (let i = 0; i < count; i++) if (leanOnLean(i) && leanLeft[i]) leanAng[i] = Math.max(leanA0(i), leanA(i - 1) + DOMINO);
+      for (let i = count - 1; i >= 0; i--) if (leanOnLean(i) && !leanLeft[i]) leanAng[i] = Math.max(leanA0(i), leanA(i + 1) + DOMINO);
       const leanFoot = (i) => {
         const p = leanA(i) * (1 - opens[i]), h_ = dm[i].h, j = leanLeft[i] ? i - 1 : i + 1;
+        if (leanOnLean(i)) {
+          // the neighbour's side facing this book starts at its raised bottom corner (yb above the shelf) and runs up at its own
+          // angle; this book's side runs up from its foot at its angle. The gap between them changes evenly with height, so they
+          // touch at one end of the stretch both sides share: at the neighbour's corner, or at the top of the shorter book
+          const pj = leanA(j) * (1 - opens[j]), yb = base[j] * Math.sin(pj), yt = Math.max(yb, Math.min(yb + dm[j].h * Math.cos(pj), h_ * Math.cos(p)));
+          const F = Math.max(...[yb, yt].map((y) => y * Math.tan(p) - (y - yb) * Math.tan(pj)));
+          return Math.max(0, F - 1);
+        }
         let hn = h_;
         if (j >= 0 && j < count && dm[j]) hn = groupOf.has(j) ? groupHeight(groupOf.get(j)) : poses[j] === "lean" ? dm[j].h * Math.cos(leanA(j) * (1 - opens[j])) : dm[j].h;
         return Math.min(h_ * Math.sin(p), Math.max(0, hn - 2) * Math.tan(p));
@@ -2220,6 +2237,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
           slot.style.transformOrigin = "50% 50%";
           slot.style.transform = `translate3d(${(cx - W / 2).toFixed(1)}px,${(h_ / 2 - cy).toFixed(1)}px,0) rotate(${(-90 * (1 - open)).toFixed(2)}deg)`;
           slot.classList.add("lying");
+          bookPos[i].cy = cy; bookPos[i].lx = cx; bookPos[i].half = W / 2; // v596: where it lies, measured up from the shelf (moving a book up or down a pile)
           if (i === g.end) pileAt.set(g, { cx: lyX + h_ / 2, top: g.y, x: lyX, w: h_, c: books[i].spineColor });
         } else if (pose === "lean") {
           // resting on its bottom corner with its top against the neighbour; it straightens up as it turns to you
@@ -2238,6 +2256,10 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
           slot.style.transform = `translate3d(${left}px,0,0)`; // v282: every foot on the same line, as in osamu's picture
           slot.classList.remove("lying");
         }
+        // v596 (osamu: lying books were hard to move): the top book of a pile also takes the touch on its cover, seen from above
+        // over the pile, not only on the thin strip of its spine
+        slot.classList.toggle("lieTop", groupOf.has(i) && i === groupOf.get(i).end);
+        if (groupOf.has(i)) slot.style.setProperty("--lieHit", Math.round(dm[i].w * 0.36) + "px");
         // v284: a crevice is only drawn where a book really touches a standing neighbour; at the row's ends, beside a pile or an
         // object it showed as a loose grey strip next to the book
         {
@@ -2318,7 +2340,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
           items.push({ id: b.id, h: D_.h, w: D_.w, d: D_.d, base: base[i], open: opens[i], A: [m.a, m.b, m.c, m.d, m.e, m.f],
             ox: base[i] * (isNaN(to[0]) ? 0.5 : to[0]), oy: D_.h * (isNaN(to[1]) ? 0.5 : to[1]),
             rec: parseFloat(slot.style.getPropertyValue("--rec") || 0) * 2, visible: slot.style.visibility !== "hidden" || op3[i] > 0,
-            lift: is3dMode ? op3[i] || 0 : 0, dx: moveDx(b.id, i), gapDx: (widths[i] - fullW[i]) / 2, pile: groupOf.has(i), ride: groupOf.has(i) && i < groupOf.get(i).end ? pileRide(D_.d) : 0,
+            lift: is3dMode ? op3[i] || 0 : 0, dx: moveDx(b.id, i), dy: moveDy(b.id, i), gapDx: (widths[i] - fullW[i]) / 2, pile: groupOf.has(i), ride: groupOf.has(i) && i < groupOf.get(i).end ? pileRide(D_.d) : 0,
             color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor), font: FONTS[fk], wrapUrl: wrapUrl(b), wrap: wrapOf(b), edges: edgesOf(b),
             title: b.title, author: b.author, hard: b.binding !== "paper", glossy: b.finish === "glossy", design: design3d(b, D_.h) });
         }
@@ -2414,44 +2436,75 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     // v548 (osamu: the moving looked bad: books jumped from place to place): the held book follows your finger exactly, and the
     // books it passes glide aside (each starts from where it was drawn and eases into its new place) instead of jumping
     const SLIDE_MS = 200, slideOff = new Map(); // book id -> { v: px still to cover, t0 }
+    // v596 (osamu: piles "can't follow my directions"): the book keeps the spot you grabbed it by under your finger (gx, gy) instead
+    // of jumping to centre itself on it, and a lying book follows your finger up and down too, never below the shelf
+    const restCx = (i) => (bookPos[i] ? (lyingAt(i) && bookPos[i].lx != null ? bookPos[i].lx : bookPos[i].c) : 0);
+    const restCy = (i) => (bookPos[i] && bookPos[i].cy != null && lyingAt(i) ? bookPos[i].cy : null);
+    const glide = (v, k) => v * Math.pow(1 - k, 3);
+    const slideK = (id) => { const o = slideOff.get(id); if (!o) return null; const k = Math.min(1, (performance.now() - o.t0) / SLIDE_MS); if (k >= 1) { slideOff.delete(id); return null; } return k; };
     const moveDx = (id, i) => {
       const d = moveDrag;
-      if (d && i === d.i && bookPos[i]) return Math.max(-viewW, Math.min(viewW, d.x - bookPos[i].c));
-      const o = slideOff.get(id); if (!o) return 0;
-      const k = Math.min(1, (performance.now() - o.t0) / SLIDE_MS); if (k >= 1) { slideOff.delete(id); return 0; }
-      return o.v * (1 - (1 - Math.pow(1 - k, 3)));
+      if (d && i === d.i && bookPos[i]) return Math.max(-viewW, Math.min(viewW, d.x - d.gx - restCx(i)));
+      const k = slideK(id); return k == null ? 0 : glide(slideOff.get(id).v || 0, k);
+    };
+    const moveDy = (id, i) => {
+      const d = moveDrag;
+      if (d && i === d.i) { const cy = restCy(i); if (cy == null) return 0; const W = cy - (bookPos[i].half || 0); return Math.max(-W, Math.min(H * 0.8, d.yUp - d.gy - cy)); }
+      const k = slideK(id); return k == null ? 0 : glide(slideOff.get(id).vy || 0, k);
     };
     const moveTo = (j) => {
       const d = moveDrag; if (!d || j === d.i || j < 0 || j >= count) return;
-      const was = new Map(); books.forEach((b, k) => bookPos[k] && was.set(b.id, bookPos[k].c + moveDx(b.id, k)));
+      const was = new Map(), wasY = new Map(); books.forEach((b, k) => { if (!bookPos[k]) return; was.set(b.id, restCx(k) + moveDx(b.id, k)); if (restCy(k) != null) wasY.set(b.id, restCy(k) + moveDy(b.id, k)); });
       const permute = (arr, fill) => { while (arr.length < count) arr.push(fill); const [x] = arr.splice(d.i, 1); arr.splice(j, 0, x); }; // (op3 / tw3 only grow as books move, so fill them out first)
       permute(books); permute(op3, 0); permute(tw3, null);
       if (pick >= 0) pick = -1;
       d.i = j; build(); layout();
       const now = performance.now();
-      books.forEach((b, k) => { if (k === j || !bookPos[k] || !was.has(b.id)) return; const v = was.get(b.id) - bookPos[k].c; if (Math.abs(v) > 0.5) slideOff.set(b.id, { v, t0: now }); });
+      books.forEach((b, k) => { if (k === j || !bookPos[k] || !was.has(b.id)) return; const v = was.get(b.id) - restCx(k), w0 = wasY.get(b.id), vy = w0 != null && restCy(k) != null ? w0 - restCy(k) : 0; if (Math.abs(v) > 0.5 || Math.abs(vy) > 0.5) slideOff.set(b.id, { v, vy, t0: now }); });
       layout(); soundBookSlide();
     };
-    const dragAt = (x) => {
+    const dragAt = () => {
       const d = moveDrag; if (!d || !bookPos.length) return;
-      // the book goes to the place whose middle is nearest the finger
+      const x = d.x - d.gx, lying = lyingAt(d.i);
+      const spanOf = (k) => pileSpans.find((p) => k >= p.s && k <= p.e);
+      // v596: over a pile, a lying book finds its place in the pile by height: it goes to the level nearest your finger
+      const over = lying ? pileSpans.find((p) => x >= p.L && x <= p.R && (p.e > p.s || p.s !== d.i)) : null;
+      if (over) {
+        const y = d.yUp - d.gy;
+        let best = d.i, bd = Infinity;
+        for (let k = over.s; k <= over.e; k++) { const cy = restCy(k); if (cy == null) continue; const dd = Math.abs(cy - y); if (dd < bd) { bd = dd; best = k; } }
+        if (best !== d.i) moveTo(best);
+        return;
+      }
+      // along the row the book goes to the place whose middle is nearest the finger. A pile counts as one place (a book never
+      // lands inside someone else's pile from the side), and a lying book dragged off its own pile leaves it
+      const own = lying ? spanOf(d.i) : null;
       let best = d.i, bd = Infinity;
-      for (let k = 0; k < count; k++) { const bp = bookPos[k]; if (!bp) continue; const dd = Math.abs(bp.c - x); if (dd < bd) { bd = dd; best = k; } }
+      const tryAt = (k, c) => { const dd = Math.abs(c - x); if (dd < bd) { bd = dd; best = k; } };
+      for (let k = 0; k < count; k++) {
+        const bp = bookPos[k]; if (!bp) continue;
+        const p = spanOf(k);
+        if (!p) { tryAt(k, bp.c); continue; }
+        if (k !== p.s) continue;
+        if (p === own) { tryAt(d.i, (p.L + p.R) / 2); continue; }
+        // the whole pile: the book goes past it, to its far side
+        tryAt(d.i < p.s ? p.e : p.s, (p.L + p.R) / 2);
+      }
       if (best !== d.i) moveTo(best);
     };
     const edgeScroll = () => {
       const d = moveDrag; if (!d) return;
       const v = d.x < 44 ? -(44 - d.x) * 0.35 : d.x > viewW - 44 ? (d.x - (viewW - 44)) * 0.35 : 0;
-      if (v) { scroller.scrollLeft += v; dragAt(d.x); }
+      if (v) { scroller.scrollLeft += v; dragAt(); }
       layout();
       d.raf = requestAnimationFrame(edgeScroll);
     };
     const endMove = () => {
       const d = moveDrag; if (!d) return;
       cancelAnimationFrame(d.raf);
-      const off = bookPos[d.i] ? Math.max(-viewW, Math.min(viewW, d.x - bookPos[d.i].c)) : 0;
+      const off = books[d.i] ? moveDx(books[d.i].id, d.i) : 0, offY = books[d.i] ? moveDy(books[d.i].id, d.i) : 0;
       moveDrag = null; root.classList.remove("moving");
-      if (Math.abs(off) > 0.5 && books[d.i]) { slideOff.set(books[d.i].id, { v: off, t0: performance.now() }); const t1 = performance.now(); const go = () => { layout(); if (performance.now() - t1 < SLIDE_MS + 40) requestAnimationFrame(go); }; requestAnimationFrame(go); }
+      if ((Math.abs(off) > 0.5 || Math.abs(offY) > 0.5) && books[d.i]) { slideOff.set(books[d.i].id, { v: off, vy: offY, t0: performance.now() }); const t1 = performance.now(); const go = () => { layout(); if (performance.now() - t1 < SLIDE_MS + 40) requestAnimationFrame(go); }; requestAnimationFrame(go); }
       if (!anim3) anim3 = requestAnimationFrame(step3);
       // the library keeps the new order: this shelf's books are written back into the places they held in it
       const mine = new Set(books.map((b) => b.id)), at = [];
@@ -2469,7 +2522,8 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
           if (!holdAt) return;
           if (pick >= 0) pick3(-1);
           const r = stage.getBoundingClientRect();
-          moveDrag = { i: holdAt.i, id: holdAt.id, x: holdAt.x - r.left, raf: 0 }; noTap = true; root.classList.add("moving");
+          const i0 = holdAt.i, x0 = holdAt.x - r.left, yUp0 = r.bottom - holdAt.y, cy0 = restCy(i0);
+          moveDrag = { i: i0, id: holdAt.id, x: x0, yUp: yUp0, gx: bookPos[i0] ? x0 - restCx(i0) : 0, gy: cy0 == null ? 0 : yUp0 - cy0, raf: 0 }; noTap = true; root.classList.add("moving");
           try { navigator.vibrate && navigator.vibrate(12); } catch (_) {}
           try { slot.setPointerCapture(holdAt.id); } catch (_) {}
           if (!anim3) anim3 = requestAnimationFrame(step3);
@@ -2479,7 +2533,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       stage.addEventListener("pointermove", (e) => {
         if (holdAt && !moveDrag && Math.hypot(e.clientX - holdAt.x, e.clientY - holdAt.y) > 9) { clearTimeout(holdT); holdAt = null; return; }
         if (!moveDrag || e.pointerId !== moveDrag.id) return;
-        const r = stage.getBoundingClientRect(); moveDrag.x = e.clientX - r.left; dragAt(moveDrag.x);
+        const r = stage.getBoundingClientRect(); moveDrag.x = e.clientX - r.left; moveDrag.yUp = r.bottom - e.clientY; dragAt();
       });
       const up = (e) => { clearTimeout(holdT); holdAt = null; if (moveDrag && e.pointerId === moveDrag.id) endMove(); };
       stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);

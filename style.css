@@ -3895,3 +3895,9 @@ html[data-bdk="galleryWall"] .headerActions .iconBtn svg { stroke-width: 2; }
   .statusTabs .tab { padding: 0 9px !important; font-size: min(var(--uFs, .82rem), .84rem) !important; letter-spacing: 0 !important; }
   .statusTabs .tab .count { display: none; }
 }
+
+/* v596 (osamu: lying books were hard to move): in 3D you see the top book of a pile from above, its cover reaching well above the
+   thin strip of its spine. The slot is turned on its side, so a box off its right edge lies over that cover and takes the touch */
+.shelf.is3d .slot.lying.lieTop::before { display: block !important; content: ""; position: absolute; pointer-events: auto;
+  left: 100%; right: auto; top: 0; bottom: auto; width: var(--lieHit, 40px); height: 100%; margin: 0;
+  background: none !important; box-shadow: none !important; filter: none !important; border-radius: 0; opacity: 1; }
