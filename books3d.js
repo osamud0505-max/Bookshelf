@@ -941,10 +941,14 @@ vec2 gLayer(vec3 p, float d, float sz) {
           const sig = [it.h, it.w, it.d, it.hard, it.spineShape, it.glossy, it.color, it.spineUrl, it.coverUrl, it.coverSpine, it.wrapUrl, it.wrap ? it.wrap.join() : "", it.edges ? JSON.stringify(it.edges) : "", it.title, it.ink, it.design ? JSON.stringify(it.design) : ""].join("|");
           let rec = books.get(it.id);
           if (!rec || rec.sig !== sig) {
+            // v603 (osamu: "that shadow when I pick a book up is still there"): a rebuilt book left its old contact shadow behind in
+            // the scene, a soft dark footprint on the floor that nothing moved or hid again, so it showed in the empty place once the
+            // book was taken out. The rebuilt book now keeps the same contact shadow
+            const soft = rec ? rec.soft : null;
             if (rec) { scene.remove(rec.outer); disposeBook(rec.node); }
             const node = buildBook({ ...it, onTex: () => { frameDirty = true; inst.render(); } });
             const outer = new THREE.Group(); outer.matrixAutoUpdate = false; outer.add(node); scene.add(outer);
-            rec = { node, outer, sig, id: it.id }; books.set(it.id, rec);
+            rec = { node, outer, sig, id: it.id, soft }; books.set(it.id, rec);
           }
           maxW = Math.max(maxW, it.w);
           rec.outer.visible = it.visible;
