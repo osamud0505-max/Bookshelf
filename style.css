@@ -3561,23 +3561,17 @@ html[data-bdk="night"] .tabs, html[data-bdk="vampireMirror"] .tabs { padding-bot
   .lookRow > .lookPreview.two { position: static; align-self: center; gap: 18px; padding: 4px 0 0; }
 }
 
-/* v605 (osamu: "change the barbie font to the one I've attached ... make it Barbie shine"): the Princess closet titles are
-   Starella Script (fonts/starella-script.woff2, by Mans Greback, free for PERSONAL, non-commercial use only; the free
-   version stamps a "personal use" box on digits, so digits come from Princess Sofia C via unicode-range). Barbie-logo look:
-   hot-pink letters with a white rim (the data-text copy behind), and every 7 s one quick white gloss sweeps across, then a
-   star twinkles on the letters. Between sweeps the letters are one even pink (v475: no bands that stay on the words) */
-@font-face { font-family: 'Starella Script'; src: url(fonts/starella-script.woff2) format("woff2"); font-display: swap;
-  unicode-range: U+0020-002F, U+003A-007E, U+00A0-017F, U+2010-2027; }
-html[data-bdk="closet"] :is(.title, .sectionTitle) { font-family: 'Starella Script', 'Princess Sofia C', 'Princess Sofia', cursive !important;
+/* v605-607 (osamu: Barbie lettering): Princess closet titles in White Dream (osamu's font, @font-face further down), hot-pink
+   letters with a white Barbie rim (the data-text copy behind). Starella Script + a gloss sweep were tried in v605: osamu
+   preferred White Dream and called the light animation not good */
+html[data-bdk="closet"] :is(.title, .sectionTitle) { font-family: 'White Dream', 'Princess Sofia C', 'Princess Sofia', cursive !important;
   font-weight: 400 !important; letter-spacing: .015em !important; position: relative; text-shadow: none !important; color: #e8288f !important;
-  background-image: linear-gradient(105deg, rgba(255,255,255,0) 22%, rgba(255,246,252,.55) 42%, #fff 50%, rgba(255,246,252,.55) 58%, rgba(255,255,255,0) 78%),
-    linear-gradient(180deg, #f23d9f, #d3157c) !important;
-  background-size: 3.2em 100%, 100% 100% !important; background-repeat: no-repeat !important; background-position: -3.2em 0, 0 0;
+  background-image: linear-gradient(180deg, #f23d9f, #d3157c) !important; background-size: 100% 100% !important; background-repeat: no-repeat !important;
   -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important;
-  animation: barbieShine 7s cubic-bezier(.45, .05, .35, 1) infinite; }
+  animation: none; }
 html[data-bdk="closet"] .title { font-size: clamp(2.6rem, 12vw, 3.8rem); margin-top: .45em; line-height: 1.05; }
 html[data-bdk="closet"] .title.long { font-size: clamp(2.1rem, 9.6vw, 3.3rem); }
-html[data-bdk="closet"] .sectionTitle { font-size: 2.15rem; animation-delay: 1.6s; }
+html[data-bdk="closet"] .sectionTitle { font-size: 1.95rem; }
 /* the white Barbie rim + a soft deep-pink drop under it */
 html[data-bdk="closet"] :is(.title, .sectionTitle)[data-text]::before { display: block !important; animation: none;
   color: #fff !important; -webkit-text-fill-color: #fff !important; -webkit-text-stroke: .09em #fff !important;
@@ -3585,21 +3579,7 @@ html[data-bdk="closet"] :is(.title, .sectionTitle)[data-text]::before { display:
 html[data-bdk="closet"] .sectionTitle .count[data-text]::before { display: none !important; }
 html[data-bdk="closet"] .sectionTitle .count { -webkit-text-fill-color: #ffe6f3 !important; color: #ffe6f3 !important; position: relative; z-index: 1;
   font-family: 'Princess Sofia C', 'Princess Sofia', cursive !important; font-size: 1.15rem; margin-left: 10px; vertical-align: .25em; animation: none; background: none !important; }
-/* the twinkle: one four-point star that pops up on a letter right after each sweep, then at a second spot */
-html[data-bdk="closet"] :is(.title, .sectionTitle)::after { content: ""; position: absolute; z-index: 2; pointer-events: none; width: .6em; height: .6em;
-  left: 0; top: 0; opacity: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cpath d='M0-50C3-12 12-3 50 0 12 3 3 12 0 50-3 12-12 3-50 0-12-3-3-12 0-50Z' fill='%23fff'/%3E%3Ccircle r='9' fill='%23fff'/%3E%3C/svg%3E") center / contain no-repeat;
-  filter: drop-shadow(0 0 .06em #fff) drop-shadow(0 0 .14em #ff7ccb); animation: barbieTwinkle 7s linear infinite; }
-html[data-bdk="closet"] .sectionTitle::after { --sx1: 1.15em; --sy1: .12em; --sx2: .15em; --sy2: .55em; animation-delay: 1.6s; }
-html[data-bdk="closet"] .title::after { --sx1: 4.3em; --sy1: .12em; --sx2: .25em; --sy2: .12em; width: .5em; height: .5em; }
-@keyframes barbieShine { 0%, 4% { background-position: -3.2em 0, 0 0; } 21%, 100% { background-position: 8.5em 0, 0 0; } }
-@keyframes barbieTwinkle {
-  0%, 17% { opacity: 0; transform: translate(var(--sx1), var(--sy1)) scale(.2) rotate(0deg); }
-  21% { opacity: 1; transform: translate(var(--sx1), var(--sy1)) scale(1.1) rotate(45deg); }
-  27%, 33% { opacity: 0; transform: translate(var(--sx1), var(--sy1)) scale(.2) rotate(90deg); }
-  34%, 37% { opacity: 0; transform: translate(var(--sx2), var(--sy2)) scale(.2) rotate(0deg); }
-  41% { opacity: .9; transform: translate(var(--sx2), var(--sy2)) scale(.85) rotate(45deg); }
-  47%, 100% { opacity: 0; transform: translate(var(--sx2), var(--sy2)) scale(.2) rotate(90deg); } }
-@media (prefers-reduced-motion: reduce) { html[data-bdk="closet"] :is(.title, .sectionTitle), html[data-bdk="closet"] :is(.title, .sectionTitle)::after { animation: none !important; } }
+/* v607 (osamu: "the light animation is not good"): the gloss sweep and star twinkle are gone; titles are White Dream like the rest */
 .prStones { position: absolute; pointer-events: none; z-index: 0; }
 /* v553: osamu's rhinestone pictures as the titles (princess.js); the words stay for screen readers at size 0 */
 html[data-bdk="closet"] :is(.title, .sectionTitle).prPic { font-size: 0 !important; line-height: 0; margin-block: 0 !important; padding-block: 0 !important; }
