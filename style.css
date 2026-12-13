@@ -3563,15 +3563,15 @@ html[data-bdk="night"] .tabs, html[data-bdk="vampireMirror"] .tabs { padding-bot
 
 /* v605-611 (osamu: Barbie lettering): Princess closet headlines in Starella Script (v605; White Dream was tried for them in
    v607, osamu went back: "I liked it"), all other text White Dream (@font-face further down). Pale pink letters with a pink
-   neon glow (v608: no white rim). Starella's free version stamps a box on digits, so digits come from Princess Sofia.
+   neon glow (v608: no white rim; v611b: same white as v608, osamu). Starella's free version stamps a box on digits, so digits come from Princess Sofia.
    v611 Barbie shine (osamu asked for it back): every 8 s one soft wide white gloss glides across the letters while the pink
    glow behind swells with it, then everything settles to the even pink (v475: nothing stays across the words). No stars */
 @font-face { font-family: 'Starella Script'; src: url(fonts/starella-script.woff2) format("woff2"); font-display: swap;
   unicode-range: U+0020-002F, U+003A-007E, U+00A0-017F, U+2010-2027; }
 html[data-bdk="closet"] :is(.title, .sectionTitle) { font-family: 'Starella Script', 'Princess Sofia C', 'Princess Sofia', cursive !important;
-  font-weight: 400 !important; letter-spacing: .015em !important; position: relative; text-shadow: none !important; color: #ffd3ec !important;
+  font-weight: 400 !important; letter-spacing: .015em !important; position: relative; text-shadow: none !important; color: #fff !important;
   background-image: linear-gradient(100deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.35) 30%, #fff 50%, rgba(255,255,255,.35) 70%, rgba(255,255,255,0) 100%),
-    linear-gradient(180deg, #ffe6f4, #ffadd9) !important;
+    linear-gradient(180deg, #fff, #ffd3ec) !important;
   background-size: 2.6em 100%, 100% 100% !important; background-repeat: no-repeat !important; background-position: -2.6em 0, 0 0;
   -webkit-background-clip: text !important; background-clip: text !important; -webkit-text-fill-color: transparent !important;
   animation: barbieShine 8s cubic-bezier(.42, 0, .58, 1) infinite; }
