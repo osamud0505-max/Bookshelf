@@ -30,7 +30,7 @@
     academia: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
     teahouse: ["'DM Serif Display', Georgia, serif", "'DM Serif Display', Georgia, serif"],
     witch: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
-    closet: ["'Starella Script', 'Princess Sofia C', 'Princess Sofia', 'Playfair Display', cursive", "'Princess Sofia C', 'Princess Sofia', 'Playfair Display', cursive"],
+    closet: ["'Starella Script', 'Princess Sofia C', 'Princess Sofia', 'Playfair Display', cursive", "'White Dream', 'Princess Sofia C', 'Princess Sofia', 'Playfair Display', cursive"],
     bratz: ["'Kenan Kel', 'Fredoka', system-ui, sans-serif", "'Kenan Kel', 'Fredoka', system-ui, sans-serif"],
     winxBloom: ["'Kavoon', 'Fredoka', system-ui, sans-serif", "'Kavoon', 'Fredoka', system-ui, sans-serif"],
     winxStella: ["'Kavoon', 'Fredoka', system-ui, sans-serif", "'Kavoon', 'Fredoka', system-ui, sans-serif"],
