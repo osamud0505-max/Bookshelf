@@ -655,7 +655,9 @@
   // v536: a book's full cover wrap (back + spine + front, one picture) lives in the same store; b.wrapArt = { key, ar, s0, s1, sar }
   const wrapUrl = (b) => (b && b.wrapArt && spineUrls.get(b.wrapArt.key)) || null;
   // v580: the kind of edges the Gemini prompt asks for, remembered between books
-  const edgeKind = () => { try { const k = localStorage.getItem("shelf.edgeKind"); return ["solid", "gradient", "foil", "illustration", "pattern", "plain"].includes(k) ? k : "solid"; } catch (e) { return "solid"; } };
+  // v593 (osamu): the design on the fore-edge only, or on all three sides
+  const edgeScope = () => { try { return localStorage.getItem("shelf.edgeScope") === "front" ? "front" : "all"; } catch (e) { return "all"; } };
+  const edgeKind = () => { try { const k = localStorage.getItem("shelf.edgeKind"); return ["solid", "gradient", "foil", "illustration", "pattern", "lineart", "plain"].includes(k) ? k : "solid"; } catch (e) { return "solid"; } };
   const artKeys = (b) => [b.spineArt && b.spineArt.key, b.wrapArt && b.wrapArt.key, b.edgeArt && b.edgeArt.key].filter(Boolean);
   // v537 (osamu: each book's edges designed by Gemini too): b.edgeArt = { key, color } = the fore-edge picture, upright
   const edgeUrl = (b) => (b && b.edgeArt && spineUrls.get(b.edgeArt.key)) || null;
@@ -872,6 +874,8 @@ Around the whole cover: a thin margin of flat pure ${S.name} ${S.hex}. Do not us
     // v591 (osamu): a fade of the cover's colours, and shiny metallic foil
     gradient: "Sprayed edges in a smooth GRADIENT that blends three or four colours taken from the cover into each other (for example deep at one end, glowing in the middle, another cover colour at the other end), soft airbrushed transitions with no hard lines, no pattern and no picture. On the fore-edge the colours flow from the top of the book to the bottom; the top and bottom strips each carry the colour found at that end.",
     foil: "SHINY METALLIC FOIL edges, like gilded or foil-stamped special editions: a mirror-like metal finish in a colour that suits the cover (gold, rose gold, silver, copper, or a metallic version of the cover's main colour; holographic only if the cover feels magical or modern). Photograph it EVENLY LIT with soft, flat, shadowless light: the same brightness from top to bottom of every strip, NO big reflections, NO bright hot spots, NO dark patches or blotches (the app adds the moving shine itself). Show only the fine metallic grain and the thin page lines running along the strips. No pattern, no picture.",
+    // v593 (osamu): a pattern drawn on the plain pages, with no colour sprayed on the paper
+    lineart: "PLAIN, UNSPRAYED off-white / cream paper page edges (no colour wash, no spray, no tint on the paper) with a fine decorative PATTERN DRAWN ON TOP in thin lines, like pen-and-ink or stamped line-work printed onto the page edges: motifs that suit this book (for example vines, stars, florals, filigree, moons, geometric lines), in one or two of the cover's colours. The cream paper must stay clearly visible between the lines; only the drawn lines carry colour. No text, no letters, no logos.",
     pattern: "Sprayed edges with a repeating decorative PATTERN that suits this book (for example florals, damask, stars, vines, geometric or art-deco shapes), in two or three of the cover's colours, the same pattern on all three strips. No text, no letters, no logos.",
     plain: "PLAIN, UNSPRAYED page edges, like an ordinary new book: natural off-white / cream paper, no ink, no colour, no pattern. Make it look like a close-up photograph of real paper: hundreds of very thin stacked pages, the finest page lines only just visible, slightly uneven where a few pages stand a hair proud, the faintest warm shading, soft and matte. It must NOT look like wood, stripes or planks.",
   };
@@ -879,9 +883,9 @@ Around the whole cover: a thin margin of flat pure ${S.name} ${S.hex}. Do not us
     const S = screenFor(b), k = EDGE_KINDS[kind] ? kind : "solid", plain = k === "plain";
     return `${plain ? "Paint the PAGE EDGES" : "Design the SPRAYED PAGE EDGES"} for ${plain ? "" : "a special edition of "}the book "${b.title}"${b.author ? ` by ${b.author}` : ""}: all three sides of the page block you can see when the book is closed, each seen perfectly straight on and flat.
 
-${plain ? "Use the attached cover only to judge how old and creamy the paper should look." : "Use the attached cover for its colours and mood (do not copy its picture or words)."} ${EDGE_KINDS[k]}
+${plain ? "Use the attached cover only to judge how old and creamy the paper should look." : "Use the attached cover for its colours and mood (do not copy its picture or words)."} ${EDGE_KINDS[k]}${!plain && edgeScope() === "front" ? "\n\nIMPORTANT: only the MIDDLE strip (the fore-edge) gets this design. The LEFT and RIGHT strips (the top and bottom of the pages) stay PLAIN, unsprayed off-white paper with only the fine page lines, the same paper colour as under the design." : ""}
 
-${plain ? "" : "Make it look real: ink sprayed onto the edges of many thin stacked pages, so the fine page lines show through the colour, with a slight sheen.\n\n"}Layout: THREE tall upright strips side by side in the centre of the image, all exactly the same width and the same height, touching each other with a straight, clean vertical join between them and no gap:
+${plain ? "" : k === "lineart" ? "Make it look real: fine lines printed onto the edges of many thin stacked pages, so the page lines show through the drawing.\n\n" : "Make it look real: ink sprayed onto the edges of many thin stacked pages, so the fine page lines show through the colour, with a slight sheen.\n\n"}Layout: THREE tall upright strips side by side in the centre of the image, all exactly the same width and the same height, touching each other with a straight, clean vertical join between them and no gap:
 - LEFT strip: the TOP of the pages (the head), seen from above.
 - MIDDLE strip: the FORE-EDGE, the side opposite the spine.
 - RIGHT strip: the BOTTOM of the pages (the tail), seen from below.
@@ -2869,7 +2873,8 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
           <div class="field"><span class="hint">Sprayed edges</span><div class="seg" id="f-edge" hidden>${[["none", "None"], ["solid", "Solid"], ["ombre", "Ombré"], ["speckle", "Speckled"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${!b.edgeArt && ((b.edges && b.edges.style) || "none") === k}">${l}</button>`).join("")}</div>
             <div class="row"><button type="button" class="btn small primary" id="e-gen">Design with Gemini</button><label class="btn small" for="e-up">${edgeUrl(b) ? "Upload new edges" : "Upload edges"}<input type="file" id="e-up" accept="image/*" hidden></label>${b.edgeArt || b.edges ? `<button type="button" class="linkBtn" id="e-del">Remove</button>` : ""}</div>
             ${b.edgeArt ? `<div class="row" style="margin-top:6px"><span class="hint" style="flex:1">Sides of the edges on the picture</span><button type="button" class="btn small" id="e-adj">Adjust the cuts</button></div>` : ""}
-            <div id="e-prompt" hidden><div class="seg" id="e-kind" style="margin:6px 0">${[["solid", "Solid colour"], ["gradient", "Gradient"], ["foil", "Shiny foil"], ["illustration", "Illustration"], ["pattern", "Pattern"], ["plain", "Plain paper"]].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${edgeKind() === k}">${l}</button>`).join("")}</div>
+            <div id="e-prompt" hidden><div class="seg" id="e-kind" style="margin:6px 0">${[["solid", "Solid colour"], ["gradient", "Gradient"], ["foil", "Shiny foil"], ["illustration", "Illustration"], ["pattern", "Pattern"], ["lineart", "Drawn on plain pages"], ["plain", "Plain paper"]].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${edgeKind() === k}">${l}</button>`).join("")}</div>
+              <div class="seg" id="e-scope" style="margin:0 0 6px">${[["front", "Front edge only"], ["all", "All sides"]].map(([k, l]) => `<button type="button" data-v="${k}" aria-pressed="${edgeScope() === k}">${l}</button>`).join("")}</div>
               <div id="e-gemini"><p class="hint">In Gemini: attach this book's cover, paste the prompt, then upload the picture here.</p>
               <textarea class="input" id="e-text" rows="7" readonly spellcheck="false"></textarea>
               <div class="row" style="margin-top:6px"><button type="button" class="btn small primary" id="e-copy">Copy prompt</button></div></div></div>
@@ -2963,7 +2968,9 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       screenMeasure(view()).then(() => { if (!look.isConnected) return; sText.value = spinePrompt(view()); wText.value = wrapText(); eText.value = edgePrompt(view(), edgeKind()); });
       look.querySelector("#e-gen").onclick = () => { const pp = look.querySelector("#e-prompt"); pp.hidden = !pp.hidden; if (!pp.hidden) eText.value = edgePrompt(view(), edgeKind()); };
       // v580: Solid colour / Illustration / Pattern change the prompt; Plain paper takes the edges off (normal pages, no picture)
-      const kindShow = () => { const k = edgeKind(); look.querySelectorAll("#e-kind button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === k))); eText.value = edgePrompt(view(), k); };
+      const kindShow = () => { const k = edgeKind(), sc = edgeScope(); look.querySelectorAll("#e-kind button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === k)));
+        look.querySelectorAll("#e-scope button").forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.v === sc))); look.querySelector("#e-scope").hidden = k === "plain"; eText.value = edgePrompt(view(), k); };
+      look.querySelectorAll("#e-scope button").forEach((btn) => (btn.onclick = () => { try { localStorage.setItem("shelf.edgeScope", btn.dataset.v); } catch (e) { /* private mode */ } kindShow(); }));
       look.querySelectorAll("#e-kind button").forEach((btn) => (btn.onclick = () => {
         try { localStorage.setItem("shelf.edgeKind", btn.dataset.v); } catch (e) { /* private mode */ }
         kindShow();
