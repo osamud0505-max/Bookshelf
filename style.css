@@ -3617,6 +3617,19 @@ html[data-bdk="closet"] .searchBox .input::placeholder { text-indent: .25em; }
 .prHeartsLit { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
 .prHeartHits { position: absolute; left: 0; top: 0; right: 0; height: 0; z-index: 4; }
 .prHeartHit { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; border-radius: 40%; -webkit-tap-highlight-color: transparent; }
+/* v614 (osamu: "this is for the cabin"): every bit of Cozy cabin lettering is Christmas Mallow (fonts/christmas-mallow.woff2,
+   Yoga Letter, freeware for non-commercial use). The file's letters were drawn ~3x too big and below its baseline, so the
+   copy here is scaled and lifted (capitals .72em, balanced line box). It has letters only: digits and punctuation fall
+   back to Fredoka, the nearest round shape. Title colour unchanged. */
+@font-face { font-family: 'Christmas Mallow'; src: url(fonts/christmas-mallow.woff2) format("woff2"); font-display: swap; }
+html[data-bdk="cabinNight"] { --uFont: 'Christmas Mallow', 'Fredoka', system-ui, sans-serif; --uSmallFont: 'Christmas Mallow', 'Fredoka', system-ui, sans-serif;
+  --uW: 400; --uFs: .92rem; --uLs: .02em; --uSmallW: 400; --uSmallFs: .98rem; --uSmallStyle: normal; }
+html[data-bdk="cabinNight"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Christmas Mallow', 'Fredoka', system-ui, sans-serif !important;
+  font-weight: 400 !important; font-style: normal !important; letter-spacing: .02em !important; }
+html[data-bdk="cabinNight"] .header .title { font-size: clamp(2.3rem, 10vw, 3.2rem); line-height: 1.1; }
+html[data-bdk="cabinNight"] .sectionTitle { font-size: 1.7rem; }
+html[data-bdk="cabinNight"] :is(.title, .sectionTitle) { padding-block: .2em .24em; margin-block: -.2em -.24em; }
+html[data-bdk="cabinNight"] .searchBox .input { font-weight: 400; }
 /* ---- v569 Monster High: each girl's room has its own lettering (osamu picked from their font list), and NO black outline
    on any title (osamu). Titles are her neon: one even pale fill tinted her colour (v475: no bands across letters) with a
    thin edge and a soft glow in her colour drawn by the data-text copy behind; no dark stroke, no stacked shadows.
