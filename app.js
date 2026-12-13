@@ -1764,7 +1764,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       if (!anim3) anim3 = requestAnimationFrame(step3);
     }
     const putBack = () => { if (pick >= 0) pick3(-1); };
-    // v598 (osamu): finding a book with the search slides this row until the book is in the middle, then takes it out on its
+    // v602 (osamu): finding a book with the search slides this row until the book is in the middle, then takes it out on its
     // own; the phone's back button puts a floating book back (see backStep)
     root._lifted = () => pick >= 0;
     root._putBack = putBack;
@@ -2155,9 +2155,10 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       const DOMINO = (1.5 * Math.PI) / 180;
       for (let i = 0; i < count; i++) if (leanOnLean(i) && leanLeft[i]) leanAng[i] = Math.max(leanA0(i), leanA(i - 1) + DOMINO);
       for (let i = count - 1; i >= 0; i--) if (leanOnLean(i) && !leanLeft[i]) leanAng[i] = Math.max(leanA0(i), leanA(i + 1) + DOMINO);
-      const leanFoot = (i) => {
-        const p = leanA(i) * (1 - opens[i]), h_ = dm[i].h, j = leanLeft[i] ? i - 1 : i + 1;
-        if (leanOnLean(i)) {
+      // where a leaning book's foot sits (how far from its place in the row) when it rests on book j at angle p
+      const footOn = (i, j, p) => {
+        const h_ = dm[i].h, ok = j >= 0 && j < count && dm[j];
+        if (ok && isLean(j) && leanLeft[j] === leanLeft[i]) {
           // the neighbour's side facing this book starts at its raised bottom corner (yb above the shelf) and runs up at its own
           // angle; this book's side runs up from its foot at its angle. The gap between them changes evenly with height, so they
           // touch at one end of the stretch both sides share: at the neighbour's corner, or at the top of the shorter book
@@ -2166,14 +2167,37 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
           return Math.max(0, F - 1);
         }
         let hn = h_;
-        if (j >= 0 && j < count && dm[j]) hn = groupOf.has(j) ? groupHeight(groupOf.get(j)) : poses[j] === "lean" ? dm[j].h * Math.cos(leanA(j) * (1 - opens[j])) : dm[j].h;
+        if (ok) hn = groupOf.has(j) ? groupHeight(groupOf.get(j)) : poses[j] === "lean" ? dm[j].h * Math.cos(leanA(j) * (1 - opens[j])) : dm[j].h;
         return Math.min(h_ * Math.sin(p), Math.max(0, hn - 2) * Math.tan(p));
+      };
+      // v602 (osamu's video: a book went straight through another): when the book a leaning book rests on is taken out, it first
+      // slides straight out towards you, rising only as much as keeps its foot above the shelf's front edge (books3d bearer).
+      // While it does, the leaning book is pushed a little more upright by it, just enough that the rising book's top never cuts
+      // into it; once the taken book is clear and the row closes up, the leaning book tips over onto the next book along
+      const BEAR_TIP = 0.45, bearU = (L) => { const t = Math.max(0, Math.min(1, L / 0.4)); return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; };
+      const bearClear = (j) => dm[j].w + H * 0.05;
+      const leanFoot = (i) => {
+        const p = leanA(i) * (1 - opens[i]), j = leanLeft[i] ? i - 1 : i + 1;
+        const f0 = footOn(i, j, p);
+        const L = is3dMode && j >= 0 && j < count && dm[j] && !groupOf.has(j) ? op3[j] || 0 : 0;
+        if (L <= 0) return f0;
+        const dy = BEAR_TIP * bearClear(j) * bearU(L) + 3, h_ = dm[i].h;
+        const pj = isLean(j) ? leanA(j) * (1 - opens[j]) : 0, topJ = isLean(j) ? base[j] * Math.sin(pj) + dm[j].h * Math.cos(pj) : dm[j].h;
+        const yc = Math.min(topJ, h_ * Math.cos(p));
+        const tq = topJ <= h_ * Math.cos(p) ? (yc * Math.tan(p)) / (yc + dy) : Math.tan(p) - (dy * Math.tan(pj)) / Math.max(1, yc);
+        const q1 = Math.atan(Math.max(0, tq));
+        const j2 = leanLeft[i] ? j - 1 : j + 1;
+        const pF = isLean(j2) && leanLeft[j2] === leanLeft[i] ? Math.max(leanA0(i), leanA(j2) + DOMINO) : leanA0(i);
+        const fF = footOn(i, j2, pF);
+        const t = Math.max(0, Math.min(1, (L - 0.2) / 0.8)), g = t * t * (3 - 2 * t); // = gapK below: the taken book's place closes up
+        leanAng[i] = q1 + (pF - q1) * g;
+        return f0 + (fF - f0) * g;
       };
       function groupHeight(g) { let y = 0; for (let k = g.start; k <= g.end; k++) y += dm[k].d * (1 - opens[k]); return y; }
       const feet = [];
       for (let i = 0; i < count; i++) {
         if (groupOf.has(i)) { const g = groupOf.get(i); widths.push((g.S + PILE_GAP * 2) / g.n + opens[i] * (base[i] + 8)); continue; }
-        if (poses[i] === "lean") { const p = leanA(i) * (1 - opens[i]); feet[i] = leanFoot(i); widths.push(base[i] * Math.cos(p) + feet[i] + 1); continue; }
+        if (poses[i] === "lean") { feet[i] = leanFoot(i); const p = leanA(i) * (1 - opens[i]); widths.push(base[i] * Math.cos(p) + feet[i] + 1); continue; }
         widths.push(base[i]);
       }
       // v469: the row closes up where a book has been taken out, starting just after it has slid clear of its neighbours
@@ -2355,7 +2379,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
           items.push({ id: b.id, h: D_.h, w: D_.w, d: D_.d, base: base[i], open: opens[i], A: [m.a, m.b, m.c, m.d, m.e, m.f],
             ox: base[i] * (isNaN(to[0]) ? 0.5 : to[0]), oy: D_.h * (isNaN(to[1]) ? 0.5 : to[1]),
             rec: parseFloat(slot.style.getPropertyValue("--rec") || 0) * 2, visible: slot.style.visibility !== "hidden" || op3[i] > 0,
-            lift: is3dMode ? op3[i] || 0 : 0, dx: moveDx(b.id, i), dy: moveDy(b.id, i), gapDx: (widths[i] - fullW[i]) / 2, pile: groupOf.has(i), ride: groupOf.has(i) && i < groupOf.get(i).end ? pileRide(D_.d) : 0,
+            lift: is3dMode ? op3[i] || 0 : 0, dx: moveDx(b.id, i), dy: moveDy(b.id, i), gapDx: (widths[i] - fullW[i]) / 2, pile: groupOf.has(i), bearer: !groupOf.has(i) && (isLean(i + 1) && leanLeft[i + 1] || isLean(i - 1) && !leanLeft[i - 1]), ride: groupOf.has(i) && i < groupOf.get(i).end ? pileRide(D_.d) : 0,
             color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor), font: FONTS[fk], wrapUrl: wrapUrl(b), wrap: wrapOf(b), edges: edgesOf(b),
             title: b.title, author: b.author, hard: b.binding !== "paper", spineShape: b.binding !== "paper" && b.spineShape === "square" ? "square" : "round", glossy: b.finish === "glossy", design: design3d(b, D_.h) });
         }
@@ -2652,7 +2676,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     // In the Monster High rooms they sit on their own row under the girls' names. Same pill look as each room's old pills.
     const sTabs = document.getElementById("statusTabs");
     sTabs.hidden = !books.length;
-    // v598 (osamu: "no way to go back to all the shelves"): an "All shelves" pill leads the row whenever a status shelf is showing
+    // v602 (osamu: "no way to go back to all the shelves"): an "All shelves" pill leads the row whenever a status shelf is showing
     const sList = [["all", "All shelves"], ...shelves()], sSig = sList.map(([k, l]) => k + "=" + l).join("|");
     if (sTabs.dataset.sig !== sSig) {
       sTabs.dataset.sig = sSig;
@@ -2684,7 +2708,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       const sec = h(`<section><div class="sectionHead"><h2 class="sectionTitle" data-text="${esc(title)}">${esc(title)}<span class="count" data-text="${list.length}">${list.length}</span></h2></div></section>`);
       // v573 (osamu: "i dont care about the only this shelf button or the little diamond button, just remove them"): neither is
       // shown any more, in any look (SHELF_TOOLS). Lights already hung on a shelf stay as they were.
-      // v598: the "Back to genres" link gave way to the "← All shelves" pill at the front of the status buttons
+      // v602: the "Back to genres" link gave way to the "← All shelves" pill at the front of the status buttons
       if (SHELF_TOOLS && opts.more) { const m = h(`<button class="linkBtn">Only this shelf</button>`); m.onclick = opts.more; sec.firstElementChild.append(m); }
       const sIdx = shelfN;
       if (SHELF_TOOLS) {
@@ -2733,7 +2757,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       e.querySelector("button").onclick = () => openAdd("");
       main.append(e); return;
     }
-    // v598 (osamu): typing in the search no longer swaps the shelves for a "Matches" shelf; the matches drop down under the
+    // v602 (osamu): typing in the search no longer swaps the shelves for a "Matches" shelf; the matches drop down under the
     // search box (renderFind) and picking one shows the book on its own genre shelf and takes it out (showOnShelf)
     renderFind();
     syncBack();
@@ -2763,7 +2787,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
   }
   let sheetGuard = null; // the book page uses this to stop closing with unsaved changes
   // ---------------------------------------------------------------- finding a book, going back
-  // v598 (osamu: "when i search a book i want it to show the shelf the book is in and then pull the book out on its own"):
+  // v602 (osamu: "when i search a book i want it to show the shelf the book is in and then pull the book out on its own"):
   // the matches drop down under the search box; picking one clears the search, scrolls to the book's genre shelf, slides that
   // row until the book is in the middle and takes it out, as if you had tapped it
   const findList = h(`<div class="findList" role="listbox" aria-label="Books on your shelves" hidden></div>`);
@@ -2820,7 +2844,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     if (was !== "all") { render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
   }
 
-  // v598 (osamu: "if i use my phones navigation buttons to go back the app closes"): while you are anywhere but the plain genre
+  // v602 (osamu: "if i use my phones navigation buttons to go back the app closes"): while you are anywhere but the plain genre
   // shelves (a page or menu open, a book out, a search typed, a status shelf), the app keeps one step of browser history in
   // hand; the phone's back button then takes one step back inside the app instead of leaving it. Back home, that step is given
   // back so the next back press leaves the app as usual.
