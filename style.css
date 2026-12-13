@@ -3808,7 +3808,7 @@ html[data-bdk="greenDamask"] { --bimg: url(obj/ui-victorian.webp); --bw: 38px; -
 /* Enchanted forest: moonlit leaves, icon glowing like the fairy dust */
 html[data-bdk="enchanted"] { --bimg: url(obj/ui-forest.webp); --bw: 44px; --bh: 44px; --bink: #ece4ff; --bicofx: drop-shadow(0 0 3px rgba(200,170,255,.9)); --bico: 16px; --bpad: 0; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
 /* Princess closet: pink lacquer hearts set with rhinestones */
-html[data-bdk="closet"] { --bimg: url(obj/ui-closet.webp); --bw: 42px; --bh: 40px; --bink: #ffffff; --bicofx: drop-shadow(0 1px 1px rgba(140,20,80,.6)); --bico: 15px; --bpad: 0 0 4px; --bfx: drop-shadow(0 2px 3px rgba(80,0,40,.45)); }
+html[data-bdk="closet"] { --bimg: url(obj/ui-closet.webp); --bw: 42px; --bh: 40px; --bink: #ffffff; --bicofx: drop-shadow(0 1px 1px rgba(140,20,80,.6)); --bico: 15px; --bpad: 2px 0 0; --bfx: drop-shadow(0 2px 3px rgba(80,0,40,.45)); }  /* v610 (osamu: signs not in the middle): icon sits in the heart's round body, not up in the lobes */
 /* Vampire's lair: black coffins lined with red velvet (v578c, osamu: garnets not very vampire) */
 html[data-bdk="vampireMirror"] { --bimg: url(obj/ui-vampire2.webp); --bw: 34px; --bh: 46px; --bink: #f3d58a; --bicofx: drop-shadow(0 1px 1px #000); --bico: 15px; --bpad: 0 0 3px; --bfx: drop-shadow(0 2px 3px rgba(0,0,0,.7)); }
 /* Monster High Frankie: stitched mint felt patches with silver bolts */
