@@ -323,9 +323,12 @@
     if (!reduce.matches) raf = requestAnimationFrame(loop);
   }
 
+  // v605 (osamu: "change the barbie font to the one I've attached"): the titles are now real text in Starella Script with
+  // a CSS shine (style.css), so the rhinestone pictures and drawn stones are off; the heart lamps below stay
+  const STONE_TITLES = false;
   function scan() {
     if (!on) return;
-    for (const el of document.querySelectorAll(".title, .sectionTitle")) {
+    for (const el of STONE_TITLES ? document.querySelectorAll(".title, .sectionTitle") : []) {
       const pn = picName(el), old = live.get(el);
       if (pn) {
         const key = "pic:" + pn;
