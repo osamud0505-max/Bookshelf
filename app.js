@@ -2808,12 +2808,27 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
 
       // shelf + finish
       const quick = h(`<div class="grid2">
-        <label class="field"><span class="label">Genre shelf</span><select class="input" id="f-genre">${genres().map(([k, l]) => `<option value="${k}" ${genreOf(b) === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
+        <label class="field"><span class="label">Genre shelf</span><select class="input" id="f-genre">${genres().map(([k, l]) => `<option value="${k}" ${genreOf(b) === k ? "selected" : ""}>${esc(l)}</option>`).join("")}<option value="__new">+ New genre…</option></select>
+          <span class="row newGenre" hidden style="flex-wrap:nowrap;margin-top:6px"><input class="input" placeholder="Type a genre" maxlength="40" aria-label="New genre"><button type="button" class="btn small primary">Add</button></span></label>
         <label class="field"><span class="label">Status</span><select class="input" id="f-status">${shelves().map(([k, l]) => `<option value="${k}" ${b.status === k ? "selected" : ""}>${esc(l)}</option>`).join("")}</select></label>
         <div class="field"><span class="label">Cover</span><div class="seg"><button data-v="matte" aria-pressed="${b.finish !== "glossy"}">Matte</button><button data-v="glossy" aria-pressed="${b.finish === "glossy"}">Glossy</button></div></div>
         <div class="field"><span class="label">Binding</span><div class="seg bind"><button data-b="hard" aria-pressed="${b.binding !== "paper"}">Hardcover</button><button data-b="paper" aria-pressed="${b.binding === "paper"}">Paperback</button></div></div></div>`);
       quick.querySelector("#f-status").onchange = (e) => stage({ status: e.target.value });
-      quick.querySelector("#f-genre").onchange = (e) => stage({ genre: e.target.value });
+      // v593 (osamu: "I wanna be able to write a genre that's not in"): the last choice in the list makes a new genre shelf
+      const gSel = quick.querySelector("#f-genre"), gNew = quick.querySelector(".newGenre"), gIn = gNew.querySelector("input");
+      gSel.onchange = (e) => {
+        if (e.target.value !== "__new") { gNew.hidden = true; return stage({ genre: e.target.value }); }
+        gSel.value = genreOf(view()); gNew.hidden = false; gIn.focus();
+      };
+      const addGenre = () => {
+        const name = gIn.value.trim(); if (!name) return gIn.focus();
+        const have = genres().find(([, l]) => l.toLowerCase() === name.toLowerCase());
+        let id = have && have[0];
+        if (!id) { id = "genre_" + Date.now().toString(36); state.settings.customGenres = [...(state.settings.customGenres || []), [id, name]]; save(); }
+        stage({ genre: id });
+      };
+      gNew.querySelector("button").onclick = addGenre;
+      gIn.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); addGenre(); } };
       quick.querySelectorAll(".seg button[data-v]").forEach((btn) => (btn.onclick = () => stage({ finish: btn.dataset.v })));
       quick.querySelectorAll(".seg button[data-b]").forEach((btn) => (btn.onclick = () => stage({ binding: btn.dataset.b })));
       body.append(quick);
