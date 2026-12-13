@@ -768,7 +768,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
     const easeOut = (t) => 1 - Math.pow(1 - t, 3), easeIO = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
     function applyLift(rec, now) {
       const L = rec.lift, A = rec.liftFrom, T = rec.liftTo; if (!A) return;
-      if (A.pile) return applyPileLift(rec, now);
+      if (A.pile || A.bearer) return applyPileLift(rec, now);
       const zK = easeOut(clamp01((L - 0.06) / 0.5)), mK = easeIO(clamp01((L - 0.12) / 0.88)), hold = mK * mK, t = now / 1000;
       // v534 (osamu: the book's bottom got cut by the shelf front while it came out / went back): it rises as fast as it slides
       // forward (yK leads zK), so its foot never dips past the front edge of the shelf floor
@@ -786,7 +786,10 @@ vec2 gLayer(vec3 p, float d, float sz) {
     // rises and turns its cover to you. Putting it back runs the same steps in reverse.
     function applyPileLift(rec, now) {
       const L = rec.lift, A = rec.liftFrom, T = rec.liftTo, t = now / 1000;
-      const u1 = easeIO(clamp01(L / 0.22)), u2 = easeIO(clamp01((L - 0.18) / 0.37)), mK = easeIO(clamp01((L - 0.55) / 0.45)), hold = mK * mK;
+      // v602: a book another book leans on comes out the same way (no books above it, so no first small lift): straight out
+      // first, rising only with the slide, so its top never cuts into the leaning book (app.js leanFoot: bearU, BEAR_TIP)
+      const B = A.bearer && !A.pile;
+      const u1 = B ? 0 : easeIO(clamp01(L / 0.22)), u2 = B ? easeIO(clamp01(L / 0.4)) : easeIO(clamp01((L - 0.18) / 0.37)), mK = B ? easeIO(clamp01((L - 0.35) / 0.65)) : easeIO(clamp01((L - 0.55) / 0.45)), hold = mK * mK;
       // it rises as it comes forward (0.45 of the way out: eye height over camera distance on a phone), so its front never dips past the shelf's front edge;
       // the books above ride up by the same amount (app.js) so it never cuts into them
       const y0 = A.p.y + (A.ride ? A.ride * u1 : 0) + A.clear * 0.45 * u2, z0 = A.p.z + A.clear * u2; // 0.45 = PILE_TIP in app.js
@@ -973,7 +976,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
             // where it floats: a short way out past the shelf's front edge, its foot held just above the floor line on screen
             const yaw = LIFT_YAW, zT = H * 0.2, zFoot = zT + (it.w / 2) * Math.sin(yaw) + (it.d / 2) * Math.cos(yaw), want = H * 0.08;
             const yT = eyeY - (eyeY - want) * (Dc - zFoot) / Dc;
-            rec.liftFrom = { p: p0, q: q0, pile: !!it.pile, ride: it.ride || 0, clear: (rec.box ? rec.box.depth : it.w) + H * 0.05 };
+            rec.liftFrom = { p: p0, q: q0, pile: !!it.pile, bearer: !!it.bearer, ride: it.ride || 0, clear: (rec.box ? rec.box.depth : it.w) + H * 0.05 };
             // held at exactly its size on the shelf (osamu): nearer to you, the perspective growth taken back out
             rec.liftTo = { x: viewW / 2, y: Math.max(H * 0.04, yT), z: zT, H, s: (Dc - zT) / Dc };
             applyLift(rec, performance.now());
