@@ -1758,11 +1758,26 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       if (i >= count || (i >= 0 && !books[i])) return; // v473 (osamu): books lying in a pile lift out too
       pick = i; userMoved = true; follow3 = false;
       if (i >= 0) liftMemory.set(key, books[i].id); else liftMemory.delete(key);
+      syncBack();
       if (i >= 0 && window.Books3D && window.Books3D.spin) window.Books3D.spin.set(books[i].id, { yaw: 0, pitch: 0, live: false }); // a new lift starts facing you
       if (matchMedia("(prefers-reduced-motion: reduce)").matches) { for (let j = 0; j < count; j++) { op3[j] = j === pick ? 1 : 0; tw3[j] = null; } layout(); return; }
       if (!anim3) anim3 = requestAnimationFrame(step3);
     }
     const putBack = () => { if (pick >= 0) pick3(-1); };
+    // v598 (osamu): finding a book with the search slides this row until the book is in the middle, then takes it out on its
+    // own; the phone's back button puts a floating book back (see backStep)
+    root._lifted = () => pick >= 0;
+    root._putBack = putBack;
+    root._showBook = (id) => {
+      const i = books.findIndex((b) => b.id === id);
+      if (i < 0) return;
+      if (!is3dMode) { goTo(i); return; }
+      if (pick >= 0 && pick !== i) putBack();
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const p = bookPos[i];
+      if (p) scroller.scrollTo({ left: Math.max(0, scroller.scrollLeft + p.c - viewW / 2), behavior: reduce ? "auto" : "smooth" });
+      setTimeout(() => { if (root.isConnected) { pick3(i); syncBack(); } }, p && !reduce ? 450 : 0);
+    };
     // the floating book: tap it for its page, drag it to turn it (v542), flick it down (or tap the shelf beside it) to put it back. Its box comes back from the 3D frame, so the touch area matches the book wherever it is drawn
     const liftHit = h(`<button type="button" class="liftHit" hidden aria-label="Open book"></button>`);
     if (is3dMode) {
@@ -2603,7 +2618,6 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     const readThisYear = books.filter((b) => b.status === "read" && (b.finishedOn || "").startsWith(year)).length;
     document.getElementById("stats").textContent = `${books.length} ${books.length === 1 ? "book" : "books"} · ${readThisYear} read in ${year}`;
 
-    const q = state.filter.trim().toLowerCase();
     const tabs = document.getElementById("tabs");
     // v577 (osamu): the reading-status pills (All / Reading / To read / Read) are gone from every look, so the shelves always
     // show everything, grouped by status. In the Monster High rooms the pill row instead names the girls: tap one to move
@@ -2611,7 +2625,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     if (state.shelf !== "all" && !shelves().some((x) => x[0] === state.shelf)) state.shelf = "all";
     const here = lookId(), mhKeys = Object.keys(D.LOOKS).filter((k) => /^mh[A-Z]/.test(k));
     const inMH = mhKeys.includes(here);
-    tabs.hidden = !inMH || !!q;
+    tabs.hidden = !inMH;
     tabs.classList.toggle("mhGirls", inMH);
     if (inMH) {
       const same = tabs.children.length === mhKeys.length && mhKeys.every((k, i) => tabs.children[i].dataset.look === k);
@@ -2637,11 +2651,18 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     // the shelf. Tapping one shows that shelf alone; tapping it again (or "Back to genres") goes back to the genre shelves.
     // In the Monster High rooms they sit on their own row under the girls' names. Same pill look as each room's old pills.
     const sTabs = document.getElementById("statusTabs");
-    sTabs.hidden = !!q || !books.length;
-    const sList = shelves(), sSig = sList.map(([k, l]) => k + "=" + l).join("|");
+    sTabs.hidden = !books.length;
+    // v598 (osamu: "no way to go back to all the shelves"): an "All shelves" pill leads the row whenever a status shelf is showing
+    const sList = [["all", "All shelves"], ...shelves()], sSig = sList.map(([k, l]) => k + "=" + l).join("|");
     if (sTabs.dataset.sig !== sSig) {
       sTabs.dataset.sig = sSig;
       sTabs.replaceChildren(...sList.map(([k, l]) => {
+        if (k === "all") {
+          const t = h(`<button type="button" class="tab statusTab allTab" aria-pressed="false">← ${esc(l)}</button>`);
+          t.dataset.shelf = k;
+          t.onclick = () => goHome();
+          return t;
+        }
         const t = h(`<button type="button" class="tab statusTab" aria-pressed="false">${esc(l)}<span class="count"></span></button>`);
         t.dataset.shelf = k;
         t.onclick = () => { state.shelf = state.shelf === k ? "all" : k; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
@@ -2650,6 +2671,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     }
     [...sTabs.children].forEach((t) => {
       const k = t.dataset.shelf, n = books.filter((b) => b.status === k).length, on = String(state.shelf === k);
+      if (k === "all") { t.hidden = state.shelf === "all"; return; }
       if (t.getAttribute("aria-pressed") !== on) t.setAttribute("aria-pressed", on);
       const c = t.querySelector(".count"); if (c.textContent !== String(n)) c.textContent = String(n);
     });
@@ -2662,7 +2684,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       const sec = h(`<section><div class="sectionHead"><h2 class="sectionTitle" data-text="${esc(title)}">${esc(title)}<span class="count" data-text="${list.length}">${list.length}</span></h2></div></section>`);
       // v573 (osamu: "i dont care about the only this shelf button or the little diamond button, just remove them"): neither is
       // shown any more, in any look (SHELF_TOOLS). Lights already hung on a shelf stay as they were.
-      if (opts.back) { const m = h(`<button class="linkBtn backBtn">Back to genres</button>`); m.onclick = () => { state.shelf = "all"; render(); }; sec.firstElementChild.append(m); }
+      // v598: the "Back to genres" link gave way to the "← All shelves" pill at the front of the status buttons
       if (SHELF_TOOLS && opts.more) { const m = h(`<button class="linkBtn">Only this shelf</button>`); m.onclick = opts.more; sec.firstElementChild.append(m); }
       const sIdx = shelfN;
       if (SHELF_TOOLS) {
@@ -2711,16 +2733,10 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       e.querySelector("button").onclick = () => openAdd("");
       main.append(e); return;
     }
-    if (q) {
-      const matches = books.filter((b) => b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q));
-      if (matches.length) section("search:" + q, `Matches for “${state.filter.trim()}”`, matches);
-      else {
-        const e = h(`<div class="empty"><p>Nothing on your shelves matches “${esc(state.filter.trim())}”.</p><button class="btn">Search all books to add it</button></div>`);
-        e.querySelector("button").onclick = () => openAdd(state.filter.trim());
-        main.append(e);
-      }
-      return;
-    }
+    // v598 (osamu): typing in the search no longer swaps the shelves for a "Matches" shelf; the matches drop down under the
+    // search box (renderFind) and picking one shows the book on its own genre shelf and takes it out (showOnShelf)
+    renderFind();
+    syncBack();
     if (state.shelf === "all") {
       // the main page: one shelf per genre that has books (genre shelves you made show even while empty)
       const custom = new Set((state.settings.customGenres || []).map(([k]) => k));
@@ -2743,14 +2759,104 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     el.classList.remove("closing"); scrim.classList.remove("closing");
     openSheet = el; el.hidden = false; scrim.hidden = false; el.scrollTop = 0;
     document.body.style.overflow = "hidden"; document.body.classList.add("sheetOpen");
+    syncBack();
   }
   let sheetGuard = null; // the book page uses this to stop closing with unsaved changes
+  // ---------------------------------------------------------------- finding a book, going back
+  // v598 (osamu: "when i search a book i want it to show the shelf the book is in and then pull the book out on its own"):
+  // the matches drop down under the search box; picking one clears the search, scrolls to the book's genre shelf, slides that
+  // row until the book is in the middle and takes it out, as if you had tapped it
+  const findList = h(`<div class="findList" role="listbox" aria-label="Books on your shelves" hidden></div>`);
+  document.querySelector(".searchBox").append(findList);
+  function findMatches() {
+    const q = state.filter.trim().toLowerCase();
+    if (!q) return [];
+    const starts = (b) => (b.title.toLowerCase().startsWith(q) ? 0 : 1);
+    return state.books.filter((b) => b.title.toLowerCase().includes(q) || (b.author || "").toLowerCase().includes(q)).sort((a, b) => starts(a) - starts(b));
+  }
+  function renderFind() {
+    const q = state.filter.trim();
+    if (!q) { findList.hidden = true; findList.replaceChildren(); return; }
+    const gl = new Map(genres()), m = findMatches();
+    findList.replaceChildren();
+    for (const b of m.slice(0, 8)) {
+      const r = h(`<button type="button" class="findRow" role="option"><span class="fT">${esc(b.title)}</span><span class="fA">${esc([b.author, gl.get(genreOf(b))].filter(Boolean).join(" · "))}</span></button>`);
+      r.onclick = () => showOnShelf(b.id);
+      findList.append(r);
+    }
+    if (!m.length) {
+      const e = h(`<div class="findNone"><p>Nothing on your shelves matches “${esc(q)}”.</p><button type="button" class="btn">Search all books to add it</button></div>`);
+      e.querySelector("button").onclick = () => { const t = q; clearFind(); openAdd(t); };
+      findList.append(e);
+    }
+    findList.hidden = false;
+  }
+  function clearFind() { clearTimeout(ft); state.filter = ""; filter.value = ""; renderFind(); syncBack(); }
+  const shelfRootOf = (key) => [...main.querySelectorAll(".shelf")].find((s) => s.dataset.key === key);
+  function showOnShelf(id) {
+    const b = state.books.find((x) => x.id === id); if (!b) return;
+    clearFind(); filter.blur();
+    if (state.shelf !== "all") { state.shelf = "all"; render(); }
+    // put back any book that is already out on another shelf
+    main.querySelectorAll(".shelf").forEach((s) => { if (s.dataset.key !== "genre:" + genreOf(b) && s._lifted && s._lifted()) s._putBack(); });
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // wait for the keyboard to close (the screen changes size), scroll the shelf into the middle, then take the book out
+    setTimeout(() => {
+      const root = shelfRootOf("genre:" + genreOf(b)); if (!root) return;
+      (root.closest("section") || root).scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+      let last = -1, still = 0, n = 0;
+      const wait = () => {
+        const y = scrollY;
+        still = Math.abs(y - last) < 1 ? still + 1 : 0; last = y; n++;
+        if (still >= 6 || n > 90) { const r = shelfRootOf("genre:" + genreOf(b)); if (r && r._showBook) r._showBook(id); return; }
+        requestAnimationFrame(wait);
+      };
+      requestAnimationFrame(wait);
+    }, document.activeElement === filter || matchMedia("(pointer: coarse)").matches ? 300 : 0);
+  }
+  function goHome() {
+    const was = state.shelf;
+    state.shelf = "all"; clearFind();
+    if (was !== "all") { render(); window.scrollTo({ top: 0, behavior: "smooth" }); }
+  }
+
+  // v598 (osamu: "if i use my phones navigation buttons to go back the app closes"): while you are anywhere but the plain genre
+  // shelves (a page or menu open, a book out, a search typed, a status shelf), the app keeps one step of browser history in
+  // hand; the phone's back button then takes one step back inside the app instead of leaving it. Back home, that step is given
+  // back so the next back press leaves the app as usual.
+  let backArmed = false, backIgnore = false, backT = 0;
+  if (history.state && history.state.shelfBack) history.replaceState(null, ""); // reloaded while a step was held
+  const liftedShelves = () => [...main.querySelectorAll(".shelf")].filter((s) => s._lifted && s._lifted());
+  const atHome = () => !openSheet && !state.filter.trim() && state.shelf === "all" && !liftedShelves().length;
+  function syncBack() {
+    clearTimeout(backT);
+    backT = setTimeout(() => {
+      if (backIgnore) return; // a step being given back; popstate syncs again
+      const home = atHome();
+      if (!home && !backArmed) { history.pushState({ shelfBack: 1 }, ""); backArmed = true; }
+      else if (home && backArmed) { backArmed = false; backIgnore = true; history.back(); }
+    }, 80);
+  }
+  function backStep() {
+    if (openSheet) { closeSheet(); return; }
+    const up = liftedShelves(); if (up.length) { up.forEach((s) => s._putBack()); return; }
+    if (state.filter.trim()) { clearFind(); return; }
+    if (state.shelf !== "all") goHome();
+  }
+  addEventListener("popstate", () => {
+    if (backIgnore) { backIgnore = false; syncBack(); return; }
+    backArmed = false;
+    backStep();
+    syncBack();
+  });
+
   function closeSheet(force) {
     if (!openSheet) return;
     if (force !== true && sheetGuard && !sheetGuard()) return;
     sheetGuard = null; localUndo = null; redrawOpen = null; setTimeout(refreshUndo, 0);
     // slide the sheet away and fade the dimming, then tidy up
     const el = openSheet; openSheet = null;
+    syncBack();
     el.classList.add("closing"); scrim.classList.add("closing");
     setTimeout(() => {
       el.classList.remove("closing"); scrim.classList.remove("closing");
@@ -3499,7 +3605,14 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
   document.getElementById("customizeBtn").onclick = openCustomize;
   const filter = document.getElementById("filter");
   let ft = 0;
-  filter.oninput = () => { clearTimeout(ft); ft = setTimeout(() => { state.filter = filter.value; render(); }, 150); };
+  filter.oninput = () => { clearTimeout(ft); ft = setTimeout(() => { state.filter = filter.value; renderFind(); syncBack(); }, 120); };
+  filter.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); clearTimeout(ft); state.filter = filter.value; const m = findMatches(); if (m.length) showOnShelf(m[0].id); }
+    else if (e.key === "Escape") { clearFind(); }
+  });
+  // a tap anywhere outside the search box closes the list of matches (the words you typed stay, tap the box to see it again)
+  document.addEventListener("pointerdown", (e) => { if (!e.target.closest(".searchBox")) findList.hidden = true; }, { passive: true });
+  filter.addEventListener("focus", () => { if (state.filter.trim()) renderFind(); });
 
   load();
   lastSnap = snapOf();
