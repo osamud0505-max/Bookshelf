@@ -1734,6 +1734,8 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     // row, 1 floating in front of the shelf), run on a clock so it takes the same time on every phone; books3d.js and layout()
     // shape it into the slide out, the rise and turn, and the row closing up behind it
     const LIFT_MS = 560, DROP_MS = 480;
+    const PULL = 0.35, PULL_PILE = 0.55, heldIds = new Set(); // v603: books pulled out to be moved (until they are back in)
+    const isHeld = (i) => !!(books[i] && heldIds.has(books[i].id));
     function step3(now) {
       let moving = false;
       // v551 (osamu: switching books, the two passed through each other in front of the shelf): the new book waits until the
@@ -1741,14 +1743,18 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       let away = 0;
       for (let j = 0; j < count; j++) if (j !== pick && (op3[j] || 0) > away) away = op3[j];
       for (let i = 0; i < count; i++) {
-        const target = i === pick ? 1 : moveDrag && i === moveDrag.i ? MOVE_LIFT : 0, v = op3[i] || 0;
+        // v603 (osamu: a book being moved went through the others "like they're not real"): the held book is pulled straight out
+        // in front of the row (to the point where a lift would start to turn: PULL_PILE for a pile book, which first lifts the
+        // books above it, else PULL), carried along in front of the others, and pushed back in where you let go
+        const target = i === pick ? 1 : moveDrag && i === moveDrag.i ? (lyingAt(i) ? PULL_PILE : PULL) : 0, v = op3[i] || 0;
+        if (v === 0 && !tw3[i] && target === 0 && books[i]) heldIds.delete(books[i].id);
         if (v === target && !tw3[i]) continue;
         if (i === pick && v < 0.05 && away > 0.3) { tw3[i] = null; moving = true; continue; }
         let t = tw3[i];
         if (!t || t.to !== target) t = tw3[i] = { from: v, to: target, t0: now, dur: (target ? LIFT_MS : DROP_MS) * Math.abs(target - v) };
         const k = t.dur > 0 ? Math.min(1, (now - t.t0) / t.dur) : 1;
         op3[i] = t.from + (t.to - t.from) * k;
-        if (k >= 1) { op3[i] = target; tw3[i] = null; } else moving = true;
+        if (k >= 1) { op3[i] = target; tw3[i] = null; if (!target && books[i]) heldIds.delete(books[i].id); } else moving = true;
       }
       layout();
       anim3 = moving ? requestAnimationFrame(step3) : 0;
@@ -2189,7 +2195,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
         const j2 = leanLeft[i] ? j - 1 : j + 1;
         const pF = isLean(j2) && leanLeft[j2] === leanLeft[i] ? Math.max(leanA0(i), leanA(j2) + DOMINO) : leanA0(i);
         const fF = footOn(i, j2, pF);
-        const t = Math.max(0, Math.min(1, (L - 0.2) / 0.8)), g = t * t * (3 - 2 * t); // = gapK below: the taken book's place closes up
+        const t = isHeld(j) ? 0 : Math.max(0, Math.min(1, (L - 0.2) / 0.8)), g = t * t * (3 - 2 * t); // = gapK below: the taken book's place closes up
         leanAng[i] = q1 + (pF - q1) * g;
         return f0 + (fF - f0) * g;
       };
@@ -2205,7 +2211,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       const pileSettle = (L) => { const t = Math.max(0, Math.min(1, (L - 0.55) / 0.45)); return t * t * (3 - 2 * t); };
       const easeIO3 = (t) => t * t * (3 - 2 * t), pileRide = (d) => d * 0.12 + H * 0.012, PILE_TIP = 0.45; // PILE_TIP: same as books3d (rise per unit slid out = eye height / camera distance on a phone)
       const fullW = widths.slice();
-      if (is3dMode) for (let i = 0; i < count; i++) if (op3[i] > 0 && !groupOf.has(i)) widths[i] *= 1 - gapK(op3[i]);
+      if (is3dMode) for (let i = 0; i < count; i++) if (op3[i] > 0 && !groupOf.has(i) && !isHeld(i)) widths[i] *= 1 - gapK(op3[i]); // a book held to be moved keeps its place open
       const ornW = (o) => (onPile.has(o) ? 0 : o.w);
       // the row stays put; it only slides when it is wider than the screen
       const fl = Math.floor(f);
@@ -2255,7 +2261,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
         if (sh) sh.style.visibility = slot.style.visibility;
         if (!vis && !groupOf.has(i)) continue;
         slot.style.width = base[i] + "px";
-        slot.classList.toggle("lifted", is3dMode && op3[i] > 0.3); // v469: its empty place in the row takes no taps
+        slot.classList.toggle("lifted", is3dMode && op3[i] > 0.3 && !isHeld(i)); // v469: its empty place in the row takes no taps
         const pose = poses[i], open = opens[i];
         if (groupOf.has(i)) {
           // in a pile: lying on the books below it; while it is chosen it stands up beside the pile and turns its cover to you
@@ -2379,7 +2385,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
           items.push({ id: b.id, h: D_.h, w: D_.w, d: D_.d, base: base[i], open: opens[i], A: [m.a, m.b, m.c, m.d, m.e, m.f],
             ox: base[i] * (isNaN(to[0]) ? 0.5 : to[0]), oy: D_.h * (isNaN(to[1]) ? 0.5 : to[1]),
             rec: parseFloat(slot.style.getPropertyValue("--rec") || 0) * 2, visible: slot.style.visibility !== "hidden" || op3[i] > 0,
-            lift: is3dMode ? op3[i] || 0 : 0, dx: moveDx(b.id, i), dy: moveDy(b.id, i), gapDx: (widths[i] - fullW[i]) / 2, pile: groupOf.has(i), bearer: !groupOf.has(i) && (isLean(i + 1) && leanLeft[i + 1] || isLean(i - 1) && !leanLeft[i - 1]), ride: groupOf.has(i) && i < groupOf.get(i).end ? pileRide(D_.d) : 0,
+            lift: is3dMode ? op3[i] || 0 : 0, dx: moveDx(b.id, i), dy: moveDy(b.id, i), gapDx: (widths[i] - fullW[i]) / 2, pile: groupOf.has(i), held: isHeld(i), bearer: !groupOf.has(i) && (isLean(i + 1) && leanLeft[i + 1] || isLean(i - 1) && !leanLeft[i - 1]), ride: groupOf.has(i) && i < groupOf.get(i).end ? pileRide(D_.d) : 0,
             color: b.spineColor, spineUrl: spineUrl(b), coverUrl: b.coverUrl || null, ink: spineInk(b.spineColor), font: FONTS[fk], wrapUrl: wrapUrl(b), wrap: wrapOf(b), edges: edgesOf(b),
             title: b.title, author: b.author, hard: b.binding !== "paper", spineShape: b.binding !== "paper" && b.spineShape === "square" ? "square" : "round", glossy: b.finish === "glossy", design: design3d(b, D_.h) });
         }
@@ -2470,7 +2476,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     // v547 (osamu: "tap and hold on a book to move its order in the shelf"): hold a book still for a moment and it rises a little
     // out of the row; slide your finger and it moves along, the others making room as it passes them; near either end the row
     // scrolls; let go and the new order is kept (for this shelf, and in your library's order everywhere else)
-    const MOVE_LIFT = 0.14, HOLD_MS = 420;
+    const HOLD_MS = 420;
     let holdT = 0, holdAt = null;
     // v548 (osamu: the moving looked bad: books jumped from place to place): the held book follows your finger exactly, and the
     // books it passes glide aside (each starts from where it was drawn and eases into its new place) instead of jumping
@@ -2562,6 +2568,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
           if (pick >= 0) pick3(-1);
           const r = stage.getBoundingClientRect();
           const i0 = holdAt.i, x0 = holdAt.x - r.left, yUp0 = r.bottom - holdAt.y, cy0 = restCy(i0);
+          if (books[i0]) heldIds.add(books[i0].id);
           moveDrag = { i: i0, id: holdAt.id, x: x0, yUp: yUp0, gx: bookPos[i0] ? x0 - restCx(i0) : 0, gy: cy0 == null ? 0 : yUp0 - cy0, raf: 0 }; noTap = true; root.classList.add("moving");
           try { navigator.vibrate && navigator.vibrate(12); } catch (_) {}
           try { slot.setPointerCapture(holdAt.id); } catch (_) {}
