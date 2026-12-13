@@ -1,0 +1,1 @@
+Christmas Mallow font (fonts/christmas-mallow.woff2, from ChristmasMallowDemo-vnwrL.ttf by Yoga Letter, rescaled/lifted to a normal em). Licence: Freeware, Non-Commercial (fontspace.com/christmas-mallow-font-f170771).

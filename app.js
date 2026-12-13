@@ -16,7 +16,7 @@
   // v575 (osamu): each ready-made look's own lettering, [title font, text font] (the same fonts its header and pills use),
   // for its menus and for its name on its tile in the Looks list
   const LOOK_FONTS = {
-    cabin: ["'Cormorant Garamond', Georgia, serif", "'Cormorant Garamond', Georgia, serif"],
+    cabin: ["'Christmas Mallow', 'Fredoka', system-ui, sans-serif", "'Christmas Mallow', 'Fredoka', system-ui, sans-serif"],
     library: ["'Cinzel', Georgia, serif", "'Cinzel', Georgia, serif"],
     loft: ["'Oswald', 'Inter Tight', sans-serif", "'Oswald', 'Inter Tight', sans-serif"],
     starry: ["'DM Serif Display', Georgia, serif", "'DM Serif Display', Georgia, serif"],
