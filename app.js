@@ -1733,7 +1733,9 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
     // v469 (osamu): a tap takes the book out of the row instead of turning it in place. op3[i] is how far along that is (0 in the
     // row, 1 floating in front of the shelf), run on a clock so it takes the same time on every phone; books3d.js and layout()
     // shape it into the slide out, the rise and turn, and the row closing up behind it
-    const LIFT_MS = 560, DROP_MS = 480;
+    // v604 (osamu: picking up and putting down looked choppy, not natural): a little slower, and eased at both ends, so the book
+    // leaves the shelf gently and settles back softly instead of dropping in at full speed and stopping dead
+    const LIFT_MS = 720, DROP_MS = 640, easeLift = (k) => 0.5 - 0.5 * Math.cos(Math.PI * k);
     const PULL = 0.35, PULL_PILE = 0.55, heldIds = new Set(); // v603: books pulled out to be moved (until they are back in)
     const isHeld = (i) => !!(books[i] && heldIds.has(books[i].id));
     function step3(now) {
@@ -1753,7 +1755,7 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
         let t = tw3[i];
         if (!t || t.to !== target) t = tw3[i] = { from: v, to: target, t0: now, dur: (target ? LIFT_MS : DROP_MS) * Math.abs(target - v) };
         const k = t.dur > 0 ? Math.min(1, (now - t.t0) / t.dur) : 1;
-        op3[i] = t.from + (t.to - t.from) * k;
+        op3[i] = t.from + (t.to - t.from) * easeLift(k);
         if (k >= 1) { op3[i] = target; tw3[i] = null; if (!target && books[i]) heldIds.delete(books[i].id); } else moving = true;
       }
       layout();

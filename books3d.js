@@ -972,7 +972,12 @@ vec2 gLayer(vec3 p, float d, float sz) {
           // v595 (osamu's video: "a shadow left behind whenever a book is lifted"): the book held up in front of the shelf threw its
           // real shadow back onto the shelf floor, a dark slanted patch beside the row where no book stands. Like the contact
           // shadow, the cast shadow now goes as soon as the book leaves the floor and comes back when it lands again
-          castsShadow(rec.node, !(rec.lift > 0.001));
+          // v604 (osamu: shadows popping on and off looked choppy): both shadows now fade with the lift instead of switching. The
+          // tight contact shadow at its foot goes over the first bit of the rise, the light's real shadow over the first 40%,
+          // and they come back the same way as the book is set down
+          const sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+          shadowFade(rec.node, 1 - sm(0, 0.4, rec.lift));
+          rec.ctFade = 1 - sm(0, 0.16, rec.lift);
           if (rec.lift > 0.001) {
             rec.node.updateMatrix();
             const rowW = new THREE.Matrix4().multiplyMatrices(rec.outer.matrix, rec.node.matrix), p0 = new THREE.Vector3(), q0 = new THREE.Quaternion(), s0 = new THREE.Vector3();
@@ -984,7 +989,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
             // held at exactly its size on the shelf (osamu): nearer to you, the perspective growth taken back out
             rec.liftTo = { x: viewW / 2, y: Math.max(H * 0.04, yT), z: zT, H, s: (Dc - zT) / Dc };
             applyLift(rec, performance.now());
-            rec.box = null; // no contact shadow at its foot once it is off the floor; the light still throws its real shadow
+            if (rec.ctFade <= 0.001) rec.box = null; // no contact shadow at its foot once it is off the floor
           } else { rec.liftFrom = null; rec.spinC = null; rec.lbox = null; }
           const cover = rec.node.userData.cover;
           // v426 (osamu: a leaning book showed a bare black side, "like there isn't a cover"): the front cover always shows, as on a real book
@@ -1143,7 +1148,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
             }
           }
           for (const [id, rec] of objs) if (!live.has(id)) { scene.remove(rec.mesh); if (rec.fs) scene.remove(rec.fs); if (rec.lt) { scene.remove(rec.lt.light, rec.lt.pool); rec.lt.pool.material.dispose(); } if (rec.lip) { scene.remove(rec.lip.group, rec.lip.pool, rec.lip.cable); if (rec.lip.contact) scene.remove(...rec.lip.contact); } if (rec.gift) scene.remove(rec.gift.group); rec.tex.dispose(); rec.depth.dispose(); rec.mesh.geometry.dispose(); objs.delete(id); } }
-        for (const [id, rec] of books) if (!seen.has(id)) { scene.remove(rec.outer); disposeBook(rec.node); if (rec.soft) rec.soft.forEach((m) => scene.remove(m)); books.delete(id); }
+        for (const [id, rec] of books) if (!seen.has(id)) { scene.remove(rec.outer); disposeBook(rec.node); if (rec.soft) { rec.soft.forEach((m) => scene.remove(m)); rec.soft[0].material.dispose(); } books.delete(id); }
         // shadow catchers: the shelf floor and the wall just behind the deepest book
         { const x0 = -400, x1 = viewW + 400, yt = stageH + top + 400, P = roomGeo.attributes.position;
           // 0,1: floor front edge; 3,2: the corner; 4,5: top of the wall
@@ -1153,7 +1158,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
         // soft grounding the single light can't give: a dark contact shadow on the floor right round each book's foot, and a
         // soft halo on the wall close round its silhouette (osamu's white-shelf reference), a little to the right
         for (const rec of books.values()) {
-          if (!rec.soft) { rec.soft = [new THREE.Mesh(unitPlane, contactMat), new THREE.Mesh(unitPlane, haloMat)]; rec.soft[0].renderOrder = 1; rec.soft[1].renderOrder = 1; scene.add(...rec.soft); }
+          if (!rec.soft) { rec.soft = [new THREE.Mesh(unitPlane, contactMat.clone()), new THREE.Mesh(unitPlane, haloMat)]; rec.soft[0].renderOrder = 1; rec.soft[1].renderOrder = 1; scene.add(...rec.soft); }
           const [ct, hl] = rec.soft, bx = rec.box, vis = rec.outer.visible && bx;
           ct.visible = !!vis; hl.visible = false; // the real light now draws the wall shadow
           if (!vis) continue;
@@ -1161,7 +1166,7 @@ vec2 gLayer(vec3 p, float d, float sz) {
           if (bx.y0 < 4) {
             const cw = bx.lean ? Math.max(8, wx * 0.35) : wx, cx = bx.lean ? bx.foot : (bx.x0 + bx.x1) / 2;
             const dz = bx.lying ? Math.max(8, bx.depth) : bx.depth;
-            ct.visible = true; ct.rotation.set(-Math.PI / 2, 0, 0);
+            ct.visible = true; ct.rotation.set(-Math.PI / 2, 0, 0); ct.material.opacity = contactMat.opacity * (rec.ctFade == null ? 1 : rec.ctFade);
             ct.scale.set(cw + blur * 0.7, dz + blur * 0.7, 1); ct.position.set(cx, 0.3, bx.lying ? -dz / 2 : bx.zc); // a tight dark contact right round the foot
           } else ct.visible = false;
           hl.scale.set(wx + blur * 2.4, bx.y1 - bx.y0 + blur * 2.4, 1);
@@ -1210,14 +1215,28 @@ vec2 gLayer(vec3 p, float d, float sz) {
     live.add(inst);
     return inst;
   }
-  // switches a book's cast shadow off and on, keeping track of which of its parts cast one to begin with
-  function castsShadow(node, on) {
-    if (node.userData.casting === on) return;
-    if (!node.userData.casters) { const list = []; node.traverse((m) => { if (m.isMesh && m.castShadow) list.push(m); }); node.userData.casters = list; }
-    node.userData.casters.forEach((m) => { m.castShadow = on; });
-    node.userData.casting = on;
+  // fades a book's real shadow from the light: k = 1 full, 0 none. In between its parts cast through a depth material that
+  // drops a share k of its points in a fine scattered pattern, which the soft shadow filter blends into an even lighter shadow
+  function shadowFade(node, k) {
+    const ud = node.userData;
+    if (!ud.casters) { const list = []; node.traverse((m) => { if (m.isMesh && m.castShadow) list.push(m); }); ud.casters = list; }
+    if (ud.fadeK === k) return; ud.fadeK = k;
+    const on = k > 0.001, part = on && k < 0.999;
+    if (part && !ud.fadeMat) {
+      // an ordered 4x4 pattern in cells of 2x2 shadow-map texels: the soft filter (6x6 samples, 2 texels apart) then sees every
+      // threshold of it and averages it to an even grey, where a random hash showed as grain on the floor
+      const u = { value: 1 }, m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+      m.onBeforeCompile = (sh) => { sh.uniforms.uFade = u;
+        sh.fragmentShader = "uniform float uFade;\nfloat bayer4(vec2 p) { vec2 q = mod(floor(p), 4.0); float a = mod(q.x, 2.0), b = mod(q.y, 2.0), c = floor(q.x / 2.0), d = floor(q.y / 2.0);\n  float m2 = 2.0 * a + 3.0 * b - 4.0 * a * b; float m4 = 2.0 * c + 3.0 * d - 4.0 * c * d; return (4.0 * m2 + m4 + 0.5) / 16.0; }\n"
+          + sh.fragmentShader.replace("#include <alphatest_fragment>", "if (bayer4(gl_FragCoord.xy * 0.5) > uFade) discard;\n#include <alphatest_fragment>"); };
+      m.customProgramCacheKey = () => "bookFade";
+      ud.fadeMat = m; ud.fadeU = u;
+    }
+    if (part) ud.fadeU.value = k;
+    ud.casters.forEach((m) => { m.castShadow = on; m.customDepthMaterial = part ? ud.fadeMat : undefined; });
   }
   function disposeBook(node) {
+    if (node.userData.fadeMat) node.userData.fadeMat.dispose();
     (node.userData.geos || []).forEach((g) => g.dispose());
     if (node.userData.geos_extra) node.userData.geos_extra.dispose();
     (node.userData.mats || []).forEach((m) => { if (m.userData && m.userData.plain) m.userData.plain.dispose(); });
