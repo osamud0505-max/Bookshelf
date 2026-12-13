@@ -842,7 +842,9 @@ vec2 gLayer(vec3 p, float d, float sz) {
         if (!any) return;
         // about 30 frames a second, reusing the shadows already drawn (the bob is a couple of pixels)
         // while you turn it, its real shadow turns too
-        if (ts - liftLast > 32) { liftLast = ts; frameDirty = true; skipShadows = !spinning(); inst.render(); skipShadows = false; }
+        // v599: while a page is open over the shelf the bob is not redrawn (it kept the phone busy redrawing the whole shelf
+        // 30 times a second behind the page as it opened); it carries on when the page closes
+        if (ts - liftLast > 32 && !document.body.classList.contains("sheetOpen")) { liftLast = ts; frameDirty = true; skipShadows = !spinning(); inst.render(); skipShadows = false; }
         if (onScreen) liftTick();
       });
     }

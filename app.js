@@ -2947,10 +2947,31 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
         try {
           const o = book3dOpts(b, heroBase);
           const sig = JSON.stringify(o);
-          if (!heroB3 || heroB3.dead || heroSig !== sig) { if (heroB3) heroB3.dispose(); heroB3 = window.Books3D.hero(heroBox, o, 0.16); heroSig = sig; }
-          else heroBox.append(heroB3.canvas); // the page was redrawn (a rating, a note): the same book stays, no flicker
-          heroBox.classList.add("is3d"); window.Books3D.sweep(); // books from pages already closed are let go
-          const hb = heroB3; turnTo = (v) => hb.setTurn(v);
+          const make = () => {
+            if (!heroB3 || heroB3.dead || heroSig !== sig) { if (heroB3) heroB3.dispose(); heroB3 = window.Books3D.hero(heroBox, o, 0.16); heroSig = sig; }
+            else heroBox.append(heroB3.canvas); // the page was redrawn (a rating, a note): the same book stays, no flicker
+            window.Books3D.sweep(); // books from pages already closed are let go
+          };
+          heroBox.classList.add("is3d");
+          if (opening) {
+            // v599 (osamu: "look how slow the response to my tap on the book is"): building the 3D book (its paint, its
+            // shaders, reading the picture back) held the page for a long beat on a phone before it could even start to slide
+            // up. The page now slides up at once with the book's place kept, and the 3D book is drawn just after the first
+            // frame, while the page is still sliding
+            const pad = Math.round(o.h * 0.06);
+            const hold = document.createElement("div"); hold.style.cssText = `width:${Math.round(o.w + o.d * 0.6 + pad * 2)}px;height:${Math.round(o.h + pad * 2)}px`;
+            heroBox.append(hold);
+            let want = 0.16;
+            turnTo = (v) => { want = v; if (heroB3 && !heroB3.dead) heroB3.setTurn(v); };
+            afterPaint(() => {
+              if (!heroBox.isConnected || openSheet !== sheet) return;
+              hold.remove();
+              try { make(); if (want !== 0.16) heroB3.setTurn(want); } catch (e) { console.warn("3D book page failed", e); heroBox.classList.remove("is3d"); heroBox.append(bookEl(view() || b, heroBase, 0.16)); }
+            });
+          } else {
+            make();
+            const hb = heroB3; turnTo = (v) => hb.setTurn(v);
+          }
         } catch (e) { console.warn("3D book page failed", e); turnTo = null; }
       }
       if (!turnTo) {
@@ -3203,7 +3224,8 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
         }
         preview.replaceChildren(bookEl(view(), base, 1));
       };
-      drawPreview();
+      // v599: the spine preview sits further down the page; on opening it is drawn once the page has finished sliding up
+      if (opening) afterPaint(() => { if (preview.isConnected && openSheet === sheet) drawPreview(); }, 380); else drawPreview();
       const resetBtn = look.querySelector("#d-reset");
       if (resetBtn) resetBtn.onclick = () => stage({ spineDesign: null, spineText: "", spineFont: null, spineSize: null });
       const thick = look.querySelector("#f-thick");
@@ -3279,9 +3301,13 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       sheet.scrollTop = scroll;
     };
     redrawOpen = draw;
+    let opening = true;
     draw();
     showSheet(sheet);
+    opening = false;
   }
+  /** Run f once the browser has shown the next frame (plus an optional wait), so a page can appear before heavy work. */
+  function afterPaint(f, wait = 0) { requestAnimationFrame(() => setTimeout(f, wait)); }
 
   function openAdd(initial) {
     const sheet = document.getElementById("addSheet");
