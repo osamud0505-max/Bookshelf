@@ -3643,13 +3643,15 @@ html[data-bdk="cabinNight"] .searchBox .input { font-weight: 400; }
 @font-face { font-family: 'MH Lagoona Plain'; src: url(fonts/mh-lagoona-plain.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: 'MH Ghoulia'; src: url(fonts/mh-ghoulia.woff2) format("woff2"); font-display: swap; unicode-range: U+0020-002F, U+003A-007E, U+00A0-017F, U+2010-2027; }
 @font-face { font-family: 'MH Abbey'; src: url(fonts/mh-abbey.woff2) format("woff2"); font-display: swap; }
-html[data-bdk="mhFrankie"] { --mhFont: 'MH Frankie'; --mhTs: .74; --mhUs: 1; --mhSmFam: 'Fredoka', system-ui, sans-serif; }
-html[data-bdk="mhDraculaura"] { --mhFont: 'MH Draculaura'; --mhNum: 'Pirata One'; --mhTs: .86; --mhUs: 1; }
-html[data-bdk="mhClawdeen"] { --mhFont: 'MH Clawdeen'; --mhTs: 1; --mhUs: 1; }
-html[data-bdk="mhCleo"] { --mhFont: 'MH Cleo'; --mhTs: 1; --mhUs: 1; }
-html[data-bdk="mhLagoona"] { --mhFont: 'MH Lagoona'; --mhTs: 1; --mhUs: 1; --mhSmFam: 'MH Lagoona Plain', 'Fredoka', system-ui, sans-serif; }
-html[data-bdk="mhGhoulia"] { --mhFont: 'MH Ghoulia'; --mhNum: 'Rubik Wet Paint'; --mhTs: 1; --mhUs: 1; }
-html[data-bdk="mhAbbey"] { --mhFont: 'MH Abbey'; --mhTs: 1; --mhUs: 1; --mhSmFam: 'Fredoka', system-ui, sans-serif; }
+/* v615 (osamu: "way too zoomed in" next to the cabin): Monster High lettering scaled so its letter heights match the other
+   rooms (titles ~25px capitals on a 390px phone, pills ~9px) */
+html[data-bdk="mhFrankie"] { --mhFont: 'MH Frankie'; --mhTs: .66; --mhUs: .82; --mhSmFam: 'Fredoka', system-ui, sans-serif; }
+html[data-bdk="mhDraculaura"] { --mhFont: 'MH Draculaura'; --mhNum: 'Pirata One'; --mhTs: .71; --mhUs: .8; }
+html[data-bdk="mhClawdeen"] { --mhFont: 'MH Clawdeen'; --mhTs: .69; --mhUs: .8; }
+html[data-bdk="mhCleo"] { --mhFont: 'MH Cleo'; --mhTs: .73; --mhUs: .8; }
+html[data-bdk="mhLagoona"] { --mhFont: 'MH Lagoona'; --mhTs: .92; --mhUs: .85; --mhSmFam: 'MH Lagoona Plain', 'Fredoka', system-ui, sans-serif; }
+html[data-bdk="mhGhoulia"] { --mhFont: 'MH Ghoulia'; --mhNum: 'Rubik Wet Paint'; --mhTs: .77; --mhUs: .8; }
+html[data-bdk="mhAbbey"] { --mhFont: 'MH Abbey'; --mhTs: .79; --mhUs: .85; --mhSmFam: 'Fredoka', system-ui, sans-serif; }
 html[data-mh][data-ui] {
   --mhFam: var(--mhFont), var(--mhNum, 'Fredoka'), 'Fredoka', system-ui, sans-serif;
   --uFont: var(--mhSmFam, var(--mhFam)); --uSmallFont: var(--mhSmFam, var(--mhFam)); --uLs: .03em;
@@ -3961,3 +3963,7 @@ html[data-bdk="galleryWall"] .headerActions .iconBtn svg { stroke-width: 2; }
 .findNone p { margin: 0 0 10px; color: var(--muted-fg); font-size: .9rem; }
 .statusTabs .allTab[hidden] { display: none; }
 .searchBox:has(.findList:not([hidden])) { z-index: 60; }
+/* v616 (osamu: "information I don't need"): no "N books · N read in YEAR" line under the title in any look;
+   v618 (osamu): the header buttons sit under the title, on its left side */
+.header #stats { display: none !important; }
+.header .headerActions { margin-left: 0; }
