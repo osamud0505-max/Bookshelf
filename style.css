@@ -3967,3 +3967,7 @@ html[data-bdk="galleryWall"] .headerActions .iconBtn svg { stroke-width: 2; }
    the header buttons keep their place on the right */
 .header #stats { display: none !important; }
 .header .headerActions { margin-left: auto; }
+/* v617 (osamu: "place the buttons on the side of the text"): the title and the buttons share one row again; a long title
+   wraps between words and app.js fitTitle shrinks it only if one word is still too wide */
+.header { flex-wrap: nowrap !important; align-items: center !important; }
+.header .title, .header .title.long { flex: 1 1 0 !important; min-width: 0; white-space: normal !important; overflow-wrap: normal; line-height: 1.08; }
