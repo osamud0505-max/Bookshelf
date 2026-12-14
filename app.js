@@ -19,7 +19,7 @@
     cabin: ["'Christmas Mallow', 'Fredoka', system-ui, sans-serif", "'Christmas Mallow', 'Fredoka', system-ui, sans-serif"],
     library: ["'Cinzel', Georgia, serif", "'Cinzel', Georgia, serif"],
     loft: ["'Oswald', 'Inter Tight', sans-serif", "'Oswald', 'Inter Tight', sans-serif"],
-    starry: ["'DM Serif Display', Georgia, serif", "'DM Serif Display', Georgia, serif"],
+    starry: ["'Alegro Star', 'DM Serif Display', Georgia, serif", "'Alegro Star', 'DM Serif Display', Georgia, serif"],
     cottage: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
     candle: ["'Abril Fatface', Georgia, serif", "'Cormorant Garamond', Georgia, serif"],
     vampire: ["'Pirata One', Georgia, serif", "'Cormorant Garamond', Georgia, serif"],
