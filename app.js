@@ -20,7 +20,7 @@
     library: ["'Cinzel', Georgia, serif", "'Cinzel', Georgia, serif"],
     loft: ["'Brick Edgie', 'Oswald', 'Inter Tight', sans-serif", "'Brick Edgie', 'Oswald', 'Inter Tight', sans-serif"],
     starry: ["'Alegro Star', 'DM Serif Display', Georgia, serif", "'Alegro Star', 'DM Serif Display', Georgia, serif"],
-    cottage: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
+    cottage: ["'Nuances Affection', 'IM Fell English', Georgia, serif", "'Nuances Affection', 'IM Fell English', Georgia, serif"],
     candle: ["'Abril Fatface', Georgia, serif", "'Cormorant Garamond', Georgia, serif"],
     vampire: ["'Pirata One', Georgia, serif", "'Cormorant Garamond', Georgia, serif"],
     victorian: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
