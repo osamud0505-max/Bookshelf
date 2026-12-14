@@ -3617,6 +3617,20 @@ html[data-bdk="closet"] .searchBox .input::placeholder { text-indent: .25em; }
 .prHeartsLit { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
 .prHeartHits { position: absolute; left: 0; top: 0; right: 0; height: 0; z-index: 4; }
 .prHeartHit { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; border-radius: 40%; -webkit-tap-highlight-color: transparent; }
+/* v631 (osamu: "dark academia"): every bit of Dark academia lettering is Caslon Antique (fonts/caslon-antique(-italic).woff2,
+   A. Carr, freeware), a worn old-press serif. The small lines use its italic like the old book captions. Its lowercase is
+   small for its capitals, so the line box is rebalanced (ascent/descent overrides) to centre words in the pills. Title
+   colour unchanged. */
+@font-face { font-family: 'Caslon Antique'; src: url(fonts/caslon-antique.woff2) format("woff2"); font-display: swap; font-style: normal; ascent-override: 78%; descent-override: 28%; line-gap-override: 0%; }
+@font-face { font-family: 'Caslon Antique'; src: url(fonts/caslon-antique-italic.woff2) format("woff2"); font-display: swap; font-style: italic; ascent-override: 78%; descent-override: 28%; line-gap-override: 0%; }
+html[data-bdk="study"] { --uFont: 'Caslon Antique', 'IM Fell English', Georgia, serif; --uSmallFont: 'Caslon Antique', 'IM Fell English', Georgia, serif;
+  --uW: 400; --uFs: 1.02rem; --uLs: .02em; --uSmallW: 400; --uSmallFs: 1.05rem; --uSmallStyle: italic; }
+html[data-bdk="study"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Caslon Antique', 'IM Fell English', Georgia, serif !important;
+  font-weight: 400 !important; font-style: normal !important; letter-spacing: .01em !important; }
+html[data-bdk="study"] .header .title { font-size: clamp(2.4rem, 10.6vw, 3.2rem); line-height: 1.1; }
+html[data-bdk="study"] .sectionTitle { font-size: 1.75rem; }
+html[data-bdk="study"] :is(.title, .sectionTitle) { padding-block: .2em .26em; margin-block: -.2em -.26em; }
+html[data-bdk="study"] .searchBox .input { font-weight: 400; }
 /* v630 (osamu: "this is for cottage"): every bit of Cottage lettering is Nuances Affection (fonts/nuances-affection.woff2,
    Letterhend Studio demo, free for personal use only), a fine handwritten love-letter script. Its lowercase is small and its
    capitals tall, so sizes are set by the lowercase height and the line box is rebalanced (ascent/descent overrides) so the

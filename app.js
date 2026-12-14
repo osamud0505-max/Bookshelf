@@ -27,7 +27,7 @@
     castle: ["'Cinzel', Georgia, serif", "'Cinzel', Georgia, serif"],
     bordello: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
     forest: ["'Holwyn Dream', 'Cormorant Garamond', Georgia, serif", "'Holwyn Dream', 'Cormorant Garamond', Georgia, serif"],
-    academia: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
+    academia: ["'Caslon Antique', 'IM Fell English', Georgia, serif", "'Caslon Antique', 'IM Fell English', Georgia, serif"],
     teahouse: ["'DM Serif Display', Georgia, serif", "'DM Serif Display', Georgia, serif"],
     witch: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
     closet: ["'Princess Frog', 'Cinzel', Georgia, serif", "'Princess Frog', 'Cinzel', Georgia, serif"],
