@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Shelf</title>
-<link rel="manifest" href="manifest.json?v=4">
+<link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="icon-girl-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icon-girl-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-girl-180.png">
@@ -18,7 +18,32 @@
 </head>
 <body>
 <!-- v437 (osamu): the app opens from black and fades in once the shelves are fully drawn (app.js bootReveal) -->
-<div id="bootVeil" aria-hidden="true" style="position:fixed;inset:0;z-index:99999;background:#0c0b0e;pointer-events:none;opacity:1;transition:opacity .9s ease"></div>
+<div id="bootVeil" aria-hidden="true" style="position:fixed;inset:0;z-index:99999;background:#0c0b0e;pointer-events:none;opacity:1;transition:opacity .9s ease">
+  <!-- v619 (osamu: wanted a cool loading screen): books drop onto a glowing shelf one by one, the last one leans, then they
+       slide away and it starts again until the app is ready -->
+  <style>
+    #bootVeil .ldWrap { position: absolute; left: 50%; top: 50%; width: 190px; height: 150px; transform: translate(-50%, -58%); }
+    #bootVeil .ldShelf { position: absolute; left: 0; right: 0; bottom: 30px; height: 4px; border-radius: 2px; background: linear-gradient(90deg, transparent, #b88a5c 12%, #e8c08a 50%, #b88a5c 88%, transparent); }
+    #bootVeil .ldShelf::after { content: ""; position: absolute; left: 10%; right: 10%; top: 2px; height: 46px; background: radial-gradient(50% 100% at 50% 0, rgba(255,190,120,.28), transparent 70%); }
+    #bootVeil .ldRow { position: absolute; left: 24px; bottom: 34px; display: flex; align-items: flex-end; gap: 3px; animation: ldOut 3.2s cubic-bezier(.5,0,.75,0) infinite; }
+    #bootVeil .ldB { width: var(--w); height: var(--h); border-radius: 3px 3px 2px 2px; background: linear-gradient(90deg, rgba(0,0,0,.28), rgba(255,255,255,.14) 35%, rgba(0,0,0,.05) 60%, rgba(0,0,0,.3)), var(--c);
+      box-shadow: 0 2px 3px rgba(0,0,0,.5); transform-origin: 0 100%; opacity: 0; animation: ldDrop 3.2s infinite; animation-delay: var(--d); }
+    #bootVeil .ldB.lean { animation-name: ldLean; }
+    #bootVeil .ldWord { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font: 600 13px/1 system-ui, sans-serif; letter-spacing: .38em; text-indent: .38em; text-transform: uppercase; color: #e8c08a; opacity: .75; animation: ldPulse 1.6s ease-in-out infinite alternate; }
+    @keyframes ldDrop { 0% { opacity: 0; transform: translateY(-70px); } 8% { opacity: 1; transform: translateY(0); } 11% { transform: translateY(-6px); } 14%, 78% { opacity: 1; transform: translateY(0); } 82%, 100% { opacity: 0; transform: translateY(0); } }
+    @keyframes ldLean { 0% { opacity: 0; transform: translateY(-70px); } 8% { opacity: 1; transform: translateY(0); } 11% { transform: translateY(-6px); } 14% { transform: translateY(0); } 24%, 78% { opacity: 1; transform: rotate(14deg); } 82%, 100% { opacity: 0; transform: rotate(14deg); } }
+    @keyframes ldOut { 0%, 64% { transform: none; opacity: 1; } 80% { transform: translateX(90px); opacity: 0; } 100% { transform: none; opacity: 0; } }
+    @keyframes ldPulse { from { opacity: .45; } to { opacity: .9; } }
+    @media (prefers-reduced-motion: reduce) { #bootVeil .ldRow, #bootVeil .ldB, #bootVeil .ldWord { animation: none; opacity: 1; } }
+  </style>
+  <div class="ldWrap">
+    <div class="ldShelf"></div>
+    <div class="ldRow">
+      <i class="ldB" style="--w:20px;--h:78px;--c:#c9788a;--d:0s"></i><i class="ldB" style="--w:24px;--h:92px;--c:#e3cfa8;--d:.1s"></i><i class="ldB" style="--w:17px;--h:70px;--c:#3f7f86;--d:.2s"></i><i class="ldB" style="--w:22px;--h:86px;--c:#d6a64a;--d:.3s"></i><i class="ldB" style="--w:19px;--h:74px;--c:#7a5288;--d:.4s"></i><i class="ldB lean" style="--w:21px;--h:82px;--c:#a8443e;--d:.5s"></i>
+    </div>
+    <div class="ldWord">Shelf</div>
+  </div>
+</div>
 <script>setTimeout(function () { var v = document.getElementById("bootVeil"); if (v) { v.style.opacity = "0"; setTimeout(function () { v.remove(); }, 1000); } }, 8000); /* never stuck black if the app fails to start */</script>
 <div id="backdrop" aria-hidden="true"></div>
 <div class="page">
