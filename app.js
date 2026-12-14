@@ -26,7 +26,7 @@
     victorian: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
     castle: ["'Cinzel', Georgia, serif", "'Cinzel', Georgia, serif"],
     bordello: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
-    forest: ["'Cormorant Garamond', Georgia, serif", "'Cormorant Garamond', Georgia, serif"],
+    forest: ["'Holwyn Dream', 'Cormorant Garamond', Georgia, serif", "'Holwyn Dream', 'Cormorant Garamond', Georgia, serif"],
     academia: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
     teahouse: ["'DM Serif Display', Georgia, serif", "'DM Serif Display', Georgia, serif"],
     witch: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],

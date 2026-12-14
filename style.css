@@ -3617,6 +3617,19 @@ html[data-bdk="closet"] .searchBox .input::placeholder { text-indent: .25em; }
 .prHeartsLit { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
 .prHeartHits { position: absolute; left: 0; top: 0; right: 0; height: 0; z-index: 4; }
 .prHeartHit { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; border-radius: 40%; -webkit-tap-highlight-color: transparent; }
+/* v629 (osamu: "this is for enchanted forest"): every bit of Enchanted forest lettering is Holwyn Dream (fonts/holwyn-dream.woff2,
+   Letterhanna Studio, free for personal use only): a storybook serif with leaves, mushrooms and little creatures on the
+   letters. The file's metrics are normal; its descent is deep, so line metrics are rebalanced to centre text in the pills.
+   Its strokes are thin, so the pills and search keep a readable size. Title colour unchanged. */
+@font-face { font-family: 'Holwyn Dream'; src: url(fonts/holwyn-dream.woff2) format("woff2"); font-display: swap; ascent-override: 92%; descent-override: 30%; line-gap-override: 0%; }
+html[data-bdk="enchanted"] { --uFont: 'Holwyn Dream', 'Cormorant Garamond', Georgia, serif; --uSmallFont: 'Holwyn Dream', 'Cormorant Garamond', Georgia, serif;
+  --uW: 400; --uFs: .92rem; --uLs: .02em; --uSmallW: 400; --uSmallFs: .98rem; --uSmallStyle: normal; }
+html[data-bdk="enchanted"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Holwyn Dream', 'Cormorant Garamond', Georgia, serif !important;
+  font-weight: 400 !important; font-style: normal !important; letter-spacing: .02em !important; }
+html[data-bdk="enchanted"] .header .title { font-size: clamp(2.2rem, 9.6vw, 3rem); line-height: 1.15; }
+html[data-bdk="enchanted"] .sectionTitle { font-size: 1.6rem; }
+html[data-bdk="enchanted"] :is(.title, .sectionTitle) { padding-block: .25em .26em; margin-block: -.25em -.26em; }
+html[data-bdk="enchanted"] .searchBox .input { font-weight: 400; font-style: normal; }
 /* v628 (osamu: "this one is for the brick loft"): every bit of Brick loft lettering is Brick Edgie (fonts/brick-edgie.woff2,
    Figuree Studio, free for personal use only), a graffiti face in capitals only. Its metrics sit the letters a little high in
    a line, so ascent/descent are rebalanced to centre the capitals in the pills. Sizes put its capitals at the height the
