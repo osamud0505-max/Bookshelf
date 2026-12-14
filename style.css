@@ -3976,3 +3976,6 @@ html[data-bdk="galleryWall"] .headerActions .iconBtn svg { stroke-width: 2; }
 .lookGroup .lookToggle[aria-expanded="true"] .lookChev { transform: rotate(180deg); }
 .lookGroup .lookBody { display: flex; flex-direction: column; gap: 14px; }
 .lookGroup .lookBody[hidden] { display: none; }
+/* v626: cover picture + spine colour moved under the look settings */
+.lookGroup .lookMore { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border); }
+.lookGroup .lookMore .recentColors { margin-top: -4px; }

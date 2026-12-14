@@ -3349,6 +3349,14 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
         const data = await photoToDataUrl(f);
         if (data) useCover(data, true); else coverMsg.textContent = "That photo couldn't be read.";
       };
+      // v626 (osamu: "are these even needed anymore"): the cover link/photo and spine colour are rarely needed now that the
+      // cover and spine colour come in by themselves, so they move behind the same Show/Hide button; Details keeps dates + pages
+      {
+        const lb = look.querySelector("#look-body"), colF = det.querySelector("#f-color").closest(".field"), rec = colF.nextElementSibling, covF = det.querySelector("#f-cover").closest(".field");
+        const more = h(`<div class="lookMore"></div>`);
+        more.append(covF, colF); if (rec && rec.classList.contains("recentColors")) more.append(rec);
+        lb.append(more);
+      }
       body.append(det);
 
       const del = h(`<div class="group"><button class="btn small danger" style="align-self:flex-start">Remove from my shelf</button></div>`);
