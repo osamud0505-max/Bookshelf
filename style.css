@@ -3617,6 +3617,20 @@ html[data-bdk="closet"] .searchBox .input::placeholder { text-indent: .25em; }
 .prHeartsLit { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
 .prHeartHits { position: absolute; left: 0; top: 0; right: 0; height: 0; z-index: 4; }
 .prHeartHit { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; border-radius: 40%; -webkit-tap-highlight-color: transparent; }
+/* v630 (osamu: "this is for cottage"): every bit of Cottage lettering is Nuances Affection (fonts/nuances-affection.woff2,
+   Letterhend Studio demo, free for personal use only), a fine handwritten love-letter script. Its lowercase is small and its
+   capitals tall, so sizes are set by the lowercase height and the line box is rebalanced (ascent/descent overrides) so the
+   words centre in the pills; titles get room above and below so the swashes aren't clipped. Title colour unchanged. */
+@font-face { font-family: 'Nuances Affection'; src: url(fonts/nuances-affection.woff2) format("woff2"); font-display: swap; ascent-override: 72%; descent-override: 30%; line-gap-override: 0%; }
+html[data-bdk="cottageRoses"] { --uFont: 'Nuances Affection', 'IM Fell English', Georgia, serif; --uSmallFont: 'Nuances Affection', 'IM Fell English', Georgia, serif;
+  --uW: 400; --uFs: 1.12rem; --uLs: 0; --uSmallW: 400; --uSmallFs: 1.2rem; --uSmallStyle: normal; }
+html[data-bdk="cottageRoses"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Nuances Affection', 'IM Fell English', Georgia, serif !important;
+  font-weight: 400 !important; font-style: normal !important; letter-spacing: 0 !important; }
+html[data-bdk="cottageRoses"] .header .title { font-size: clamp(2.7rem, 12vw, 3.6rem); line-height: 1.2; }
+html[data-bdk="cottageRoses"] .sectionTitle { font-size: 2rem; }
+html[data-bdk="cottageRoses"] :is(.title, .sectionTitle) { padding-block: .3em .36em; margin-block: -.3em -.36em; padding-inline: .1em .15em; margin-inline: -.1em -.15em; }
+html[data-bdk="cottageRoses"] .searchBox .input { font-weight: 400; font-style: normal; }
+html[data-bdk="cottageRoses"] .statusTabs .tab { font-size: 1.05rem !important; padding: 0 10px !important; }
 /* v629 (osamu: "this is for enchanted forest"): every bit of Enchanted forest lettering is Holwyn Dream (fonts/holwyn-dream.woff2,
    Letterhanna Studio, free for personal use only): a storybook serif with leaves, mushrooms and little creatures on the
    letters. The file's metrics are normal; its descent is deep, so line metrics are rebalanced to centre text in the pills.
