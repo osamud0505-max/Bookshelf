@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Shelf</title>
-<link rel="manifest" href="manifest.json?v=4">
+<link rel="manifest" href="manifest.json?v=5">
 <link rel="icon" href="icon-girl-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icon-girl-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="icon-girl-180.png">
@@ -18,38 +18,38 @@
 </head>
 <body>
 <!-- v437 (osamu): the app opens from black and fades in once the shelves are fully drawn (app.js bootReveal) -->
-<div id="bootVeil" aria-hidden="true" style="position:fixed;inset:0;z-index:99999;background:#946760;pointer-events:none;opacity:1;transition:opacity .9s ease">
-  <!-- v619-620 (osamu: a cute loading screen, in the app icon's style): the icon's mauve with brown polka dots; little pastel
-       book friends with sleepy lashes and blush hop onto a cream shelf one by one, wiggle, hearts float up, then they hop
-       away and it starts again until the app is ready -->
+<div id="bootVeil" aria-hidden="true" style="position:fixed;inset:0;z-index:99999;background:#f8c3d1;pointer-events:none;opacity:1;transition:opacity .9s ease">
+  <!-- v621 (osamu: "pixelated and cute", from a pink pixel-art loading screen they liked): a little pixel-art tabby kitten
+       (drawn for this app, 40x38 px, shown 4x with crisp pixels) sits on a soft pink glow, waves its paws and blinks
+       while a pink pixel book with a heart bobs over its head and pixel sparkles twinkle; until the app is ready -->
   <style>
-    #bootVeil { background: radial-gradient(circle, #6a4039 0 2.6px, transparent 3px) 0 0 / 30px 30px, radial-gradient(circle, #6a4039 0 2.6px, transparent 3px) 15px 15px / 30px 30px, #946760 !important; }
-    #bootVeil .ldWrap { position: absolute; left: 50%; top: 50%; width: 230px; height: 190px; transform: translate(-50%, -58%); }
-    #bootVeil .ldShelf { position: absolute; left: 0; right: 0; bottom: 46px; height: 12px; border-radius: 8px; background: #fff7f3; box-shadow: 0 4px 0 #e9c9c3, 0 8px 14px rgba(70,30,25,.35); }
-    #bootVeil .ldRow { position: absolute; left: 0; right: 0; bottom: 58px; display: flex; justify-content: center; align-items: flex-end; gap: 4px; animation: ldOut 3.6s ease-in infinite; }
-    #bootVeil .ldB { position: relative; width: var(--w); height: var(--h); border-radius: 9px 9px 6px 6px; background: var(--c);
-      box-shadow: inset -4px 0 0 rgba(0,0,0,.07), inset 3px 0 0 rgba(255,255,255,.45), 0 2px 0 rgba(110,64,56,.25);
-      transform-origin: 50% 100%; opacity: 0; animation: ldHop 3.6s infinite; animation-delay: var(--d); }
-    #bootVeil .ldB::after { content: ""; position: absolute; left: 4px; right: 4px; bottom: 9px; height: 3px; border-radius: 2px; background: rgba(255,255,255,.6); }
-    #bootVeil .ldF { position: absolute; left: 50%; top: 14px; width: 22px; transform: translateX(-50%); }
-    #bootVeil .ldH { position: absolute; bottom: 150px; width: 16px; height: 16px; opacity: 0; animation: ldHeart 3.6s ease-out infinite; }
-    #bootVeil .ldWord { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font: 600 26px/1 'Fredoka', ui-rounded, 'Arial Rounded MT Bold', system-ui, sans-serif; letter-spacing: .04em;
-      color: #fff; text-shadow: 0 3px 0 #d9768f; animation: ldBob 1.8s ease-in-out infinite; }
-    @keyframes ldHop { 0% { opacity: 0; transform: translateY(-80px) scale(.9, 1.1); } 7% { opacity: 1; transform: translateY(0) scale(1.18, .8); }
-      11% { transform: translateY(-14px) scale(.94, 1.08); } 15% { transform: translateY(0) scale(1.06, .94); } 18%, 44% { opacity: 1; transform: none; }
-      50% { transform: rotate(-6deg); } 56% { transform: rotate(6deg); } 62%, 76% { opacity: 1; transform: none; } 82%, 100% { opacity: 0; transform: none; } }
-    @keyframes ldOut { 0%, 66% { transform: none; opacity: 1; } 70% { transform: translateY(-8px); } 80% { transform: translateY(30px) scale(.9); opacity: 0; } 100% { opacity: 0; } }
-    @keyframes ldHeart { 0%, 44% { opacity: 0; transform: translateY(10px) scale(.4); } 52% { opacity: 1; transform: translateY(-6px) scale(1.1); } 66% { opacity: 0; transform: translateY(-34px) scale(.9); } 100% { opacity: 0; } }
-    @keyframes ldBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-    @media (prefers-reduced-motion: reduce) { #bootVeil .ldRow, #bootVeil .ldB, #bootVeil .ldWord { animation: none; opacity: 1; } #bootVeil .ldH { display: none; } }
+    #bootVeil { background: radial-gradient(circle at 50% 46%, #fde6ec 0, #f9cdd9 38%, #f4b2c5 100%) !important; }
+    #bootVeil .pxWrap { position: absolute; left: 50%; top: 50%; width: 200px; height: 290px; transform: translate(-50%, -56%); }
+    #bootVeil .pxKit { position: absolute; left: 20px; top: 104px; width: 160px; height: 152px; image-rendering: pixelated;
+      background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAPAAAAAmCAYAAAD6MhagAAAE0ElEQVR4nO2dPWsUQRjHn0g+QapgJ2zKgFxIHUhCilyXg/W6q2yC5CtIKntRC8XiunMh6ZJCYsBasviCVa4Wq3wC4Szi3M3O7dzOzPPM7uPe8wdh8eblt/91np2dNwEcdbh7NHFNW2dZMcoUPj5lxSizTXwPXAtM+ykJJGVZMcoUPj5lxSizbXyrPoWn/RQAYAIAcHl9vuILppURRcKHk/Dh1ASfVwMe/FoFmFUwcYVUUUWVMXz4xwtS+IRP+Mrl1IWeg4T7SOHymjfhYkv4cBI+nOrmC7ojFSX0LoNNdZqnJHw4CR9OdfJV5tIjhA0yv8mhs9UBAJi7tsGpm/P9VhA+4RO+mYKave83hEpfVxQUPpyED6c6+bxy2MBURKn6+1iDB1XlC5+bhA+nJvi8B7GqZIPlIuHDSfhwouYjb8Aikag+SQMWif5jBX/VD54+AQCA7c0deHZyjE5HLeHDiTsfd9Xl38IGbBsiVxW6aFE67FC+8C0vH4Xa4B+6C/32/WvSdNQSPpw48r16+ab0OjRdTMX2L7gLrV7337/9BIBZV0Bp+O5Dabq6JHw4ceZ7dnI8bZCq/jK+snR1MgLE96+y61DVjZmCnZ4Vf3jeA4AZaJmyUea9a0P4hE/4ZvLqQg/WExisJ/NwGpB5racx81NL+IRv2fgqu9D/IsAk7acw/D22ptve3IEvPz7PXevS81NEP+ETvmXnc74B66JtLYKoETUdrqyLQGWe4rr4dGatq2k+nZOjfzH4VJ7uXo/0OS+Lfz583qcG2Pr7to90DJwLj2q8VfU2wWeKm3+mKPjMdHU0Yh8+7v758nnfCGZuLmrjPT1zGhioi88mLv7ZhOEr/CPVnkddjbhK3P0L4fN+A1+s7ftRGereXRUg1akFIcba3sCDj3dkfFhGsxxO/pnC8g0P1qK/gdvsH4A/n9c88OX1+Up3F+zdhP2vAAAwvHpc+rsZYQ53jybJRqJ2aHiviLm8Pl/p7vXmeIYHayR8FIxzvIz8o+YDKPZ+8pucbOM8BR93/0L4vKaRXPv4ZhRWKjsnqLPVmT7oGOf1YvkoGbn7h+UzRf1s2+5fCJ9zA1bRQB0DUgr36MX9HwtkfpNDspEUugXZKIu+hzOUj5KRu38UfKZMNmzwa7t/IXxeb+DOVmeusEUP0vytLL+CBHA/yc9HWD5KcfcPy1embJRBNsog7aeN83H3L4TPqwHnN3khwrg8QD2NmZ9C+g2qOjjx6eLony4KPiX1PUc56rsM/vnyOQ1iUW3rUtGFatBgUR2YvNR83P2j5qPWsvnnw+fUgNVysWQjKVTkKxVdxrdj0vk44RO+ZeXzmkbCRliVf3w7W/OpRy/sRLvwCd+y8TV6JlbsExewEj6chA8nFz70WuiqD3VzWaM+4KSXFWtvpvAJX5v5gtdCu07m66D6cLgu6jXSviY2wcfdP1fPTA5OfLo4+kfBF9SF9oWz5VFzhNQDCnoUA3Db3FAXn62ukDxN8pU1XpND/MPlceHD/WcxC3YAFY4S0U4gUCN22jW59DoA7iMaJ76pmPrnwgdQ7O4pFi583P2j4gu6AXMXUHevV5rOTBPdMItsq2ua4uPunytfk8+zDf5R8AXfkLleODRNk2qSj7t/bXh23P2j4PsLWgo81EDJ+lsAAAAASUVORK5CYII=) 0 0 / 960px 152px no-repeat; animation: pxKit 2.4s steps(6) infinite; }
+    #bootVeil .pxKit::after { content: ""; position: absolute; left: 22px; right: 30px; bottom: -6px; height: 12px; border-radius: 50%; background: rgba(214,120,150,.35); z-index: -1; }
+    #bootVeil .pxBook { position: absolute; left: 70px; top: 44px; width: 60px; height: 48px; image-rendering: pixelated;
+      background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAA8AAAAMCAYAAAC9QufkAAAAg0lEQVR4nGNkgAIvp6D/DESCbfvWMTIwMDCwwDRuFXIhVi+DtxPD/2371jGyoIjqiBHWeeUVAwMDA8P/////M2FVUB8MwehsNICpGVkhLjZOzSQATM2Na7GrxCKO3WZ0hTgMxO1smAZcLsGrmYBGBgZoIoEDaBwSAxgZGRkZYRxykicA9MokcjYluwUAAAAASUVORK5CYII=) 0 0 / 100% 100% no-repeat; animation: pxBob 1.2s steps(3) infinite alternate; }
+    #bootVeil .pxSp { position: absolute; width: 21px; height: 21px; image-rendering: pixelated; background: url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAcAAAAHCAYAAADEUlfTAAAALUlEQVR4nGNgQAL/////j8xnYsADUCUb16LK/oeBhjWoNJoVDP8b1qAKkO0gAIgkJpfXVodvAAAAAElFTkSuQmCC) 0 0 / 100% 100% no-repeat;
+      opacity: 0; animation: pxTw 1.8s steps(4) infinite; }
+    #bootVeil .pxTxt { position: absolute; left: -40px; right: -40px; top: 272px; text-align: center; color: #fff; font: 700 13px/1 'Fredoka', ui-rounded, system-ui, sans-serif;
+      letter-spacing: .08em; text-shadow: 0 1px 0 #e48aa6; }
+    #bootVeil .pxTxt i { font-style: normal; animation: pxDot 1.2s steps(1) infinite; opacity: 0; }
+    #bootVeil .pxTxt i:nth-child(2) { animation-delay: .3s; } #bootVeil .pxTxt i:nth-child(3) { animation-delay: .6s; }
+    @keyframes pxKit { to { background-position: -960px 0; } }
+    @keyframes pxBob { from { transform: translateY(0); } to { transform: translateY(-12px); } }
+    @keyframes pxTw { 0% { opacity: 0; transform: scale(.4); } 25% { opacity: 1; transform: scale(1); } 60% { opacity: .9; transform: scale(.7); } 85%, 100% { opacity: 0; transform: scale(.3); } }
+    @keyframes pxDot { 0%, 70% { opacity: 1; } 70.1%, 100% { opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { #bootVeil .pxKit, #bootVeil .pxBook { animation: none; } #bootVeil .pxSp { display: none; } #bootVeil .pxTxt i { animation: none; opacity: 1; } }
   </style>
-  <div class="ldWrap">
-    <svg class="ldH" style="left:58px;animation-delay:0s" viewBox="0 0 16 16"><path d="M8 14S1.5 9.8 1.5 5.6A3.3 3.3 0 0 1 8 4.2a3.3 3.3 0 0 1 6.5 1.4C14.5 9.8 8 14 8 14z" fill="#ff8fb1"/></svg>
-    <svg class="ldH" style="left:150px;animation-delay:.25s;width:12px" viewBox="0 0 16 16"><path d="M8 14S1.5 9.8 1.5 5.6A3.3 3.3 0 0 1 8 4.2a3.3 3.3 0 0 1 6.5 1.4C14.5 9.8 8 14 8 14z" fill="#fff7f3"/></svg>
-    <svg class="ldH" style="left:104px;animation-delay:.5s;width:13px" viewBox="0 0 16 16"><path d="M8 14S1.5 9.8 1.5 5.6A3.3 3.3 0 0 1 8 4.2a3.3 3.3 0 0 1 6.5 1.4C14.5 9.8 8 14 8 14z" fill="#f7b6c9"/></svg>
-    <div class="ldShelf"></div>
-    <div class="ldRow"><i class="ldB" style="--w:30px;--h:74px;--c:#f7b6c9;--d:0s"><svg viewBox="0 0 20 12" class="ldF"><path d="M3 4.2q3 2.6 6 0M11 4.2q3 2.6 6 0" fill="none" stroke="#6e4038" stroke-width="1.3" stroke-linecap="round"/><path d="M4 5.6l-.7 1.6M6 6.2v1.7M8 5.6l.7 1.6M12 5.6l-.7 1.6M14 6.2v1.7M16 5.6l.7 1.6" stroke="#6e4038" stroke-width=".8" stroke-linecap="round"/><ellipse cx="3" cy="9.6" rx="1.8" ry="1" fill="#f08aa6" opacity=".75"/><ellipse cx="17" cy="9.6" rx="1.8" ry="1" fill="#f08aa6" opacity=".75"/><path d="M9 9.2q1 1 2 0" fill="none" stroke="#6e4038" stroke-width=".9" stroke-linecap="round"/></svg></i><i class="ldB" style="--w:34px;--h:90px;--c:#fbe6c4;--d:.12s"><svg viewBox="0 0 20 12" class="ldF"><path d="M3 4.2q3 2.6 6 0M11 4.2q3 2.6 6 0" fill="none" stroke="#6e4038" stroke-width="1.3" stroke-linecap="round"/><path d="M4 5.6l-.7 1.6M6 6.2v1.7M8 5.6l.7 1.6M12 5.6l-.7 1.6M14 6.2v1.7M16 5.6l.7 1.6" stroke="#6e4038" stroke-width=".8" stroke-linecap="round"/><ellipse cx="3" cy="9.6" rx="1.8" ry="1" fill="#f08aa6" opacity=".75"/><ellipse cx="17" cy="9.6" rx="1.8" ry="1" fill="#f08aa6" opacity=".75"/><path d="M9 9.2q1 1 2 0" fill="none" stroke="#6e4038" stroke-width=".9" stroke-linecap="round"/></svg></i><i class="ldB" style="--w:28px;--h:66px;--c:#bfe4d4;--d:.24s"><svg viewBox="0 0 20 12" class="ldF"><path d="M3 4.2q3 2.6 6 0M11 4.2q3 2.6 6 0" fill="none" stroke="#6e4038" stroke-width="1.3" stroke-linecap="round"/><path d="M4 5.6l-.7 1.6M6 6.2v1.7M8 5.6l.7 1.6M12 5.6l-.7 1.6M14 6.2v1.7M16 5.6l.7 1.6" stroke="#6e4038" stroke-width=".8" stroke-linecap="round"/><ellipse cx="3" cy="9.6" rx="1.8" ry="1" fill="#f08aa6" opacity=".75"/><ellipse cx="17" cy="9.6" rx="1.8" ry="1" fill="#f08aa6" opacity=".75"/><path d="M9 9.2q1 1 2 0" fill="none" stroke="#6e4038" stroke-width=".9" stroke-linecap="round"/></svg></i><i class="ldB" style="--w:32px;--h:82px;--c:#d9c4f1;--d:.36s"><svg viewBox="0 0 20 12" class="ldF"><path d="M3 4.2q3 2.6 6 0M11 4.2q3 2.6 6 0" fill="none" stroke="#6e4038" stroke-width="1.3" stroke-linecap="round"/><path d="M4 5.6l-.7 1.6M6 6.2v1.7M8 5.6l.7 1.6M12 5.6l-.7 1.6M14 6.2v1.7M16 5.6l.7 1.6" stroke="#6e4038" stroke-width=".8" stroke-linecap="round"/><ellipse cx="3" cy="9.6" rx="1.8" ry="1" fill="#f08aa6" opacity=".75"/><ellipse cx="17" cy="9.6" rx="1.8" ry="1" fill="#f08aa6" opacity=".75"/><path d="M9 9.2q1 1 2 0" fill="none" stroke="#6e4038" stroke-width=".9" stroke-linecap="round"/></svg></i><i class="ldB" style="--w:29px;--h:72px;--c:#f8e08e;--d:.48s"><svg viewBox="0 0 20 12" class="ldF"><path d="M3 4.2q3 2.6 6 0M11 4.2q3 2.6 6 0" fill="none" stroke="#6e4038" stroke-width="1.3" stroke-linecap="round"/><path d="M4 5.6l-.7 1.6M6 6.2v1.7M8 5.6l.7 1.6M12 5.6l-.7 1.6M14 6.2v1.7M16 5.6l.7 1.6" stroke="#6e4038" stroke-width=".8" stroke-linecap="round"/><ellipse cx="3" cy="9.6" rx="1.8" ry="1" fill="#f08aa6" opacity=".75"/><ellipse cx="17" cy="9.6" rx="1.8" ry="1" fill="#f08aa6" opacity=".75"/><path d="M9 9.2q1 1 2 0" fill="none" stroke="#6e4038" stroke-width=".9" stroke-linecap="round"/></svg></i></div>
-    <div class="ldWord">Shelf</div>
+  <div class="pxWrap">
+    <i class="pxSp" style="left:40px;top:36px;animation-delay:0s"></i>
+    <i class="pxSp" style="left:142px;top:26px;animation-delay:.6s"></i>
+    <i class="pxSp" style="left:150px;top:62px;animation-delay:1.2s;width:14px;height:14px"></i>
+    <i class="pxSp" style="left:30px;top:70px;animation-delay:.9s;width:14px;height:14px"></i>
+    <div class="pxBook"></div>
+    <div class="pxKit"></div>
+    <div class="pxTxt">loading your shelf<i>.</i><i>.</i><i>.</i></div>
   </div>
 </div>
 <script>setTimeout(function () { var v = document.getElementById("bootVeil"); if (v) { v.style.opacity = "0"; setTimeout(function () { v.remove(); }, 1000); } }, 8000); /* never stuck black if the app fails to start */</script>
