@@ -1,0 +1,1 @@
+Brick Edgie font (fonts/brick-edgie.woff2, from BrickEdgie-Zp9wz.otf by Figuree Studio). Licence: free for PERSONAL USE only, commercial use needs a paid licence (fontspace.com/brick-edgie-font-f146193).
