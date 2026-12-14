@@ -1,0 +1,1 @@
+Manglo font (fonts/manglo.woff2, from Manglo-7OR4.ttf, (c) 2000 Footnote Fonts). Licence: Freeware (fontspace). Letters only (all capitals): digits and punctuation fall back to DM Serif Display. Broken OS/2 typo metrics replaced (900/-142).
