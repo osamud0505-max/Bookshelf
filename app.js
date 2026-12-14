@@ -3082,7 +3082,11 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       body.append(rev);
 
       // look: the spine picture (painted in Gemini) and how the book sits
-      const look = h(`<div class="group"><div class="row"><h3 class="label" style="flex:1">How it looks on the shelf</h3>${b.spineDesign ? `<button class="linkBtn" id="d-reset">Reset to automatic</button>` : ""}</div>
+      // v625 (osamu: the book page was too packed): every look setting sits behind ONE show/hide button, closed by default;
+      // open or closed is remembered (shelf.lookOpen) so it stays as left when the page redraws or is opened again
+      const lookOpen = (() => { try { return localStorage.getItem("shelf.lookOpen") === "1"; } catch (e) { return false; } })();
+      const look = h(`<div class="group lookGroup"><div class="row"><button type="button" class="lookToggle" id="look-tog" aria-expanded="${lookOpen}" aria-controls="look-body"><span class="label">How it looks on the shelf</span><span class="lookTogHint">${lookOpen ? "Hide" : "Show"}</span><svg class="lookChev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>${b.spineDesign ? `<button class="linkBtn" id="d-reset" ${lookOpen ? "" : "hidden"}>Reset to automatic</button>` : ""}</div>
+        <div id="look-body" class="lookBody" ${lookOpen ? "" : "hidden"}><div class="grid2 lookQuick"></div>
         <div class="lookRow"><div class="lookPreview"></div><div class="lookControls">
           <div class="field paintSpine" hidden><span class="hint">Spine picture</span>
             <div class="row"><button type="button" class="btn small primary" id="s-gen" aria-expanded="${promptOpen}">Prompt for Gemini</button><label class="btn small" for="s-up">${spineUrl(b) ? "Upload a new spine" : "Upload spine"}<input type="file" id="s-up" accept="image/*" hidden></label>${b.spineArt ? `<button type="button" class="linkBtn" id="s-del">Remove</button>` : ""}</div>
@@ -3120,7 +3124,10 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
           <div class="field"><span class="hint">How it sits on the shelf</span><div class="seg" id="f-pose">${[["stand", "Standing"], ["lean", "Leaning"], ["lie", "Lying flat"]].map(([k, l]) => `<button data-v="${k}" aria-pressed="${(b.pose || "stand") === k}">${l}</button>`).join("")}</div></div>
           <div class="field"><span class="hint">Height: <b id="tallVal">${b.height ? b.height + "%" : "Auto"}</b></span><div class="row" style="flex-wrap:nowrap"><input type="range" id="f-tall" min="70" max="120" step="2" value="${b.height || 96}"><button class="btn small" id="f-tallAuto">Auto</button></div></div>
           <div class="field"><span class="hint">Book size</span><div class="seg" id="f-bsize">${Object.entries(SIZES).map(([k, [l]]) => `<button data-v="${k}" aria-pressed="${(b.size || "regular") === k}">${l}</button>`).join("")}</div></div>
-        </div></div></div>`);
+        </div></div></div></div>`);
+      // Matte/Glossy, binding and spine shape move in from the top of the page (their buttons keep their handlers)
+      const lookQuick = look.querySelector(".lookQuick");
+      quick.querySelectorAll(":scope > .field").forEach((f) => { if (f.querySelector(".seg button[data-v], .seg button[data-b], .seg button[data-sp]")) lookQuick.append(f); });
       // painted spine: a prompt for Gemini, and the picture it paints
       const sMsg = look.querySelector("#s-msg"), sText = look.querySelector("#s-text");
       sText.value = spinePrompt(view());
@@ -3274,7 +3281,17 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
       // spine shape still answered slowly): on a redraw the old preview stays in place and is rebuilt a moment after the tap,
       // only if the book's look changed
       if (pv3 && !pv3.dead) { preview.replaceChildren(pv3.canvas, ...(pv3e && !pv3e.dead ? [pv3e.canvas] : [])); preview.classList.add("is3d"); preview.classList.toggle("two", !!pv3e); }
-      afterPaint(() => { if (preview.isConnected && openSheet === sheet) drawPreview(); }, opening ? 380 : 60);
+      // while the settings are hidden the 3D preview isn't built; it is drawn when they are shown
+      if (lookOpen) afterPaint(() => { if (preview.isConnected && openSheet === sheet) drawPreview(); }, opening ? 380 : 60);
+      const lookTog = look.querySelector("#look-tog");
+      lookTog.onclick = () => {
+        const open = lookTog.getAttribute("aria-expanded") !== "true";
+        try { localStorage.setItem("shelf.lookOpen", open ? "1" : "0"); } catch (e) { /* private mode */ }
+        lookTog.setAttribute("aria-expanded", open); lookTog.querySelector(".lookTogHint").textContent = open ? "Hide" : "Show";
+        look.querySelector("#look-body").hidden = !open;
+        const rb = look.querySelector("#d-reset"); if (rb) rb.hidden = !open;
+        if (open) afterPaint(() => { if (preview.isConnected && openSheet === sheet) drawPreview(); }, 30);
+      };
       const resetBtn = look.querySelector("#d-reset");
       if (resetBtn) resetBtn.onclick = () => stage({ spineDesign: null, spineText: "", spineFont: null, spineSize: null });
       const thick = look.querySelector("#f-thick");
@@ -3332,6 +3349,14 @@ Background: flat pure ${S.name} ${S.hex} everywhere around the strips, evenly li
         const data = await photoToDataUrl(f);
         if (data) useCover(data, true); else coverMsg.textContent = "That photo couldn't be read.";
       };
+      // v626 (osamu: "are these even needed anymore"): the cover link/photo and spine colour are rarely needed now that the
+      // cover and spine colour come in by themselves, so they move behind the same Show/Hide button; Details keeps dates + pages
+      {
+        const lb = look.querySelector("#look-body"), colF = det.querySelector("#f-color").closest(".field"), rec = colF.nextElementSibling, covF = det.querySelector("#f-cover").closest(".field");
+        const more = h(`<div class="lookMore"></div>`);
+        more.append(covF, colF); if (rec && rec.classList.contains("recentColors")) more.append(rec);
+        lb.append(more);
+      }
       body.append(det);
 
       const del = h(`<div class="group"><button class="btn small danger" style="align-self:flex-start">Remove from my shelf</button></div>`);
