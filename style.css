@@ -3963,3 +3963,7 @@ html[data-bdk="galleryWall"] .headerActions .iconBtn svg { stroke-width: 2; }
 .findNone p { margin: 0 0 10px; color: var(--muted-fg); font-size: .9rem; }
 .statusTabs .allTab[hidden] { display: none; }
 .searchBox:has(.findList:not([hidden])) { z-index: 60; }
+/* v616 (osamu: "information I don't need"): no "N books · N read in YEAR" line under the title in any look;
+   the header buttons keep their place on the right */
+.header #stats { display: none !important; }
+.header .headerActions { margin-left: auto; }
