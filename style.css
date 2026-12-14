@@ -3617,6 +3617,21 @@ html[data-bdk="closet"] .searchBox .input::placeholder { text-indent: .25em; }
 .prHeartsLit { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
 .prHeartHits { position: absolute; left: 0; top: 0; right: 0; height: 0; z-index: 4; }
 .prHeartHit { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; border-radius: 40%; -webkit-tap-highlight-color: transparent; }
+/* v632 (osamu: "tea house"): every bit of Tea house lettering is Manglo (fonts/manglo.woff2, Footnote Fonts 2000, freeware),
+   a brush-stroke "oriental" display face. It has capitals only (lowercase are the same capitals) and no digits or
+   punctuation, so those fall back to DM Serif Display. Its letters sit high in the em box, so the line box is rebalanced
+   (ascent/descent overrides) to centre words in the pills. Title colour unchanged. */
+@font-face { font-family: 'Manglo'; src: url(fonts/manglo.woff2) format("woff2"); font-display: swap; ascent-override: 92%; descent-override: 12%; line-gap-override: 0%; }
+html[data-bdk="teaNight"] { --uFont: 'Manglo', 'DM Serif Display', Georgia, serif; --uSmallFont: 'Manglo', 'DM Serif Display', Georgia, serif;
+  --uW: 400; --uFs: .62rem; --uLs: 0; --uSmallW: 400; --uSmallFs: .8rem; --uSmallStyle: normal; }
+html[data-bdk="teaNight"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Manglo', 'DM Serif Display', Georgia, serif !important;
+  font-weight: 400 !important; font-style: normal !important; letter-spacing: .02em !important; }
+html[data-bdk="teaNight"] .header .title { font-size: clamp(1.8rem, 8.4vw, 2.4rem); line-height: 1.15; }
+html[data-bdk="teaNight"] .sectionTitle { font-size: 1.3rem; }
+html[data-bdk="teaNight"] :is(.title, .sectionTitle) { padding-block: .14em .2em; margin-block: -.14em -.2em; }
+html[data-bdk="teaNight"] .searchBox .input { font-weight: 400; }
+/* Manglo is wide: tighter pill padding so all four status buttons fit a 390px phone */
+html[data-bdk="teaNight"] .statusTabs .tab { padding-inline: 5px !important; }
 /* v631 (osamu: "dark academia"): every bit of Dark academia lettering is Caslon Antique (fonts/caslon-antique(-italic).woff2,
    A. Carr, freeware), a worn old-press serif. The small lines use its italic like the old book captions. Its lowercase is
    small for its capitals, so the line box is rebalanced (ascent/descent overrides) to centre words in the pills. Title
