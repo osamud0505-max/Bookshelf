@@ -3964,10 +3964,6 @@ html[data-bdk="galleryWall"] .headerActions .iconBtn svg { stroke-width: 2; }
 .statusTabs .allTab[hidden] { display: none; }
 .searchBox:has(.findList:not([hidden])) { z-index: 60; }
 /* v616 (osamu: "information I don't need"): no "N books · N read in YEAR" line under the title in any look;
-   the header buttons keep their place on the right */
+   v618 (osamu): the header buttons sit under the title, on its left side */
 .header #stats { display: none !important; }
-.header .headerActions { margin-left: auto; }
-/* v617 (osamu: "place the buttons on the side of the text"): the title and the buttons share one row again; a long title
-   wraps between words and app.js fitTitle shrinks it only if one word is still too wide */
-.header { flex-wrap: nowrap !important; align-items: center !important; }
-.header .title, .header .title.long { flex: 1 1 0 !important; min-width: 0; white-space: normal !important; overflow-wrap: normal; line-height: 1.08; }
+.header .headerActions { margin-left: 0; }

@@ -13,13 +13,6 @@
     blush: { label: "Blush", t: ["#f7eeee", "#2a1e20", "#efe2e3", "#fcf6f6", "#ead9db", "#85696d", "#e2cfd1", "#e7d4d6", "#d9c2c5", "light"] },
   };
   const D = window.Decor;
-  // v617: the header title shares its row with the buttons; it may wrap between words, and if one word is still too wide
-  // the title's font is shrunk until it fits (re-checked when fonts load and when the screen turns)
-  const fitTitle = () => { const el = document.querySelector(".header .title"); if (!el) return;
-    el.style.fontSize = ""; const w = el.clientWidth; if (!w) return;
-    if (el.scrollWidth > w + 1) { const fs = parseFloat(getComputedStyle(el).fontSize); el.style.fontSize = Math.max(14, fs * w / el.scrollWidth * .98) + "px"; } };
-  if (document.fonts) document.fonts.addEventListener("loadingdone", () => fitTitle());
-  addEventListener("resize", () => fitTitle());
   // v575 (osamu): each ready-made look's own lettering, [title font, text font] (the same fonts its header and pills use),
   // for its menus and for its name on its tile in the Looks list
   const LOOK_FONTS = {
@@ -199,8 +192,6 @@
     const lk = s.lookKey || (Object.entries(D.LOOKS).find(([, L]) => L.set.backdrop === s.backdrop && L.set.theme === s.theme) || ["minimal"])[0];
     const ttl = document.querySelector(".header .title, h1.title"), name = lk !== "minimal" && D.LOOKS[lk] ? D.LOOKS[lk].label : "Shelf";
     if (ttl && ttl.textContent !== name) { ttl.textContent = name; ttl.dataset.text = name; ttl.classList.toggle("long", name.length > 11); }
-    // v617 (osamu): the buttons sit beside the title, so a word too wide for the room left of them shrinks the title to fit
-    fitTitle();
     // moving pieces of the backdrop (falling stars, floating lights); only rebuilt when they change, so they never restart
     const bdEl = document.getElementById("backdrop"), fx = bd.fx || "";
     if (bdEl && bdEl.dataset.fx !== fx) { bdEl.dataset.fx = fx; bdEl.innerHTML = fx ? D.backdropFx(fx) : ""; }
