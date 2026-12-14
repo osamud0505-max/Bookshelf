@@ -1,0 +1,1 @@
+Holwyn Dream font (fonts/holwyn-dream.woff2, from HolwynDreamPersonalUseOnly-ovnXd.ttf by Rinaldo Hasibuan / Letterhanna Studio). Licence: free for PERSONAL USE only (fontspace.com/holwyn-dream-font-f165055).
