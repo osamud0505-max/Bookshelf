@@ -56,7 +56,7 @@
   // neon heart sign (osamu's Gemini picture, obj/mh-neon-<name>.webp, all cut at the same height) floating under the middle
   // of every shelf, just below her shelf strip. Tap = switch (on: the tubes stutter alight; off: they die back to dark glass).
   // v638 (osamu: "remove the floating led lights under the shelf in all the themes"): no light style any more; her heart
-  // hangs on the brick wall, top right beside the coffin (.mhWall in the backdrop fx, style.css v638). Saved mhNeon lights
+  // was moved to the brick wall, then osamu: "just remove them entirely" - no neon hearts at all. Saved mhNeon lights
   // are dropped (shelfLights ignores unknown styles).
   delete D.LIGHT_STYLES.mhNeon;
   const NEON_W = { frankie: [488, 480], draculaura: [928, 610], clawdeen: [588, 480], cleo: [572, 480], lagoona: [616, 480], ghoulia: [541, 480], abbey: [589, 586] }; // file px; 480 = one heart height (wings/caps go beyond)
@@ -86,7 +86,7 @@
   // few of her own little things float in the coffin, faint and slow: Frankie sparks, Draculaura hearts, Clawdeen stars,
   // Cleo gold dust, Lagoona bubbles (rising), Ghoulia embers, Abbey snowflakes. One canvas in a .paintBox pinned to the
   // top, so the light spot (x .505, y .071 of the picture, v530) lines up with the painted light.
-  const mhSparkle = () => `<div class="paintBox pinTop mhDust" style="--r:${(1170 / 2500).toFixed(4)}"><canvas></canvas><div class="mhWall"></div></div>`;
+  const mhSparkle = () => `<div class="paintBox pinTop mhDust" style="--r:${(1170 / 2500).toFixed(4)}"><canvas></canvas></div>`;
   const MOTIF = { frankie: "spark", draculaura: "heart", clawdeen: "star", cleo: "gold", lagoona: "bubble", ghoulia: "ember", abbey: "flake" };
   let dustOn = false, tilt = 0;
   // v531 (osamu: fit everything to the pattern on the back wall, and make it look COATED in glitter, in the pattern's colours):
