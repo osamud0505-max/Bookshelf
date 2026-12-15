@@ -4061,3 +4061,4 @@ html[data-bdk="galleryWall"] .headerActions .iconBtn svg { stroke-width: 2; }
 /* v626: cover picture + spine colour moved under the look settings */
 .lookGroup .lookMore { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border); }
 .lookGroup .lookMore .recentColors { margin-top: -4px; }
+/* v638 (osamu): no neon hearts in the Monster High rooms at all. */
