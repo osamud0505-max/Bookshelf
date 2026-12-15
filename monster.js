@@ -27,7 +27,7 @@
     D.BACKDROPS[K] = { label, tone: "dark", fx: "mhSparkle", css: () => `url('bg/mh-${n}.jpg?v=8') center top / cover no-repeat, #21171d` };
     // [bg, fg, surface, popup, muted, mutedFg, border, hover, starEmpty, scheme]
     D.PALETTES[K] = { label, t: [bg, fg, mix(bg, wall, 0.18), mix(bg, wall, 0.24), mix(bg, wall, 0.28), mix(fg, wall, 0.3), mix(bg, wall, 0.45), mix(bg, wall, 0.35), mix(bg, wall, 0.55), "dark"] };
-    D.LOOKS[K] = { label, set: { theme: K, accent, shelfMat: "mhBlack", backdrop: K, lights: { style: "mhNeon", colour: "warm", on: true }, headFont: "fredoka", tileInk: "#ffffff" } };
+    D.LOOKS[K] = { label, set: { theme: K, accent, shelfMat: "mhBlack", backdrop: K, lights: { style: "none", colour: "warm", on: false }, headFont: "fredoka", tileInk: "#ffffff" } };
     if (D.READER_PAGES) D.READER_PAGES[K] = { bg: mix(wall, "#ffffff", 0.82), fg: "#1a1020" };
   }
   // v493: the shelf front shows her wallpaper pattern (obj/mh-band-<name>.webp, a strip cut from her coffin
@@ -55,7 +55,10 @@
   // v515 (osamu: hang the neon hearts in the middle under each shelf, like the Winx pendants): light style "mhNeon" = her
   // neon heart sign (osamu's Gemini picture, obj/mh-neon-<name>.webp, all cut at the same height) floating under the middle
   // of every shelf, just below her shelf strip. Tap = switch (on: the tubes stutter alight; off: they die back to dark glass).
-  D.LIGHT_STYLES.mhNeon = "Neon heart";
+  // v638 (osamu: "remove the floating led lights under the shelf in all the themes"): no light style any more; her heart
+  // hangs on the brick wall, top right beside the coffin (.mhWall in the backdrop fx, style.css v638). Saved mhNeon lights
+  // are dropped (shelfLights ignores unknown styles).
+  delete D.LIGHT_STYLES.mhNeon;
   const NEON_W = { frankie: [488, 480], draculaura: [928, 610], clawdeen: [588, 480], cleo: [572, 480], lagoona: [616, 480], ghoulia: [541, 480], abbey: [589, 586] }; // file px; 480 = one heart height (wings/caps go beyond)
   function neonEl(w, cfg) {
     const k = document.documentElement.dataset.bdk || "", n = keys.has(k) ? k.slice(2).toLowerCase() : "frankie";
@@ -83,7 +86,7 @@
   // few of her own little things float in the coffin, faint and slow: Frankie sparks, Draculaura hearts, Clawdeen stars,
   // Cleo gold dust, Lagoona bubbles (rising), Ghoulia embers, Abbey snowflakes. One canvas in a .paintBox pinned to the
   // top, so the light spot (x .505, y .071 of the picture, v530) lines up with the painted light.
-  const mhSparkle = () => `<div class="paintBox pinTop mhDust" style="--r:${(1170 / 2500).toFixed(4)}"><canvas></canvas></div>`;
+  const mhSparkle = () => `<div class="paintBox pinTop mhDust" style="--r:${(1170 / 2500).toFixed(4)}"><canvas></canvas><div class="mhWall"></div></div>`;
   const MOTIF = { frankie: "spark", draculaura: "heart", clawdeen: "star", cleo: "gold", lagoona: "bubble", ghoulia: "ember", abbey: "flake" };
   let dustOn = false, tilt = 0;
   // v531 (osamu: fit everything to the pattern on the back wall, and make it look COATED in glitter, in the pattern's colours):

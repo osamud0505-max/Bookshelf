@@ -4061,3 +4061,15 @@ html[data-bdk="galleryWall"] .headerActions .iconBtn svg { stroke-width: 2; }
 /* v626: cover picture + spine colour moved under the look settings */
 .lookGroup .lookMore { display: flex; flex-direction: column; gap: 12px; padding-top: 14px; border-top: 1px solid var(--border); }
 .lookGroup .lookMore .recentColors { margin-top: -4px; }
+/* v638 (osamu): the neon hearts no longer float under the shelves; one hangs on the brick wall at the top right, beside the
+   coffin (picture px 1170x2500: centre 956,228, the brick between the rim and a phone screen edge), buzzing and bobbing as before. */
+#backdrop .mhDust .mhWall { position: absolute; left: calc(956 / 1170 * 100%); top: calc(228 / 2500 * 100%); width: calc(190 / 1170 * 100%);
+  height: calc(175 / 2500 * 100%); transform: translate(-50%, -50%); background: var(--mhWallSign) center / contain no-repeat;
+  animation: mhBob 4.6s ease-in-out infinite, mhNeon 6s linear infinite; pointer-events: none; }
+html[data-bdk="mhFrankie"] { --mhWallSign: url(obj/mh-neon-frankie.webp?v=10); }
+html[data-bdk="mhDraculaura"] { --mhWallSign: url(obj/mh-neon-draculaura.webp?v=10); }
+html[data-bdk="mhClawdeen"] { --mhWallSign: url(obj/mh-neon-clawdeen.webp?v=10); }
+html[data-bdk="mhCleo"] { --mhWallSign: url(obj/mh-neon-cleo.webp?v=10); }
+html[data-bdk="mhLagoona"] { --mhWallSign: url(obj/mh-neon-lagoona.webp?v=10); }
+html[data-bdk="mhGhoulia"] { --mhWallSign: url(obj/mh-neon-ghoulia.webp?v=10); }
+html[data-bdk="mhAbbey"] { --mhWallSign: url(obj/mh-neon-abbey.webp?v=10); }
