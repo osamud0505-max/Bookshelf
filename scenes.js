@@ -1201,11 +1201,121 @@ void main(){
   };
   // a black cat that now and then jumps onto the loft's windowsill for a nap (cat.js moves it)
   FX.loftCat = () => { setTimeout(() => window.LoftCat && window.LoftCat.start(), 0); return box(`<div class="loftCat" aria-hidden="true"></div>`); };
-  FX.paintedRain = () => {
-    const R = rng(12); let drops = ""; for (let i = 0; i < 90; i++) drops += `<i class="drop" style="left:${f1(R() * 100)}%;--t:${f1(0.7 + R() * 0.9)}s;--d:-${f1(R() * 2)}s;--h:${f1(10 + R() * 18)}px"></i>`;
-    let beads = ""; for (let i = 0; i < 34; i++) beads += `<i class="bead" style="left:${f1(R() * 96)}%;top:${f1(4 + R() * 90)}%;--t:${f1(5 + R() * 8)}s;--d:-${f1(R() * 10)}s"></i>`;
-    return box(`<div class="fxWindow painted"><div class="pane">${drops}</div></div>`);
-  };
+  // v639 (osamu: "make the rain look more real, at the bottom it cuts"): the rain is drawn on a canvas the size of the
+  // glass, so it always falls the whole way down. Two things are seen: rain falling outside (three depths, thin
+  // motion-blurred streaks, slanting a little in a slow gusty wind) and water on the glass (tiny beads that gather,
+  // and now and then a bigger drop that runs down in fits and starts, swallowing beads and leaving a wet trail).
+  function startRain() {
+    const cv = document.querySelector("#backdrop .fxRain");
+    if (!cv || cv._running) return;
+    cv._running = true;
+    const ctx = cv.getContext("2d"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const dpr = Math.min(1.5, devicePixelRatio || 1);
+    const wet = document.createElement("canvas"), wctx = wet.getContext("2d");
+    let W = 0, H = 0, streaks = [], beads = [], runners = [];
+    const rand = (a, b) => a + Math.random() * (b - a);
+    // one drop on the glass, drawn once and scaled: a clear lens, a dark rim, the light from the room caught low
+    // in it (water flips what is behind it) and a small warm glint from the lamp up high
+    const SP = 64, sprite = document.createElement("canvas"); sprite.width = sprite.height = SP;
+    { const g = sprite.getContext("2d"), c = SP / 2;
+      let gr = g.createRadialGradient(c, c, 0, c, c, c);
+      gr.addColorStop(0, "rgba(150,170,205,.16)"); gr.addColorStop(0.6, "rgba(130,150,185,.22)"); gr.addColorStop(0.84, "rgba(6,9,18,.7)"); gr.addColorStop(1, "rgba(8,12,22,0)");
+      g.fillStyle = gr; g.beginPath(); g.arc(c, c, c, 0, 7); g.fill();
+      gr = g.createRadialGradient(c, c * 1.38, 0, c, c * 1.38, c * 0.62);
+      gr.addColorStop(0, "rgba(215,228,248,.8)"); gr.addColorStop(1, "rgba(215,228,248,0)");
+      g.fillStyle = gr; g.beginPath(); g.arc(c, c, c * 0.8, 0, 7); g.fill();
+      gr = g.createRadialGradient(c * 0.72, c * 0.62, 0, c * 0.72, c * 0.62, c * 0.22);
+      gr.addColorStop(0, "rgba(255,240,215,.95)"); gr.addColorStop(1, "rgba(255,240,215,0)");
+      g.fillStyle = gr; g.beginPath(); g.arc(c * 0.72, c * 0.62, c * 0.22, 0, 7); g.fill(); }
+    // z: 0 = near the glass, 1 = far off in the dark. Near rain is quicker, longer, brighter; far rain fine and faint.
+    const streak = (s, top) => {
+      s.z = Math.random() ** 0.7; s.x = rand(-0.1, 1.1) * W;
+      s.v = (1500 - 950 * s.z) * Math.max(0.6, H / 700); s.len = s.v * rand(0.026, 0.04);
+      s.y = top ? -s.len - rand(0, H * 0.3) : rand(-s.len, H);
+      return s;
+    };
+    const bead = (x, y, r) => beads.push({ x, y, r: r || rand(0.7, 2.4) ** 1.2 * Math.max(0.9, W / 240), a: 0, sq: rand(0.85, 1.1) });
+    const size = () => {
+      W = cv.clientWidth; H = cv.clientHeight; if (!W || !H) return;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      wet.width = cv.width; wet.height = cv.height; wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const n = Math.min(260, Math.round(W * H / 850));
+      streaks = Array.from({ length: n }, () => streak({}, false));
+      beads = []; runners = []; for (let i = 0, m = Math.round(W * H / 600); i < m; i++) { bead(rand(0, W), rand(0, H)); beads[i].a = 1; }
+    };
+    size(); addEventListener("resize", size);
+    let last = performance.now(), t = 0, nextRun = 0.6, nextBead = 0;
+    const frame = (now) => {
+      if (!cv.isConnected) { cv._running = false; removeEventListener("resize", size); return; }
+      if (!still) requestAnimationFrame(frame);
+      if (document.hidden && !still) { last = now; return; }
+      if (!W || !H) { size(); if (!W) return; }
+      const dt = still ? 0 : Math.min(0.05, (now - last) / 1000); last = now; t += dt;
+      const sc = Math.max(0.9, W / 240);
+      // the wind: a slow lean with gusts on top
+      const wind = 0.1 + 0.06 * Math.sin(t * 0.31) + 0.05 * Math.sin(t * 0.83 + 2) * Math.max(0, Math.sin(t * 0.13));
+      ctx.clearRect(0, 0, W, H);
+      // rain outside, far layer first
+      ctx.lineCap = "round";
+      for (let band = 0; band < 3; band++) {
+        const z0 = 1 - (band + 1) / 3, z1 = 1 - band / 3;
+        ctx.beginPath();
+        for (const s of streaks) {
+          if (s.z < z0 || s.z >= z1 && band) continue;
+          s.y += s.v * dt; s.x += s.v * wind * dt;
+          if (s.y - s.len > H) streak(s, true);
+          ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.len * wind, s.y - s.len);
+        }
+        ctx.lineWidth = [0.55, 0.8, 1.15][band] * Math.max(1, W / 300);
+        ctx.strokeStyle = ["rgba(150,170,205,.18)", "rgba(170,190,222,.28)", "rgba(200,214,238,.42)"][band];
+        ctx.stroke();
+      }
+      // water on the glass: wet trails fade slowly
+      wctx.globalCompositeOperation = "destination-out"; wctx.fillStyle = `rgba(0,0,0,${Math.min(1, dt * 0.35)})`; wctx.fillRect(0, 0, W, H);
+      wctx.globalCompositeOperation = "source-over";
+      // new beads land now and then (they fade in, the oldest dry away once there are many)
+      nextBead -= dt;
+      while (nextBead < 0) { nextBead += 0.05; bead(rand(0, W), rand(0, H)); }
+      const cap = Math.round(W * H / 500); if (beads.length > cap) beads.splice(0, beads.length - cap);
+      // a big drop starts to run: it hangs, slips, hangs again, wanders a little sideways
+      nextRun -= dt;
+      if (nextRun < 0 && runners.length < 6) {
+        nextRun = rand(0.5, 1.8);
+        runners.push({ x: rand(0.03, 0.97) * W, y: rand(-0.05, 0.6) * H, r: rand(2.2, 3.8) * sc, v: 0, hold: rand(0.2, 1.2), drift: 0, lastX: 0, lastY: 0, trail: 0 });
+      }
+      for (let i = runners.length - 1; i >= 0; i--) {
+        const d = runners[i];
+        d.lastX = d.x; d.lastY = d.y;
+        if (d.hold > 0) { d.hold -= dt; d.v *= 0.8; }
+        else { d.v = Math.min(d.v + 600 * sc * dt, (90 + 40 * d.r) * sc); if (Math.random() < dt * 0.7) { d.hold = rand(0.08, 0.6); d.drift = Math.random() < 0.5 ? rand(-0.35, 0.35) : 0; } }
+        // mostly straight down, with a small sideways jog now and then where it caught on something
+        d.y += d.v * dt; d.x += d.drift * d.v * dt;
+        if (d.v > 1) {
+          // the trail it leaves: a thin wet line and, here and there, a tiny bead left behind
+          wctx.strokeStyle = "rgba(170,188,220,.09)"; wctx.lineWidth = d.r * 0.75; wctx.lineCap = "butt";
+          wctx.beginPath(); wctx.moveTo(d.lastX, d.lastY - d.r * 0.4); wctx.lineTo(d.x, d.y - d.r * 0.4); wctx.stroke();
+          d.trail += d.y - d.lastY;
+          if (d.trail > 14 * sc) { d.trail = 0; if (Math.random() < 0.6) { bead(d.x + rand(-1, 1), d.y - d.r * 1.6, rand(0.5, 1.2) * sc); beads[beads.length - 1].a = 1; } }
+          // it swallows the beads in its way and grows a little
+          for (let j = beads.length - 1; j >= 0; j--) {
+            const b = beads[j], dx = b.x - d.x, dy = b.y - d.y, rr = d.r + b.r;
+            if (dy > -rr && dy < rr && dx * dx + dy * dy < rr * rr) { d.r = Math.min(5.2 * sc, Math.sqrt(d.r * d.r + b.r * b.r * 0.5)); beads.splice(j, 1); }
+          }
+        }
+        if (d.y - d.r * 2 > H) runners.splice(i, 1);
+      }
+      ctx.drawImage(wet, 0, 0, W, H);
+      for (const b of beads) {
+        if (b.a < 1) b.a = Math.min(1, b.a + dt * 3);
+        const r = b.r; ctx.globalAlpha = b.a * 0.85;
+        ctx.drawImage(sprite, b.x - r, b.y - r * b.sq, r * 2, r * 2 * b.sq);
+      }
+      ctx.globalAlpha = 1;
+      for (const d of runners) { const r = d.r, e = d.v > 1 ? 1.25 : 1.08; ctx.drawImage(sprite, d.x - r, d.y - r * e, r * 2, r * 2 * e); }
+    };
+    requestAnimationFrame(frame);
+  }
+  FX.paintedRain = () => { setTimeout(startRain, 0); return box(`<div class="fxWindow painted"><canvas class="fxRain" aria-hidden="true"></canvas></div>`); };
   // a spider that now and then crosses the witch's tower wall (webs.js walks it)
   FX.wallSpider = () => { setTimeout(() => window.ShelfSpider && window.ShelfSpider.start(), 0); return box(`<div class="wallSpider" aria-hidden="true"></div>`); };
   // the moon is painted again, real, on its own layer; the fireworks burn in front of it (they are miles nearer)
