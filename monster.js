@@ -24,7 +24,7 @@
     const K = "mh" + label;
     keys.add(K);
     const bg = mix(wall, "#000000", 0.72), fg = "#ffffff";
-    D.BACKDROPS[K] = { label, tone: "dark", fx: "mhSparkle", css: () => `url('bg/mh-${n}.jpg?v=4') center top / cover no-repeat, #21171d` };
+    D.BACKDROPS[K] = { label, tone: "dark", fx: "mhSparkle", css: () => `url('bg/mh-${n}.jpg?v=5') center top / cover no-repeat, #21171d` };
     // [bg, fg, surface, popup, muted, mutedFg, border, hover, starEmpty, scheme]
     D.PALETTES[K] = { label, t: [bg, fg, mix(bg, wall, 0.18), mix(bg, wall, 0.24), mix(bg, wall, 0.28), mix(fg, wall, 0.3), mix(bg, wall, 0.45), mix(bg, wall, 0.35), mix(bg, wall, 0.55), "dark"] };
     D.LOOKS[K] = { label, set: { theme: K, accent, shelfMat: "mhBlack", backdrop: K, lights: { style: "mhNeon", colour: "warm", on: true }, headFont: "fredoka", tileInk: "#ffffff" } };
@@ -93,7 +93,7 @@
     if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
   const PIX = {};   // girl -> ImageData of her picture at 1170x2500 (colour of the print under each fleck)
   const loadPix = (g) => { if (g in PIX) return; PIX[g] = null; const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = 1170; c.height = 2500;
-    const x = c.getContext("2d"); x.drawImage(im, 0, 0, 1170, 2500); try { PIX[g] = x.getImageData(0, 0, 1170, 2500); } catch (e) {} }; im.src = `bg/mh-${g}.jpg?v=4`; };
+    const x = c.getContext("2d"); x.drawImage(im, 0, 0, 1170, 2500); try { PIX[g] = x.getImageData(0, 0, 1170, 2500); } catch (e) {} }; im.src = `bg/mh-${g}.jpg?v=5`; };
   // scrolling turns the glitter like tilting a glittery surface
   addEventListener("scroll", (e) => { const t = e.target; tilt += Math.abs((t.scrollTop || 0) - (t._mhLast || 0)); t._mhLast = t.scrollTop || 0; }, { capture: true, passive: true });
   const dustLoop = () => {
