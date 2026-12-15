@@ -24,7 +24,7 @@
     const K = "mh" + label;
     keys.add(K);
     const bg = mix(wall, "#000000", 0.72), fg = "#ffffff";
-    D.BACKDROPS[K] = { label, tone: "dark", fx: "mhSparkle", css: () => `url('bg/mh-${n}.jpg?v=7') center top / cover no-repeat, #21171d` };
+    D.BACKDROPS[K] = { label, tone: "dark", fx: "mhSparkle", css: () => `url('bg/mh-${n}.jpg?v=8') center top / cover no-repeat, #21171d` };
     // [bg, fg, surface, popup, muted, mutedFg, border, hover, starEmpty, scheme]
     D.PALETTES[K] = { label, t: [bg, fg, mix(bg, wall, 0.18), mix(bg, wall, 0.24), mix(bg, wall, 0.28), mix(fg, wall, 0.3), mix(bg, wall, 0.45), mix(bg, wall, 0.35), mix(bg, wall, 0.55), "dark"] };
     D.LOOKS[K] = { label, set: { theme: K, accent, shelfMat: "mhBlack", backdrop: K, lights: { style: "mhNeon", colour: "warm", on: true }, headFont: "fredoka", tileInk: "#ffffff" } };
@@ -47,7 +47,7 @@
   const flag = () => {
     const r = document.documentElement, k = r.dataset.bdk || "";
     if (keys.has(k)) { r.dataset.mh = "1"; const n = k.slice(2).toLowerCase(); r.style.setProperty("--mhBand", `url(obj/mh-band-${n}.webp?v=2)`); r.style.setProperty("--mhSt", STITCH[n] || "#fff");
-      const [sw, sh] = SHELF[n]; r.style.setProperty("--mhShelf", `url(obj/mh-shelf-${n}.webp?v=7)`); r.style.setProperty("--mhShW", sw + "px"); r.style.setProperty("--mhShH", sh + "px");
+      const [sw, sh] = SHELF[n]; r.style.setProperty("--mhShelf", `url(obj/mh-shelf-${n}.webp?v=8)`); r.style.setProperty("--mhShW", sw + "px"); r.style.setProperty("--mhShH", sh + "px");
       const [t1, t2, t3] = TOP[n]; r.style.setProperty("--mhT1", t1); r.style.setProperty("--mhT2", t2); r.style.setProperty("--mhT3", t3);
       const [ua, ud] = UI[n]; r.style.setProperty("--mhAcc", ua); r.style.setProperty("--mhDeep", ud); }
     else { delete r.dataset.mh; r.style.removeProperty("--mhBand"); r.style.removeProperty("--mhSt"); ["--mhShelf", "--mhShW", "--mhShH", "--mhT1", "--mhT2", "--mhT3", "--mhAcc", "--mhDeep"].forEach((v) => r.style.removeProperty(v)); }
@@ -88,13 +88,13 @@
   let dustOn = false, tilt = 0;
   // v531 (osamu: fit everything to the pattern on the back wall, and make it look COATED in glitter, in the pattern's colours):
   // the back wall outline in picture px (1170x2500, same for all seven door pictures); every effect is clipped to it.
-  // v635: coffin scaled .965 (anchored right, top margin = bottom margin) so bricks show below it too
-  const BACK = [[386, 201], [809, 201], [875, 431], [1006, 859], [839, 2222], [350, 2222], [183, 852], [301, 431]];
+  // v635: coffin scaled .98 (anchored right, top margin = bottom margin) so bricks show below it too
+  const BACK = [[375, 190], [804, 190], [871, 423], [1004, 857], [834, 2242], [337, 2242], [168, 850], [288, 423]];
   const inBack = (x, y) => { let c = false; for (let i = 0, j = BACK.length - 1; i < BACK.length; j = i++) { const [xi, yi] = BACK[i], [xj, yj] = BACK[j];
     if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
   const PIX = {};   // girl -> ImageData of her picture at 1170x2500 (colour of the print under each fleck)
   const loadPix = (g) => { if (g in PIX) return; PIX[g] = null; const im = new Image(); im.onload = () => { const c = document.createElement("canvas"); c.width = 1170; c.height = 2500;
-    const x = c.getContext("2d"); x.drawImage(im, 0, 0, 1170, 2500); try { PIX[g] = x.getImageData(0, 0, 1170, 2500); } catch (e) {} }; im.src = `bg/mh-${g}.jpg?v=7`; };
+    const x = c.getContext("2d"); x.drawImage(im, 0, 0, 1170, 2500); try { PIX[g] = x.getImageData(0, 0, 1170, 2500); } catch (e) {} }; im.src = `bg/mh-${g}.jpg?v=8`; };
   // scrolling turns the glitter like tilting a glittery surface
   addEventListener("scroll", (e) => { const t = e.target; tilt += Math.abs((t.scrollTop || 0) - (t._mhLast || 0)); t._mhLast = t.scrollTop || 0; }, { capture: true, passive: true });
   const dustLoop = () => {
@@ -158,7 +158,7 @@
       const sig = girl + w + "x" + h; if (built !== sig && PIX[girl] && buildCoat(w, h, dpr)) built = sig;
       const acc0 = getComputedStyle(document.documentElement).getPropertyValue("--mhAcc").trim() || "#ffffff", t = now / 1000, acc = mix(acc0, "#ffffff", 0.45);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, w, h); ctx.save(); clipBack(w, h);
-      const lx = w * 0.5222, ly = h * 0.0634;
+      const lx = w * 0.5152, ly = h * 0.0584;
       if (built === sig) {
         ctx.globalCompositeOperation = "screen"; ctx.drawImage(coat, 0, 0, w, h); ctx.globalCompositeOperation = "lighter";
         // glints: each fleck catches the light now and then (random phase), tilting while scrolling, and a soft diagonal
