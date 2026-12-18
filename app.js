@@ -29,7 +29,7 @@
     forest: ["'Holwyn Dream', 'Cormorant Garamond', Georgia, serif", "'Holwyn Dream', 'Cormorant Garamond', Georgia, serif"],
     academia: ["'Moms Typewriter', 'Courier Prime', 'Courier New', monospace", "'Moms Typewriter', 'Courier Prime', 'Courier New', monospace"],
     teahouse: ["'Manglo', 'DM Serif Display', Georgia, serif", "'Manglo', 'DM Serif Display', Georgia, serif"],
-    witch: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
+    witch: ["'Whimsy', 'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
     closet: ["'Princess Frog', 'Cinzel', Georgia, serif", "'Princess Frog', 'Cinzel', Georgia, serif"],
     bratz: ["'Kenan Kel', 'Fredoka', system-ui, sans-serif", "'Kenan Kel', 'Fredoka', system-ui, sans-serif"],
     winxBloom: ["'Kavoon', 'Fredoka', system-ui, sans-serif", "'Kavoon', 'Fredoka', system-ui, sans-serif"],
