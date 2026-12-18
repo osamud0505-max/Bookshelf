@@ -1,0 +1,1 @@
+Clear Typewriter font (fonts/clear-typewriter.woff2, from ClearTypewriter-q3lr.ttf, Latin subset). Licence: Freeware (fontspace.com/clear-typewriter-font-f6382). Its space is very wide, so spaces come from the fallback font.

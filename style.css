@@ -3661,22 +3661,29 @@ html[data-bdk="teaNight"] :is(.title, .sectionTitle) { padding-block: .14em .2em
 html[data-bdk="teaNight"] .searchBox .input { font-weight: 400; }
 /* Manglo is wide: tighter pill padding so all four status buttons fit a 390px phone */
 html[data-bdk="teaNight"] .statusTabs .tab { padding-inline: 5px !important; }
-/* v647 (osamu: "change dark academia to this"): every bit of Dark academia lettering is Type-Simple (fonts/type-simple.ttf,
-   .ttf/ttfnet, freeware; its readme asks for the font to stay unchanged, so the original file is served as is), an inked
-   old-typewriter face. Many of its symbols (& # $ % and accents) are empty, so unicode-range keeps only the drawn ones;
-   the rest fall back to IM Fell English. It is wide, so the title is sized to fit a phone. Title colour unchanged. */
-@font-face { font-family: 'Type Simple'; src: url(fonts/type-simple.ttf) format("truetype"); font-display: swap; ascent-override: 80%; descent-override: 12%; line-gap-override: 0%;
-  unicode-range: U+0020-0022, U+0027-0029, U+002B-002E, U+0030-003B, U+003D, U+003F, U+0041-005A, U+0061-007A, U+00A3, U+2010; }
-html[data-bdk="study"] { --uFont: 'Type Simple', 'IM Fell English', Georgia, serif; --uSmallFont: 'Type Simple', 'IM Fell English', Georgia, serif;
-  --uW: 400; --uFs: .8rem; --uLs: 0; --uSmallW: 400; --uSmallFs: .84rem; --uSmallStyle: normal; }
-html[data-bdk="study"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Type Simple', 'IM Fell English', Georgia, serif !important;
+/* v650 (osamu: "change dark academia to this"): every bit of Dark academia lettering is Clear Typewriter
+   (fonts/clear-typewriter.woff2, freeware, Latin subset), a thin, bouncing old-typewriter face. Its space is very wide, so
+   spaces come from IM Fell English (unicode-range starts at U+0021). Its strokes are thin, so the small text is a little bigger. */
+@font-face { font-family: 'Clear Typewriter'; src: url(fonts/clear-typewriter.woff2) format("woff2"); font-display: swap; ascent-override: 92%; descent-override: 22%; line-gap-override: 0%;
+  unicode-range: U+0021-00FF, U+0131-02DD, U+0394-03C0, U+2010-2265; }
+html[data-bdk="study"] { --uFont: 'Clear Typewriter', 'IM Fell English', Georgia, serif; --uSmallFont: 'Clear Typewriter', 'IM Fell English', Georgia, serif;
+  --uW: 400; --uFs: 1.02rem; --uLs: 0; --uSmallW: 400; --uSmallFs: 1.06rem; --uSmallStyle: normal; }
+html[data-bdk="study"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Clear Typewriter', 'IM Fell English', Georgia, serif !important;
   font-weight: 400 !important; font-style: normal !important; letter-spacing: 0 !important; }
-html[data-bdk="study"] .header .title { font-size: clamp(1.7rem, 7.6vw, 2.3rem); line-height: 1.1; }
-html[data-bdk="study"] .sectionTitle { font-size: 1.45rem; }
-html[data-bdk="study"] :is(.title, .sectionTitle) { padding-block: .2em .26em; margin-block: -.2em -.26em; }
+html[data-bdk="study"] .header .title { font-size: clamp(2rem, 9vw, 2.7rem); line-height: 1.15; }
+html[data-bdk="study"] .sectionTitle { font-size: 1.8rem; }
+html[data-bdk="study"] :is(.title, .sectionTitle) { padding-block: .22em .28em; margin-block: -.22em -.28em; }
 html[data-bdk="study"] .searchBox .input { font-weight: 400; font-style: normal; }
-/* its kerning table pulls letters into each other ("To" overlapped), so kerning is off in this room */
-html[data-bdk="study"], html[data-bdk="study"] :is(.title, .sectionTitle, .tab, .searchBox .input, .searchBox input::placeholder) { font-kerning: none; }
+/* osamu: no black outline, and better colour + shine: titles are the aged brass of the room's buttons, edged in the
+   oxblood of the leather pills (not black), with a soft shadow; a slow light glides across them every 6s */
+html[data-bdk="study"] { --uTitle: linear-gradient(180deg, #f6dc94 0%, #dcb35e 50%, #b0823a 100%); --tRim: #4a130e; --tStroke: 1.6px;
+  --tSh: 0 2px 5px rgba(0,0,0,.6); }
+html[data-bdk="study"] :is(.title, .sectionTitle) {
+  background-image: linear-gradient(105deg, transparent 36%, rgba(255,244,205,.85) 46%, #fffdf4 50%, rgba(255,244,205,.85) 54%, transparent 64%), var(--uTitle) !important;
+  background-size: 260% 100%, 100% 100% !important; background-repeat: no-repeat !important;
+  background-position: 150% 0, 0 0; animation: gothShine 6s ease-in-out infinite; }
+html[data-bdk="study"] .sectionTitle { animation-delay: 1.2s; }
+@media (prefers-reduced-motion: reduce) { html[data-bdk="study"] :is(.title, .sectionTitle) { animation: none; } }
 /* v630 (osamu: "this is for cottage"): every bit of Cottage lettering is Nuances Affection (fonts/nuances-affection.woff2,
    Letterhend Studio demo, free for personal use only), a fine handwritten love-letter script. Its lowercase is small and its
    capitals tall, so sizes are set by the lowercase height and the line box is rebalanced (ascent/descent overrides) so the

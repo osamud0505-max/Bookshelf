@@ -1,1 +1,0 @@
-Type-Simple font (fonts/type-simple.ttf, unchanged original TypeSimple-nA1.ttf from .ttf / ttfnet). Licence: Freeware (fontspace.com/type-simple-font-f46); the readme asks that the font is not changed, so the file is served as is. Its symbols other than ! " ' ( ) + , - . : ; = ? are empty, so the site uses only the drawn characters (unicode-range).
