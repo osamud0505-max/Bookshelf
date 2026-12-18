@@ -1,0 +1,1 @@
+Blackwood Castle font (fonts/blackwood-castle.woff2, from BlackwoodCastle-ywKe.ttf, Typographer Mediengestaltung). Licence: Freeware (fontspace.com/blackwood-castle-font-f1977). Its < and > draw ch/ck ligatures and its private-use glyph is a logo, so those are left out.

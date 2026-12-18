@@ -3661,17 +3661,17 @@ html[data-bdk="teaNight"] :is(.title, .sectionTitle) { padding-block: .14em .2em
 html[data-bdk="teaNight"] .searchBox .input { font-weight: 400; }
 /* Manglo is wide: tighter pill padding so all four status buttons fit a 390px phone */
 html[data-bdk="teaNight"] .statusTabs .tab { padding-inline: 5px !important; }
-/* v650 (osamu: "change dark academia to this"): every bit of Dark academia lettering is Clear Typewriter
-   (fonts/clear-typewriter.woff2, freeware, Latin subset), a thin, bouncing old-typewriter face. Its space is very wide, so
-   spaces come from IM Fell English (unicode-range starts at U+0021). Its strokes are thin, so the small text is a little bigger. */
-@font-face { font-family: 'Clear Typewriter'; src: url(fonts/clear-typewriter.woff2) format("woff2"); font-display: swap; ascent-override: 92%; descent-override: 22%; line-gap-override: 0%;
-  unicode-range: U+0021-00FF, U+0131-02DD, U+0394-03C0, U+2010-2265; }
-html[data-bdk="study"] { --uFont: 'Clear Typewriter', 'IM Fell English', Georgia, serif; --uSmallFont: 'Clear Typewriter', 'IM Fell English', Georgia, serif;
-  --uW: 400; --uFs: 1.02rem; --uLs: 0; --uSmallW: 400; --uSmallFs: 1.06rem; --uSmallStyle: normal; }
-html[data-bdk="study"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Clear Typewriter', 'IM Fell English', Georgia, serif !important;
-  font-weight: 400 !important; font-style: normal !important; letter-spacing: 0 !important; }
+/* v651 (osamu: "change the dark academia to this instead"): every bit of Dark academia lettering is Blackwood Castle
+   (fonts/blackwood-castle.woff2, Typographer Mediengestaltung, freeware), a heavy old-print blackletter. Its < and > are
+   ch/ck ligatures and its private-use glyph is a logo, so those are left out of the file and unicode-range. */
+@font-face { font-family: 'Blackwood Castle'; src: url(fonts/blackwood-castle.woff2) format("woff2"); font-display: swap; ascent-override: 92%; descent-override: 24%; line-gap-override: 0%;
+  unicode-range: U+0020-003B, U+003D, U+003F-00FF, U+0152-0192, U+02C6-02DC, U+2013-2122; }
+html[data-bdk="study"] { --uFont: 'Blackwood Castle', 'IM Fell English', Georgia, serif; --uSmallFont: 'Blackwood Castle', 'IM Fell English', Georgia, serif;
+  --uW: 400; --uFs: .98rem; --uLs: .01em; --uSmallW: 400; --uSmallFs: 1rem; --uSmallStyle: normal; }
+html[data-bdk="study"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Blackwood Castle', 'IM Fell English', Georgia, serif !important;
+  font-weight: 400 !important; font-style: normal !important; letter-spacing: .01em !important; }
 html[data-bdk="study"] .header .title { font-size: clamp(2rem, 9vw, 2.7rem); line-height: 1.15; }
-html[data-bdk="study"] .sectionTitle { font-size: 1.8rem; }
+html[data-bdk="study"] .sectionTitle { font-size: 1.75rem; }
 html[data-bdk="study"] :is(.title, .sectionTitle) { padding-block: .22em .28em; margin-block: -.22em -.28em; }
 html[data-bdk="study"] .searchBox .input { font-weight: 400; font-style: normal; }
 /* osamu: no black outline, and better colour + shine: titles are the aged brass of the room's buttons, edged in the
