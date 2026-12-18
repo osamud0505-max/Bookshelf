@@ -23,7 +23,7 @@
     cottage: ["'Nuances Affection', 'IM Fell English', Georgia, serif", "'Nuances Affection', 'IM Fell English', Georgia, serif"],
     candle: ["'Abril Fatface', Georgia, serif", "'Cormorant Garamond', Georgia, serif"],
     vampire: ["'Pirata One', Georgia, serif", "'Cormorant Garamond', Georgia, serif"],
-    victorian: ["'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
+    victorian: ["'Gingerbread Victorian', 'IM Fell English', Georgia, serif", "'Gingerbread Victorian', 'IM Fell English', Georgia, serif"],
     castle: ["'Blackwood Castle', 'Cinzel', Georgia, serif", "'Blackwood Castle', 'Cinzel', Georgia, serif"],
     bordello: ["'English Gothic', 'IM Fell English', Georgia, serif", "'English Gothic', 'IM Fell English', Georgia, serif"],
     forest: ["'Holwyn Dream', 'Cormorant Garamond', Georgia, serif", "'Holwyn Dream', 'Cormorant Garamond', Georgia, serif"],
