@@ -3646,6 +3646,75 @@ html[data-bdk="damask"] :is(.title, .sectionTitle) {
 html[data-bdk="damask"] .sectionTitle { animation-delay: 1.2s; }
 @keyframes gothShine { 0%, 60% { background-position: 150% 0, 0 0; } 100% { background-position: -50% 0, 0 0; } }
 @media (prefers-reduced-motion: reduce) { html[data-bdk="damask"] :is(.title, .sectionTitle) { animation: none; } }
+/* v655 (osamu: "Victorian parlour"): every bit of Victorian parlour lettering is Gingerbread Victorian
+   (fonts/gingerbread-victorian.woff2, public domain), ornate gingerbread capitals over tall narrow lowercase. It has no
+   apostrophe, brackets, slash or most symbols, so unicode-range keeps its drawn characters and the rest stay IM Fell English.
+   Colours unchanged. */
+@font-face { font-family: 'Gingerbread Victorian'; src: url(fonts/gingerbread-victorian.woff2) format("woff2"); font-display: swap; ascent-override: 90%; descent-override: 26%; line-gap-override: 0%;
+  unicode-range: U+0020-0021, U+0024, U+0026, U+002C-002E, U+0030-003B, U+003F, U+0041-005A, U+0061-007A, U+00A2, U+2018-2019, U+201C-201D, U+2026; }
+html[data-bdk="greenDamask"] { --uFont: 'Gingerbread Victorian', 'IM Fell English', Georgia, serif; --uSmallFont: 'Gingerbread Victorian', 'IM Fell English', Georgia, serif;
+  --uW: 400; --uFs: 1.02rem; --uLs: .02em; --uSmallW: 400; --uSmallFs: 1.05rem; --uSmallStyle: normal; }
+html[data-bdk="greenDamask"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Gingerbread Victorian', 'IM Fell English', Georgia, serif !important;
+  font-weight: 400 !important; font-style: normal !important; letter-spacing: .02em !important; }
+html[data-bdk="greenDamask"] .header .title { font-size: clamp(2rem, 9vw, 2.7rem); line-height: 1.15; }
+html[data-bdk="greenDamask"] .sectionTitle { font-size: 1.75rem; }
+html[data-bdk="greenDamask"] :is(.title, .sectionTitle) { padding-block: .18em .3em; margin-block: -.18em -.3em; }
+html[data-bdk="greenDamask"] .searchBox .input { font-weight: 400; font-style: normal; }
+/* osamu: fix the colour and the light, no black outline: titles are the antique gold leaf of the carved valance, with no
+   outline at all (the copy behind only casts a soft shadow), and a slow light glides across them every 6s */
+html[data-bdk="greenDamask"] { --uTitle: linear-gradient(180deg, #fbe9b8 0%, #e2b866 50%, #b0803a 100%); --tRim: transparent; --tStroke: 0px;
+  --tSh: 0 2px 4px rgba(0,0,0,.7), 0 0 14px rgba(4,22,12,.65); }
+html[data-bdk="greenDamask"] :is(.title, .sectionTitle) {
+  background-image: linear-gradient(105deg, transparent 36%, rgba(255,246,214,.85) 46%, #fffdf4 50%, rgba(255,246,214,.85) 54%, transparent 64%), var(--uTitle) !important;
+  background-size: 260% 100%, 100% 100% !important; background-repeat: no-repeat !important;
+  background-position: 150% 0, 0 0; animation: gothShine 6s ease-in-out infinite; }
+html[data-bdk="greenDamask"] .sectionTitle { animation-delay: 1.2s; }
+@media (prefers-reduced-motion: reduce) { html[data-bdk="greenDamask"] :is(.title, .sectionTitle) { animation: none; } }
+/* v657 (osamu: "Old library"): Old library lettering is ConcaveTuscan Beveled (fonts/concave-tuscan-beveled.woff2,
+   freeware), an old wood-type Tuscan with a carved bevel. It has letters only (lowercase are small capitals), so
+   unicode-range keeps A-Z a-z and spaces, digits and punctuation stay Cinzel.
+   v659 (osamu: "a bit hard to see the text"): the font is drawn HOLLOW (outline + bevel only), so the bookcases showed
+   through every letter. fonts/concave-tuscan-fill.woff2 is a solid twin made from it (hollows filled, real counters such
+   as the hole in O kept; script in project files bookshelf/library-font/make-fill.py). Buttons and search use the solid
+   twin; titles are solid gold with the original outline and bevel printed over them in dark brown, like inked wood type,
+   plus a soft shadow behind. */
+@font-face { font-family: 'Concave Tuscan'; src: url(fonts/concave-tuscan-beveled.woff2) format("woff2"); font-display: swap; ascent-override: 86%; descent-override: 12%; line-gap-override: 0%;
+  unicode-range: U+0041-005A, U+0061-007A; }
+@font-face { font-family: 'Concave Tuscan Fill'; src: url(fonts/concave-tuscan-fill.woff2) format("woff2"); font-display: swap; ascent-override: 86%; descent-override: 12%; line-gap-override: 0%;
+  unicode-range: U+0041-005A, U+0061-007A; }
+html[data-bdk="libraryStacks"] { --uFont: 'Concave Tuscan Fill', 'Cinzel', Georgia, serif; --uSmallFont: 'Concave Tuscan Fill', 'Cinzel', Georgia, serif;
+  --uW: 400; --uFs: .9rem; --uLs: .04em; --uSmallW: 400; --uSmallFs: .95rem; --uSmallStyle: normal;
+  --uTitle: linear-gradient(180deg, #fbe7ad, #e0b35c); --tRim: transparent; --tStroke: 0px; --tSh: none; }
+html[data-bdk="libraryStacks"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Concave Tuscan Fill', 'Cinzel', Georgia, serif !important;
+  font-weight: 400 !important; font-style: normal !important; letter-spacing: .03em !important; }
+html[data-bdk="libraryStacks"] .header .title { font-size: clamp(2rem, 9vw, 2.7rem); line-height: 1.15; }
+html[data-bdk="libraryStacks"] .sectionTitle { font-size: 1.7rem; }
+html[data-bdk="libraryStacks"] :is(.title, .sectionTitle) { padding-block: .16em .24em; margin-block: -.16em -.24em; }
+/* the original hollow letters (outline + bevel) printed on top of the solid gold ones */
+html[data-bdk="libraryStacks"] :is(.title, .sectionTitle)[data-text]::before { z-index: 1; font-family: 'Concave Tuscan', 'Cinzel', Georgia, serif;
+  color: #3d220c; -webkit-text-fill-color: #3d220c; -webkit-text-stroke: 0; text-shadow: none; }
+/* a soft shadow behind, from a copy of the solid letters */
+html[data-bdk="libraryStacks"] :is(.title, .sectionTitle)[data-text]::after { content: attr(data-text); position: absolute; inset: 0; padding: inherit; box-sizing: border-box;
+  z-index: -1; pointer-events: none; background: none; font-family: 'Concave Tuscan Fill', 'Cinzel', Georgia, serif;
+  color: transparent; -webkit-text-fill-color: transparent; text-shadow: 0 2px 4px rgba(0,0,0,.75), 0 0 10px rgba(0,0,0,.45); }
+html[data-bdk="libraryStacks"] .searchBox .input { font-weight: 400; font-style: normal; }
+/* v656 (osamu: "witches tower", then "only the first capital letter, then find a font that goes best"): Witch's tower
+   titles open with one Whimsy picture capital (fonts/whimsy.woff2, Ace of Space Graphics, freeware; A-Z only) like an
+   illuminated storybook initial. v658 (osamu: Almendra looked like a separate word): the rest is IM Fell English SC, the
+   old printing type such woodcut initials were set with, and the initial sits on the same baseline at near cap height. Buttons and
+   search keep IM Fell English. The outline copy behind can't follow a first letter in another font, so it is off and the
+   letters get one soft shadow instead. */
+@font-face { font-family: 'Whimsy'; src: url(fonts/whimsy.woff2) format("woff2"); font-display: swap; ascent-override: 92%; descent-override: 6%; line-gap-override: 0%;
+  unicode-range: U+0041-005A; }
+html[data-bdk="witchTower"] :is(.title, .sectionTitle) { font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif !important;
+  font-weight: 400 !important; font-style: normal !important; letter-spacing: .02em !important; }
+html[data-bdk="witchTower"] :is(.title, .sectionTitle)::first-letter { font-family: 'Whimsy', 'IM Fell English SC', serif; font-size: 1.12em; letter-spacing: -.04em; text-transform: uppercase; vertical-align: var(--wIniY, -.12em); }
+html[data-bdk="witchTower"] .header .title { font-size: clamp(1.9rem, 8.6vw, 2.5rem); line-height: 1.15; }
+html[data-bdk="witchTower"] .sectionTitle { font-size: 1.6rem; }
+html[data-bdk="witchTower"] :is(.title, .sectionTitle) { padding-block: .2em .28em; margin-block: -.2em -.28em; }
+html[data-bdk="witchTower"] :is(.title, .sectionTitle)[data-text]::before { display: none; }
+html[data-bdk="witchTower"] :is(.title, .sectionTitle) { filter: drop-shadow(0 2px 2.5px rgba(0,0,0,.75)) !important; }
+html[data-bdk="witchTower"][data-ui] .sectionTitle span.count { margin-left: .35em; font-family: 'IM Fell English', 'IM Fell English', Georgia, serif !important; -webkit-text-fill-color: var(--uSmall) !important; color: var(--uSmall); }
 /* v653 (osamu: "this one is haunted castle"): every bit of Haunted castle lettering is Blackwood Castle
    (fonts/blackwood-castle.woff2, Typographer Mediengestaltung, freeware), a heavy old-print blackletter. Its < and > are
    ch/ck ligatures and its private-use glyph is a logo, so those are left out of the file and unicode-range. Colours unchanged. */
