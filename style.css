@@ -3672,16 +3672,31 @@ html[data-bdk="greenDamask"] .sectionTitle { animation-delay: 1.2s; }
 @media (prefers-reduced-motion: reduce) { html[data-bdk="greenDamask"] :is(.title, .sectionTitle) { animation: none; } }
 /* v657 (osamu: "Old library"): Old library lettering is ConcaveTuscan Beveled (fonts/concave-tuscan-beveled.woff2,
    freeware), an old wood-type Tuscan with a carved bevel. It has letters only (lowercase are small capitals), so
-   unicode-range keeps A-Z a-z and spaces, digits and punctuation stay Cinzel. Colours unchanged. */
+   unicode-range keeps A-Z a-z and spaces, digits and punctuation stay Cinzel.
+   v659 (osamu: "a bit hard to see the text"): the font is drawn HOLLOW (outline + bevel only), so the bookcases showed
+   through every letter. fonts/concave-tuscan-fill.woff2 is a solid twin made from it (hollows filled, real counters such
+   as the hole in O kept; script in project files bookshelf/library-font/make-fill.py). Buttons and search use the solid
+   twin; titles are solid gold with the original outline and bevel printed over them in dark brown, like inked wood type,
+   plus a soft shadow behind. */
 @font-face { font-family: 'Concave Tuscan'; src: url(fonts/concave-tuscan-beveled.woff2) format("woff2"); font-display: swap; ascent-override: 86%; descent-override: 12%; line-gap-override: 0%;
   unicode-range: U+0041-005A, U+0061-007A; }
-html[data-bdk="libraryStacks"] { --uFont: 'Concave Tuscan', 'Cinzel', Georgia, serif; --uSmallFont: 'Concave Tuscan', 'Cinzel', Georgia, serif;
-  --uW: 400; --uFs: .9rem; --uLs: .03em; --uSmallW: 400; --uSmallFs: .95rem; --uSmallStyle: normal; }
-html[data-bdk="libraryStacks"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Concave Tuscan', 'Cinzel', Georgia, serif !important;
+@font-face { font-family: 'Concave Tuscan Fill'; src: url(fonts/concave-tuscan-fill.woff2) format("woff2"); font-display: swap; ascent-override: 86%; descent-override: 12%; line-gap-override: 0%;
+  unicode-range: U+0041-005A, U+0061-007A; }
+html[data-bdk="libraryStacks"] { --uFont: 'Concave Tuscan Fill', 'Cinzel', Georgia, serif; --uSmallFont: 'Concave Tuscan Fill', 'Cinzel', Georgia, serif;
+  --uW: 400; --uFs: .9rem; --uLs: .04em; --uSmallW: 400; --uSmallFs: .95rem; --uSmallStyle: normal;
+  --uTitle: linear-gradient(180deg, #fbe7ad, #e0b35c); --tRim: transparent; --tStroke: 0px; --tSh: none; }
+html[data-bdk="libraryStacks"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Concave Tuscan Fill', 'Cinzel', Georgia, serif !important;
   font-weight: 400 !important; font-style: normal !important; letter-spacing: .03em !important; }
 html[data-bdk="libraryStacks"] .header .title { font-size: clamp(2rem, 9vw, 2.7rem); line-height: 1.15; }
 html[data-bdk="libraryStacks"] .sectionTitle { font-size: 1.7rem; }
 html[data-bdk="libraryStacks"] :is(.title, .sectionTitle) { padding-block: .16em .24em; margin-block: -.16em -.24em; }
+/* the original hollow letters (outline + bevel) printed on top of the solid gold ones */
+html[data-bdk="libraryStacks"] :is(.title, .sectionTitle)[data-text]::before { z-index: 1; font-family: 'Concave Tuscan', 'Cinzel', Georgia, serif;
+  color: #3d220c; -webkit-text-fill-color: #3d220c; -webkit-text-stroke: 0; text-shadow: none; }
+/* a soft shadow behind, from a copy of the solid letters */
+html[data-bdk="libraryStacks"] :is(.title, .sectionTitle)[data-text]::after { content: attr(data-text); position: absolute; inset: 0; padding: inherit; box-sizing: border-box;
+  z-index: -1; pointer-events: none; background: none; font-family: 'Concave Tuscan Fill', 'Cinzel', Georgia, serif;
+  color: transparent; -webkit-text-fill-color: transparent; text-shadow: 0 2px 4px rgba(0,0,0,.75), 0 0 10px rgba(0,0,0,.45); }
 html[data-bdk="libraryStacks"] .searchBox .input { font-weight: 400; font-style: normal; }
 /* v656 (osamu: "witches tower", then "only the first capital letter, then find a font that goes best"): Witch's tower
    titles open with one Whimsy picture capital (fonts/whimsy.woff2, Ace of Space Graphics, freeware; A-Z only) like an

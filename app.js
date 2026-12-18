@@ -17,7 +17,7 @@
   // for its menus and for its name on its tile in the Looks list
   const LOOK_FONTS = {
     cabin: ["'Christmas Mallow', 'Fredoka', system-ui, sans-serif", "'Christmas Mallow', 'Fredoka', system-ui, sans-serif"],
-    library: ["'Concave Tuscan', 'Cinzel', Georgia, serif", "'Concave Tuscan', 'Cinzel', Georgia, serif"],
+    library: ["'Concave Tuscan Fill', 'Cinzel', Georgia, serif", "'Concave Tuscan Fill', 'Cinzel', Georgia, serif"],
     loft: ["'Brick Edgie', 'Oswald', 'Inter Tight', sans-serif", "'Brick Edgie', 'Oswald', 'Inter Tight', sans-serif"],
     starry: ["'Alegro Star', 'DM Serif Display', Georgia, serif", "'Alegro Star', 'DM Serif Display', Georgia, serif"],
     cottage: ["'Nuances Affection', 'IM Fell English', Georgia, serif", "'Nuances Affection', 'IM Fell English', Georgia, serif"],
