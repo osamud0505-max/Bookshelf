@@ -35,7 +35,7 @@
     winxBloom: ["'Kavoon', 'Fredoka', system-ui, sans-serif", "'Kavoon', 'Fredoka', system-ui, sans-serif"],
     winxStella: ["'Kavoon', 'Fredoka', system-ui, sans-serif", "'Kavoon', 'Fredoka', system-ui, sans-serif"],
     winxFlora: ["'Kavoon', 'Fredoka', system-ui, sans-serif", "'Kavoon', 'Fredoka', system-ui, sans-serif"],
-    winxMusa: ["'Kavoon', 'Fredoka', system-ui, sans-serif", "'Kavoon', 'Fredoka', system-ui, sans-serif"],
+    winxMusa: ["'Rock Electric', 'Fredoka', system-ui, sans-serif", "'Rock Electric', 'Fredoka', system-ui, sans-serif"],
     winxTecna: ["'Recombo Square', 'Fredoka', system-ui, sans-serif", "'Recombo Square', 'Fredoka', system-ui, sans-serif"],
     winxAisha: ["'Kavoon', 'Fredoka', system-ui, sans-serif", "'Kavoon', 'Fredoka', system-ui, sans-serif"],
     mhFrankie: ["'MH Frankie', 'Fredoka', system-ui, sans-serif", "'Fredoka', system-ui, sans-serif"],

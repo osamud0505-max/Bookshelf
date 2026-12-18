@@ -3670,6 +3670,17 @@ html[data-bdk="greenDamask"] :is(.title, .sectionTitle) {
   background-position: 150% 0, 0 0; animation: gothShine 6s ease-in-out infinite; }
 html[data-bdk="greenDamask"] .sectionTitle { animation-delay: 1.2s; }
 @media (prefers-reduced-motion: reduce) { html[data-bdk="greenDamask"] :is(.title, .sectionTitle) { animation: none; } }
+/* v661 (osamu: "Musa"): Musa's lettering is Rock electric (fonts/rock-electric.woff2, disturbed productions 1998,
+   freeware), rock letters with guitars worked into them. Its missing symbols (+ - _ etc.) fall back to Fredoka. Colours unchanged. */
+@font-face { font-family: 'Rock Electric'; src: url(fonts/rock-electric.woff2) format("woff2"); font-display: swap; ascent-override: 92%; descent-override: 16%; line-gap-override: 0%;
+  unicode-range: U+0020-002A, U+002C, U+002E-005D, U+0061-007A; }
+html[data-bdk="winxMusa"] :is(.title, .sectionTitle, .sectionTitle .count, .iconBtn, .tab, .searchBox .input, .subtitle, .sectionHead .linkBtn, .fabShelf) {
+  font-family: 'Rock Electric', 'Fredoka', system-ui, sans-serif !important; font-weight: 400 !important; letter-spacing: .02em !important; }
+html[data-bdk="winxMusa"] .header .title { font-size: clamp(1.95rem, 8.8vw, 2.55rem); line-height: 1.15; }
+html[data-bdk="winxMusa"] .sectionTitle { font-size: 1.5rem; }
+html[data-bdk="winxMusa"] :is(.tab, .sectionHead .linkBtn) { font-size: .92rem; }
+html[data-bdk="winxMusa"] .searchBox .input { font-size: 1rem; }
+html[data-bdk="winxMusa"] :is(.title, .sectionTitle) { padding-block: .2em .26em; margin-block: -.2em -.26em; }
 /* v660 (osamu: "Tecna"): Tecna's lettering is Recombo NBP Square (fonts/recombo-nbp-square.woff2, freeware), a square
    pixel-cut computer face, all capitals. Missing symbols ($ % & etc.) fall back to Fredoka. Colours unchanged. */
 @font-face { font-family: 'Recombo Square'; src: url(fonts/recombo-nbp-square.woff2) format("woff2"); font-display: swap; ascent-override: 72%; descent-override: 12%; line-gap-override: 0%;
