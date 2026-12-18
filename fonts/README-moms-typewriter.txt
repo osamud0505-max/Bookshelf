@@ -1,0 +1,1 @@
+Mom's Typewriter font (fonts/moms-typewriter.ttf, unchanged original Momstypewriter-zrBX.ttf, Christoph Mueller 1997). Licence: Freeware (fontspace.com/moms-typewriter-font-f3438); may not be altered, so the original file is served as is with its readme (README-moms-typewriter-original.txt). It has no 0 or 1: those come from Courier Prime.

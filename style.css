@@ -3646,6 +3646,19 @@ html[data-bdk="damask"] :is(.title, .sectionTitle) {
 html[data-bdk="damask"] .sectionTitle { animation-delay: 1.2s; }
 @keyframes gothShine { 0%, 60% { background-position: 150% 0, 0 0; } 100% { background-position: -50% 0, 0 0; } }
 @media (prefers-reduced-motion: reduce) { html[data-bdk="damask"] :is(.title, .sectionTitle) { animation: none; } }
+/* v653 (osamu: "this one is haunted castle"): every bit of Haunted castle lettering is Blackwood Castle
+   (fonts/blackwood-castle.woff2, Typographer Mediengestaltung, freeware), a heavy old-print blackletter. Its < and > are
+   ch/ck ligatures and its private-use glyph is a logo, so those are left out of the file and unicode-range. Colours unchanged. */
+@font-face { font-family: 'Blackwood Castle'; src: url(fonts/blackwood-castle.woff2) format("woff2"); font-display: swap; ascent-override: 92%; descent-override: 24%; line-gap-override: 0%;
+  unicode-range: U+0020-003B, U+003D, U+003F-00FF, U+0152-0192, U+02C6-02DC, U+2013-2122; }
+html[data-bdk="castleIvy"] { --uFont: 'Blackwood Castle', 'Cinzel', Georgia, serif; --uSmallFont: 'Blackwood Castle', 'Cinzel', Georgia, serif;
+  --uW: 400; --uFs: .98rem; --uLs: .01em; --uSmallW: 400; --uSmallFs: 1rem; --uSmallStyle: normal; }
+html[data-bdk="castleIvy"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Blackwood Castle', 'Cinzel', Georgia, serif !important;
+  font-weight: 400 !important; font-style: normal !important; letter-spacing: .01em !important; }
+html[data-bdk="castleIvy"] .header .title { font-size: clamp(2rem, 9vw, 2.7rem); line-height: 1.15; }
+html[data-bdk="castleIvy"] .sectionTitle { font-size: 1.75rem; }
+html[data-bdk="castleIvy"] :is(.title, .sectionTitle) { padding-block: .22em .28em; margin-block: -.22em -.28em; }
+html[data-bdk="castleIvy"] .searchBox .input { font-weight: 400; font-style: normal; }
 /* v632 (osamu: "tea house"): every bit of Tea house lettering is Manglo (fonts/manglo.woff2, Footnote Fonts 2000, freeware),
    a brush-stroke "oriental" display face. It has capitals only (lowercase are the same capitals) and no digits or
    punctuation, so those fall back to DM Serif Display. Its letters sit high in the em box, so the line box is rebalanced
@@ -3661,20 +3674,30 @@ html[data-bdk="teaNight"] :is(.title, .sectionTitle) { padding-block: .14em .2em
 html[data-bdk="teaNight"] .searchBox .input { font-weight: 400; }
 /* Manglo is wide: tighter pill padding so all four status buttons fit a 390px phone */
 html[data-bdk="teaNight"] .statusTabs .tab { padding-inline: 5px !important; }
-/* v631 (osamu: "dark academia"): every bit of Dark academia lettering is Caslon Antique (fonts/caslon-antique(-italic).woff2,
-   A. Carr, freeware), a worn old-press serif. The small lines use its italic like the old book captions. Its lowercase is
-   small for its capitals, so the line box is rebalanced (ascent/descent overrides) to centre words in the pills. Title
-   colour unchanged. */
-@font-face { font-family: 'Caslon Antique'; src: url(fonts/caslon-antique.woff2) format("woff2"); font-display: swap; font-style: normal; ascent-override: 78%; descent-override: 28%; line-gap-override: 0%; }
-@font-face { font-family: 'Caslon Antique'; src: url(fonts/caslon-antique-italic.woff2) format("woff2"); font-display: swap; font-style: italic; ascent-override: 78%; descent-override: 28%; line-gap-override: 0%; }
-html[data-bdk="study"] { --uFont: 'Caslon Antique', 'IM Fell English', Georgia, serif; --uSmallFont: 'Caslon Antique', 'IM Fell English', Georgia, serif;
-  --uW: 400; --uFs: 1.02rem; --uLs: .02em; --uSmallW: 400; --uSmallFs: 1.05rem; --uSmallStyle: italic; }
-html[data-bdk="study"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Caslon Antique', 'IM Fell English', Georgia, serif !important;
-  font-weight: 400 !important; font-style: normal !important; letter-spacing: .01em !important; }
-html[data-bdk="study"] .header .title { font-size: clamp(2.4rem, 10.6vw, 3.2rem); line-height: 1.1; }
-html[data-bdk="study"] .sectionTitle { font-size: 1.75rem; }
-html[data-bdk="study"] :is(.title, .sectionTitle) { padding-block: .2em .26em; margin-block: -.2em -.26em; }
-html[data-bdk="study"] .searchBox .input { font-weight: 400; }
+/* v652 (osamu: "dark academia is supposed to be this font"): every bit of Dark academia lettering is Mom's Typewriter
+   (fonts/moms-typewriter.ttf, Christoph Mueller 1997, freeware; may not be altered, so the original file is served as is), a
+   real old typewriter, inked and uneven. It has no 0 or 1 and few symbols, so unicode-range keeps only its drawn characters
+   and the rest come from Courier Prime, the closest typewriter face. */
+@font-face { font-family: 'Moms Typewriter'; src: url(fonts/moms-typewriter.ttf) format("truetype"); font-display: swap; ascent-override: 92%; descent-override: 22%; line-gap-override: 0%;
+  unicode-range: U+0020-0022, U+0025-0029, U+002B-002F, U+0032-003B, U+003D, U+003F, U+0041-005A, U+005E-007A, U+00A7, U+00C4, U+00D6, U+00DC, U+00DF, U+00E4, U+00F6, U+00FC, U+0117, U+2010, U+2018-201A, U+201C-201E; }
+html[data-bdk="study"] { --uFont: 'Moms Typewriter', 'Courier Prime', 'Courier New', monospace; --uSmallFont: 'Moms Typewriter', 'Courier Prime', 'Courier New', monospace;
+  --uW: 400; --uFs: .82rem; --uLs: 0; --uSmallW: 400; --uSmallFs: .86rem; --uSmallStyle: normal; }
+html[data-bdk="study"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Moms Typewriter', 'Courier Prime', 'Courier New', monospace !important;
+  font-weight: 400 !important; font-style: normal !important; letter-spacing: 0 !important; }
+html[data-bdk="study"] .header .title { font-size: clamp(1.6rem, 7.2vw, 2.1rem); line-height: 1.15; }
+html[data-bdk="study"] .sectionTitle { font-size: 1.45rem; }
+html[data-bdk="study"] :is(.title, .sectionTitle) { padding-block: .22em .28em; margin-block: -.22em -.28em; }
+html[data-bdk="study"] .searchBox .input { font-weight: 400; font-style: normal; }
+/* osamu: no black outline, and better colour + shine: titles are the aged brass of the room's buttons, edged in the
+   oxblood of the leather pills (not black), with a soft shadow; a slow light glides across them every 6s */
+html[data-bdk="study"] { --uTitle: linear-gradient(180deg, #f6dc94 0%, #dcb35e 50%, #b0823a 100%); --tRim: #4a130e; --tStroke: 1.6px;
+  --tSh: 0 2px 5px rgba(0,0,0,.6); }
+html[data-bdk="study"] :is(.title, .sectionTitle) {
+  background-image: linear-gradient(105deg, transparent 36%, rgba(255,244,205,.85) 46%, #fffdf4 50%, rgba(255,244,205,.85) 54%, transparent 64%), var(--uTitle) !important;
+  background-size: 260% 100%, 100% 100% !important; background-repeat: no-repeat !important;
+  background-position: 150% 0, 0 0; animation: gothShine 6s ease-in-out infinite; }
+html[data-bdk="study"] .sectionTitle { animation-delay: 1.2s; }
+@media (prefers-reduced-motion: reduce) { html[data-bdk="study"] :is(.title, .sectionTitle) { animation: none; } }
 /* v630 (osamu: "this is for cottage"): every bit of Cottage lettering is Nuances Affection (fonts/nuances-affection.woff2,
    Letterhend Studio demo, free for personal use only), a fine handwritten love-letter script. Its lowercase is small and its
    capitals tall, so sizes are set by the lowercase height and the line box is rebalanced (ascent/descent overrides) so the
@@ -3747,27 +3770,27 @@ html[data-bdk="cabinNight"] .searchBox .input { font-weight: 400; }
    Fonts are osamu's picks, self-hosted in fonts/ (free for personal, non-commercial use; credits in fonts/README-mh.txt).
    Nightfang's and Zombie City's digits carry a demo stamp, so their numbers come from Fredoka (unicode-range). */
 @font-face { font-family: 'MH Frankie'; src: url(fonts/mh-frankie.woff2) format("woff2"); font-display: swap; }
-@font-face { font-family: 'MH Draculaura'; src: url(fonts/mh-draculaura.woff2?v=2) format("woff2"); font-display: swap; unicode-range: U+0020-002F, U+003A-007E, U+00A0-017F, U+2010-2027; }
+/* v648 (osamu): Draculaura is now Haunting Attraction (Chad Savage, freeware), a tall spiky all-capitals face with its own
+   digits and punctuation. Its ^ ` { } ~ are the maker's logo and its space is very wide, so unicode-range leaves those out
+   (they come from Pirata One). Replaces Nightfang Demo, which stamped DEMO on ! ? & $ */
+@font-face { font-family: 'MH Draculaura'; src: url(fonts/mh-draculaura.woff2?v=4) format("woff2"); font-display: swap; ascent-override: 85%; descent-override: 15%; line-gap-override: 0%;
+  unicode-range: U+0021-005D, U+005F, U+0061-007A, U+007C; }
 @font-face { font-family: 'MH Clawdeen'; src: url(fonts/mh-clawdeen.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: 'MH Cleo'; src: url(fonts/mh-cleo.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: 'MH Lagoona'; src: url(fonts/mh-lagoona.woff2?v=2) format("woff2"); font-display: swap; }
 @font-face { font-family: 'MH Lagoona Plain'; src: url(fonts/mh-lagoona-plain.woff2) format("woff2"); font-display: swap; }
-/* v643 (osamu): Ghoulia is now Zombified (Chad Savage, freeware; the old demo font put a "personal use only" badge on & % . ,).
-   Its punctuation is mostly little skulls, so only letters, digits, space and ' , . : ; come from it; the rest uses Rubik Wet Paint. */
-@font-face { font-family: 'MH Ghoulia'; src: url(fonts/mh-ghoulia.woff2?v=2) format("woff2"); font-display: swap; ascent-override: 100%; descent-override: 24%; line-gap-override: 0%;
-  unicode-range: U+0020, U+0027, U+002C, U+002E, U+0030-003B, U+0041-005A, U+0061-007A; }
+/* v649 (osamu): Ghoulia is now Bony Bones (BK Free Fonts, freeware): letters built from little bones, with its own digits
+   and punctuation (the old demo font put a "personal use only" badge on & % . ,). */
+@font-face { font-family: 'MH Ghoulia'; src: url(fonts/mh-ghoulia.woff2?v=4) format("woff2"); font-display: swap; ascent-override: 95%; descent-override: 20%; line-gap-override: 0%; }
 @font-face { font-family: 'MH Abbey'; src: url(fonts/mh-abbey.woff2) format("woff2"); font-display: swap; }
 /* v615 (osamu: "way too zoomed in" next to the cabin): Monster High lettering scaled so its letter heights match the other
    rooms (titles ~25px capitals on a 390px phone, pills ~9px) */
 html[data-bdk="mhFrankie"] { --mhFont: 'MH Frankie'; --mhTs: .66; --mhUs: .82; --mhSmFam: 'Fredoka', system-ui, sans-serif; }
-html[data-bdk="mhDraculaura"] { --mhFont: 'MH Draculaura'; --mhNum: 'Pirata One'; --mhTs: .71; --mhUs: .8; }
+html[data-bdk="mhDraculaura"] { --mhFont: 'MH Draculaura'; --mhNum: 'Pirata One'; --mhTs: .78; --mhUs: .88; }
 html[data-bdk="mhClawdeen"] { --mhFont: 'MH Clawdeen'; --mhTs: .69; --mhUs: .8; }
 html[data-bdk="mhCleo"] { --mhFont: 'MH Cleo'; --mhTs: .73; --mhUs: .8; }
 html[data-bdk="mhLagoona"] { --mhFont: 'MH Lagoona'; --mhTs: .92; --mhUs: .85; --mhSmFam: 'MH Lagoona Plain', 'Fredoka', system-ui, sans-serif; }
-html[data-bdk="mhGhoulia"] { --mhFont: 'MH Ghoulia'; --mhNum: 'Rubik Wet Paint'; --mhTs: .64; --mhUs: .7; --uCase: uppercase; }
-/* Zombified's lowercase is tiny next to its tall capitals, so Ghoulia's room is set in capitals (like the old font) */
-html[data-bdk="mhGhoulia"] :is(.title, .sectionTitle, .searchBox .input, .searchBox input::placeholder, .subtitle, .sectionHead .linkBtn, .statusTabs .tab, .tab:not([data-look]), .fabShelf),
-html[data-mh] .tab[data-look="mhGhoulia"] { text-transform: uppercase; }
+html[data-bdk="mhGhoulia"] { --mhFont: 'MH Ghoulia'; --mhTs: .7; --mhUs: .84; }
 html[data-bdk="mhAbbey"] { --mhFont: 'MH Abbey'; --mhTs: .79; --mhUs: .85; --mhSmFam: 'Fredoka', system-ui, sans-serif; }
 html[data-mh][data-ui] {
   --mhFam: var(--mhFont), var(--mhNum, 'Fredoka'), 'Fredoka', system-ui, sans-serif;
