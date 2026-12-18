@@ -17,7 +17,7 @@
   // for its menus and for its name on its tile in the Looks list
   const LOOK_FONTS = {
     cabin: ["'Christmas Mallow', 'Fredoka', system-ui, sans-serif", "'Christmas Mallow', 'Fredoka', system-ui, sans-serif"],
-    library: ["'Cinzel', Georgia, serif", "'Cinzel', Georgia, serif"],
+    library: ["'Concave Tuscan', 'Cinzel', Georgia, serif", "'Concave Tuscan', 'Cinzel', Georgia, serif"],
     loft: ["'Brick Edgie', 'Oswald', 'Inter Tight', sans-serif", "'Brick Edgie', 'Oswald', 'Inter Tight', sans-serif"],
     starry: ["'Alegro Star', 'DM Serif Display', Georgia, serif", "'Alegro Star', 'DM Serif Display', Georgia, serif"],
     cottage: ["'Nuances Affection', 'IM Fell English', Georgia, serif", "'Nuances Affection', 'IM Fell English', Georgia, serif"],
@@ -29,7 +29,7 @@
     forest: ["'Holwyn Dream', 'Cormorant Garamond', Georgia, serif", "'Holwyn Dream', 'Cormorant Garamond', Georgia, serif"],
     academia: ["'Moms Typewriter', 'Courier Prime', 'Courier New', monospace", "'Moms Typewriter', 'Courier Prime', 'Courier New', monospace"],
     teahouse: ["'Manglo', 'DM Serif Display', Georgia, serif", "'Manglo', 'DM Serif Display', Georgia, serif"],
-    witch: ["'Almendra', 'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
+    witch: ["'IM Fell English SC', 'IM Fell English', Georgia, serif", "'IM Fell English', Georgia, serif"],
     closet: ["'Princess Frog', 'Cinzel', Georgia, serif", "'Princess Frog', 'Cinzel', Georgia, serif"],
     bratz: ["'Kenan Kel', 'Fredoka', system-ui, sans-serif", "'Kenan Kel', 'Fredoka', system-ui, sans-serif"],
     winxBloom: ["'Kavoon', 'Fredoka', system-ui, sans-serif", "'Kavoon', 'Fredoka', system-ui, sans-serif"],

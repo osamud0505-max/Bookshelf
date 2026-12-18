@@ -3670,22 +3670,36 @@ html[data-bdk="greenDamask"] :is(.title, .sectionTitle) {
   background-position: 150% 0, 0 0; animation: gothShine 6s ease-in-out infinite; }
 html[data-bdk="greenDamask"] .sectionTitle { animation-delay: 1.2s; }
 @media (prefers-reduced-motion: reduce) { html[data-bdk="greenDamask"] :is(.title, .sectionTitle) { animation: none; } }
+/* v657 (osamu: "Old library"): Old library lettering is ConcaveTuscan Beveled (fonts/concave-tuscan-beveled.woff2,
+   freeware), an old wood-type Tuscan with a carved bevel. It has letters only (lowercase are small capitals), so
+   unicode-range keeps A-Z a-z and spaces, digits and punctuation stay Cinzel. Colours unchanged. */
+@font-face { font-family: 'Concave Tuscan'; src: url(fonts/concave-tuscan-beveled.woff2) format("woff2"); font-display: swap; ascent-override: 86%; descent-override: 12%; line-gap-override: 0%;
+  unicode-range: U+0041-005A, U+0061-007A; }
+html[data-bdk="libraryStacks"] { --uFont: 'Concave Tuscan', 'Cinzel', Georgia, serif; --uSmallFont: 'Concave Tuscan', 'Cinzel', Georgia, serif;
+  --uW: 400; --uFs: .9rem; --uLs: .03em; --uSmallW: 400; --uSmallFs: .95rem; --uSmallStyle: normal; }
+html[data-bdk="libraryStacks"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Concave Tuscan', 'Cinzel', Georgia, serif !important;
+  font-weight: 400 !important; font-style: normal !important; letter-spacing: .03em !important; }
+html[data-bdk="libraryStacks"] .header .title { font-size: clamp(2rem, 9vw, 2.7rem); line-height: 1.15; }
+html[data-bdk="libraryStacks"] .sectionTitle { font-size: 1.7rem; }
+html[data-bdk="libraryStacks"] :is(.title, .sectionTitle) { padding-block: .16em .24em; margin-block: -.16em -.24em; }
+html[data-bdk="libraryStacks"] .searchBox .input { font-weight: 400; font-style: normal; }
 /* v656 (osamu: "witches tower", then "only the first capital letter, then find a font that goes best"): Witch's tower
    titles open with one Whimsy picture capital (fonts/whimsy.woff2, Ace of Space Graphics, freeware; A-Z only) like an
-   illuminated storybook initial, and the rest is Almendra (Google Fonts, OFL), a calligraphic storybook hand. Buttons and
+   illuminated storybook initial. v658 (osamu: Almendra looked like a separate word): the rest is IM Fell English SC, the
+   old printing type such woodcut initials were set with, and the initial sits on the same baseline at near cap height. Buttons and
    search keep IM Fell English. The outline copy behind can't follow a first letter in another font, so it is off and the
    letters get one soft shadow instead. */
 @font-face { font-family: 'Whimsy'; src: url(fonts/whimsy.woff2) format("woff2"); font-display: swap; ascent-override: 92%; descent-override: 6%; line-gap-override: 0%;
   unicode-range: U+0041-005A; }
-html[data-bdk="witchTower"] :is(.title, .sectionTitle) { font-family: 'Almendra', 'IM Fell English', Georgia, serif !important;
-  font-weight: 400 !important; font-style: normal !important; letter-spacing: .01em !important; }
-html[data-bdk="witchTower"] :is(.title, .sectionTitle)::first-letter { font-family: 'Whimsy', 'Almendra', serif; font-size: 1.32em; letter-spacing: -.06em; text-transform: uppercase; }
+html[data-bdk="witchTower"] :is(.title, .sectionTitle) { font-family: 'IM Fell English SC', 'IM Fell English', Georgia, serif !important;
+  font-weight: 400 !important; font-style: normal !important; letter-spacing: .02em !important; }
+html[data-bdk="witchTower"] :is(.title, .sectionTitle)::first-letter { font-family: 'Whimsy', 'IM Fell English SC', serif; font-size: 1.12em; letter-spacing: -.04em; text-transform: uppercase; vertical-align: var(--wIniY, -.12em); }
 html[data-bdk="witchTower"] .header .title { font-size: clamp(1.9rem, 8.6vw, 2.5rem); line-height: 1.15; }
 html[data-bdk="witchTower"] .sectionTitle { font-size: 1.6rem; }
 html[data-bdk="witchTower"] :is(.title, .sectionTitle) { padding-block: .2em .28em; margin-block: -.2em -.28em; }
 html[data-bdk="witchTower"] :is(.title, .sectionTitle)[data-text]::before { display: none; }
 html[data-bdk="witchTower"] :is(.title, .sectionTitle) { filter: drop-shadow(0 2px 2.5px rgba(0,0,0,.75)) !important; }
-html[data-bdk="witchTower"][data-ui] .sectionTitle span.count { margin-left: .35em; font-family: 'Almendra', 'IM Fell English', Georgia, serif !important; -webkit-text-fill-color: var(--uSmall) !important; color: var(--uSmall); }
+html[data-bdk="witchTower"][data-ui] .sectionTitle span.count { margin-left: .35em; font-family: 'IM Fell English', 'IM Fell English', Georgia, serif !important; -webkit-text-fill-color: var(--uSmall) !important; color: var(--uSmall); }
 /* v653 (osamu: "this one is haunted castle"): every bit of Haunted castle lettering is Blackwood Castle
    (fonts/blackwood-castle.woff2, Typographer Mediengestaltung, freeware), a heavy old-print blackletter. Its < and > are
    ch/ck ligatures and its private-use glyph is a logo, so those are left out of the file and unicode-range. Colours unchanged. */
