@@ -3680,6 +3680,18 @@ html[data-bdk="winxBloom"] .sectionTitle { font-size: 1.45rem; }
 html[data-bdk="winxBloom"] :is(.tab, .sectionHead .linkBtn, .subtitle, .fabShelf) { font-size: .9rem; }
 html[data-bdk="winxBloom"] .searchBox .input { font-size: .98rem; }
 html[data-bdk="winxBloom"] :is(.title, .sectionTitle) { padding-block: .2em .26em; margin-block: -.2em -.26em; }
+/* v668 (osamu: "Aisha"): Aisha's lettering is Viney Times (fonts/viney-times.woff2, Heather Daniel 1999, linkware:
+   credit + link in fonts/README-viney-times.txt), letters overgrown with curling tendrils. Letters only, so spaces,
+   digits and punctuation come from Fredoka (unicode-range). Colours unchanged. */
+@font-face { font-family: 'Viney Times'; src: url(fonts/viney-times.woff2) format("woff2"); font-display: swap; ascent-override: 84%; descent-override: 26%; line-gap-override: 0%;
+  unicode-range: U+0041-005A, U+0061-007A; }
+html[data-bdk="winxAisha"] :is(.title, .sectionTitle, .sectionTitle .count, .iconBtn, .tab, .searchBox .input, .subtitle, .sectionHead .linkBtn, .fabShelf) {
+  font-family: 'Viney Times', 'Fredoka', system-ui, sans-serif !important; font-weight: 400 !important; letter-spacing: .02em !important; }
+html[data-bdk="winxAisha"] .header .title { font-size: clamp(2.4rem, 10.8vw, 3.1rem); line-height: 1.2; }
+html[data-bdk="winxAisha"] .sectionTitle { font-size: 1.8rem; }
+html[data-bdk="winxAisha"] :is(.tab, .sectionHead .linkBtn, .subtitle, .fabShelf) { font-size: 1.04rem; }
+html[data-bdk="winxAisha"] .searchBox .input { font-size: 1.12rem; }
+html[data-bdk="winxAisha"] :is(.title, .sectionTitle) { padding-block: .2em .3em; margin-block: -.2em -.3em; }
 /* v667 (osamu: "change Stella to this"): Stella's lettering is StarshineMF (fonts/starshine-mf.woff2, freeware),
    tall condensed capitals with sparkles inside the strokes. Capitals only (its lowercase are the same capitals). */
 @font-face { font-family: 'StarshineMF'; src: url(fonts/starshine-mf.woff2) format("woff2"); font-display: swap; ascent-override: 92%; descent-override: 14%; line-gap-override: 0%; }
