@@ -3661,20 +3661,22 @@ html[data-bdk="teaNight"] :is(.title, .sectionTitle) { padding-block: .14em .2em
 html[data-bdk="teaNight"] .searchBox .input { font-weight: 400; }
 /* Manglo is wide: tighter pill padding so all four status buttons fit a 390px phone */
 html[data-bdk="teaNight"] .statusTabs .tab { padding-inline: 5px !important; }
-/* v631 (osamu: "dark academia"): every bit of Dark academia lettering is Caslon Antique (fonts/caslon-antique(-italic).woff2,
-   A. Carr, freeware), a worn old-press serif. The small lines use its italic like the old book captions. Its lowercase is
-   small for its capitals, so the line box is rebalanced (ascent/descent overrides) to centre words in the pills. Title
-   colour unchanged. */
-@font-face { font-family: 'Caslon Antique'; src: url(fonts/caslon-antique.woff2) format("woff2"); font-display: swap; font-style: normal; ascent-override: 78%; descent-override: 28%; line-gap-override: 0%; }
-@font-face { font-family: 'Caslon Antique'; src: url(fonts/caslon-antique-italic.woff2) format("woff2"); font-display: swap; font-style: italic; ascent-override: 78%; descent-override: 28%; line-gap-override: 0%; }
-html[data-bdk="study"] { --uFont: 'Caslon Antique', 'IM Fell English', Georgia, serif; --uSmallFont: 'Caslon Antique', 'IM Fell English', Georgia, serif;
-  --uW: 400; --uFs: 1.02rem; --uLs: .02em; --uSmallW: 400; --uSmallFs: 1.05rem; --uSmallStyle: italic; }
-html[data-bdk="study"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Caslon Antique', 'IM Fell English', Georgia, serif !important;
-  font-weight: 400 !important; font-style: normal !important; letter-spacing: .01em !important; }
-html[data-bdk="study"] .header .title { font-size: clamp(2.4rem, 10.6vw, 3.2rem); line-height: 1.1; }
-html[data-bdk="study"] .sectionTitle { font-size: 1.75rem; }
+/* v647 (osamu: "change dark academia to this"): every bit of Dark academia lettering is Type-Simple (fonts/type-simple.ttf,
+   .ttf/ttfnet, freeware; its readme asks for the font to stay unchanged, so the original file is served as is), an inked
+   old-typewriter face. Many of its symbols (& # $ % and accents) are empty, so unicode-range keeps only the drawn ones;
+   the rest fall back to IM Fell English. It is wide, so the title is sized to fit a phone. Title colour unchanged. */
+@font-face { font-family: 'Type Simple'; src: url(fonts/type-simple.ttf) format("truetype"); font-display: swap; ascent-override: 80%; descent-override: 12%; line-gap-override: 0%;
+  unicode-range: U+0020-0022, U+0027-0029, U+002B-002E, U+0030-003B, U+003D, U+003F, U+0041-005A, U+0061-007A, U+00A3, U+2010; }
+html[data-bdk="study"] { --uFont: 'Type Simple', 'IM Fell English', Georgia, serif; --uSmallFont: 'Type Simple', 'IM Fell English', Georgia, serif;
+  --uW: 400; --uFs: .8rem; --uLs: 0; --uSmallW: 400; --uSmallFs: .84rem; --uSmallStyle: normal; }
+html[data-bdk="study"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Type Simple', 'IM Fell English', Georgia, serif !important;
+  font-weight: 400 !important; font-style: normal !important; letter-spacing: 0 !important; }
+html[data-bdk="study"] .header .title { font-size: clamp(1.7rem, 7.6vw, 2.3rem); line-height: 1.1; }
+html[data-bdk="study"] .sectionTitle { font-size: 1.45rem; }
 html[data-bdk="study"] :is(.title, .sectionTitle) { padding-block: .2em .26em; margin-block: -.2em -.26em; }
-html[data-bdk="study"] .searchBox .input { font-weight: 400; }
+html[data-bdk="study"] .searchBox .input { font-weight: 400; font-style: normal; }
+/* its kerning table pulls letters into each other ("To" overlapped), so kerning is off in this room */
+html[data-bdk="study"], html[data-bdk="study"] :is(.title, .sectionTitle, .tab, .searchBox .input, .searchBox input::placeholder) { font-kerning: none; }
 /* v630 (osamu: "this is for cottage"): every bit of Cottage lettering is Nuances Affection (fonts/nuances-affection.woff2,
    Letterhend Studio demo, free for personal use only), a fine handwritten love-letter script. Its lowercase is small and its
    capitals tall, so sizes are set by the lowercase height and the line box is rebalanced (ascent/descent overrides) so the
