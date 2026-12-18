@@ -33,7 +33,7 @@
     closet: ["'Princess Frog', 'Cinzel', Georgia, serif", "'Princess Frog', 'Cinzel', Georgia, serif"],
     bratz: ["'Kenan Kel', 'Fredoka', system-ui, sans-serif", "'Kenan Kel', 'Fredoka', system-ui, sans-serif"],
     winxBloom: ["'Wildyrus', 'Fredoka', system-ui, sans-serif", "'Wildyrus', 'Fredoka', system-ui, sans-serif"],
-    winxStella: ["'British Museum 14c', 'Cinzel', Georgia, serif", "'Kavoon', 'Fredoka', system-ui, sans-serif"],
+    winxStella: ["'StarshineMF', 'Fredoka', system-ui, sans-serif", "'StarshineMF', 'Fredoka', system-ui, sans-serif"],
     winxFlora: ["'Hojas de Plata', 'Fredoka', system-ui, sans-serif", "'Hojas de Plata', 'Fredoka', system-ui, sans-serif"],
     winxMusa: ["'Rock Electric', 'Fredoka', system-ui, sans-serif", "'Rock Electric', 'Fredoka', system-ui, sans-serif"],
     winxTecna: ["'Recombo Square', 'Fredoka', system-ui, sans-serif", "'Recombo Square', 'Fredoka', system-ui, sans-serif"],

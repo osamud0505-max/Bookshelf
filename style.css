@@ -3680,17 +3680,16 @@ html[data-bdk="winxBloom"] .sectionTitle { font-size: 1.45rem; }
 html[data-bdk="winxBloom"] :is(.tab, .sectionHead .linkBtn, .subtitle, .fabShelf) { font-size: .9rem; }
 html[data-bdk="winxBloom"] .searchBox .input { font-size: .98rem; }
 html[data-bdk="winxBloom"] :is(.title, .sectionTitle) { padding-block: .2em .26em; margin-block: -.2em -.26em; }
-/* v663 (osamu: "Stella"): Stella's TITLES are British Museum, 14th c. (fonts/british-museum-14c.woff2, freeware), wide
-   Lombardic manuscript capitals (its lowercase are alternate capitals; osamu wanted the titles typed as written, not all caps). In this style F, U, V and W
-   look alike, so small text ("Find a book on your shelves", "New shelf") misread; buttons and search keep Kavoon.
-   It has letters, space, ! and & only; digits come from Cinzel. */
-@font-face { font-family: 'British Museum 14c'; src: url(fonts/british-museum-14c.woff2) format("woff2"); font-display: swap; ascent-override: 96%; descent-override: 14%; line-gap-override: 0%;
-  unicode-range: U+0020-0021, U+0026, U+0041-005A, U+0061-007A; }
-html[data-bdk="winxStella"] :is(.title, .sectionTitle, .sectionTitle .count) {
-  font-family: 'British Museum 14c', 'Cinzel', Georgia, serif !important; font-weight: 400 !important; letter-spacing: 0 !important; }
-html[data-bdk="winxStella"] .header .title { font-size: clamp(1.5rem, 6.7vw, 2rem); line-height: 1.2; }
-html[data-bdk="winxStella"] .sectionTitle { font-size: 1.18rem; }
-html[data-bdk="winxStella"] :is(.title, .sectionTitle) { padding-block: .2em .26em; margin-block: -.2em -.26em; }
+/* v667 (osamu: "change Stella to this"): Stella's lettering is StarshineMF (fonts/starshine-mf.woff2, freeware),
+   tall condensed capitals with sparkles inside the strokes. Capitals only (its lowercase are the same capitals). */
+@font-face { font-family: 'StarshineMF'; src: url(fonts/starshine-mf.woff2) format("woff2"); font-display: swap; ascent-override: 92%; descent-override: 14%; line-gap-override: 0%; }
+html[data-bdk="winxStella"] :is(.title, .sectionTitle, .sectionTitle .count, .iconBtn, .tab, .searchBox .input, .subtitle, .sectionHead .linkBtn, .fabShelf) {
+  font-family: 'StarshineMF', 'Fredoka', system-ui, sans-serif !important; font-weight: 400 !important; letter-spacing: .04em !important; }
+html[data-bdk="winxStella"] .header .title { font-size: clamp(1.9rem, 8.6vw, 2.5rem); line-height: 1.15; }
+html[data-bdk="winxStella"] .sectionTitle { font-size: 1.45rem; }
+html[data-bdk="winxStella"] :is(.tab, .sectionHead .linkBtn, .subtitle, .fabShelf) { font-size: .92rem; }
+html[data-bdk="winxStella"] .searchBox .input { font-size: 1rem; }
+html[data-bdk="winxStella"] :is(.title, .sectionTitle) { padding-block: .16em .24em; margin-block: -.16em -.24em; }
 /* v665 (osamu: "Flora change to this", keep the leaf designs): Flora's lettering is Hojas de plata
    (fonts/hojas-de-plata.woff2, freeware), letters drawn as leafy stems. No outline or stroke is added (the v662 stroke
    filled in the leaves). It has no digits and a few empty symbols ([ \ ] and some Latin-1), so unicode-range leaves
