@@ -3749,9 +3749,11 @@ html[data-bdk="cabinNight"] .searchBox .input { font-weight: 400; }
    Fonts are osamu's picks, self-hosted in fonts/ (free for personal, non-commercial use; credits in fonts/README-mh.txt).
    Nightfang's and Zombie City's digits carry a demo stamp, so their numbers come from Fredoka (unicode-range). */
 @font-face { font-family: 'MH Frankie'; src: url(fonts/mh-frankie.woff2) format("woff2"); font-display: swap; }
-/* v646 (osamu): Draculaura is now Dracula (Vladimir Nikolic, fontspace freeware), a sharp condensed all-capitals face with
-   its own digits; it has no & ' - so those fall back to Pirata One. Replaces Nightfang Demo, which stamped DEMO on ! ? & $ */
-@font-face { font-family: 'MH Draculaura'; src: url(fonts/mh-draculaura.woff2?v=3) format("woff2"); font-display: swap; ascent-override: 85%; descent-override: 15%; line-gap-override: 0%; }
+/* v648 (osamu): Draculaura is now Haunting Attraction (Chad Savage, freeware), a tall spiky all-capitals face with its own
+   digits and punctuation. Its ^ ` { } ~ are the maker's logo and its space is very wide, so unicode-range leaves those out
+   (they come from Pirata One). Replaces Nightfang Demo, which stamped DEMO on ! ? & $ */
+@font-face { font-family: 'MH Draculaura'; src: url(fonts/mh-draculaura.woff2?v=4) format("woff2"); font-display: swap; ascent-override: 85%; descent-override: 15%; line-gap-override: 0%;
+  unicode-range: U+0021-005D, U+005F, U+0061-007A, U+007C; }
 @font-face { font-family: 'MH Clawdeen'; src: url(fonts/mh-clawdeen.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: 'MH Cleo'; src: url(fonts/mh-cleo.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: 'MH Lagoona'; src: url(fonts/mh-lagoona.woff2?v=2) format("woff2"); font-display: swap; }
