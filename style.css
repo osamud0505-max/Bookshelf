@@ -3618,18 +3618,19 @@ html[data-bdk="closet"] .searchBox .input::placeholder { text-indent: .25em; }
 .prHeartsLit { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
 .prHeartHits { position: absolute; left: 0; top: 0; right: 0; height: 0; z-index: 4; }
 .prHeartHit { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; border-radius: 40%; -webkit-tap-highlight-color: transparent; }
-/* v640 (osamu: "Gothic romance"): every bit of Gothic romance lettering is Gothic Alarm Clock (fonts/gothic-alarm-clock.woff2,
-   freeware, fontspace), a worn old-press roman with small-capital lowercase. The file has no P at all, so this copy adds P/p
-   cut from its own R/r without the leg (project files bookshelf/gothic-font/add-p.py). It has no 6, 9, $ or accented
-   letters: those fall back to IM Fell English. Line box rebalanced so the capitals centre in the pills. Title colour unchanged. */
-@font-face { font-family: 'Gothic Alarm Clock'; src: url(fonts/gothic-alarm-clock.woff2) format("woff2"); font-display: swap; ascent-override: 86%; descent-override: 18%; line-gap-override: 0%; }
-html[data-bdk="damask"] { --uFont: 'Gothic Alarm Clock', 'IM Fell English', Georgia, serif; --uSmallFont: 'Gothic Alarm Clock', 'IM Fell English', Georgia, serif;
-  --uW: 400; --uFs: .82rem; --uLs: .02em; --uSmallW: 400; --uSmallFs: .86rem; --uSmallStyle: normal; }
-html[data-bdk="damask"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Gothic Alarm Clock', 'IM Fell English', Georgia, serif !important;
-  font-weight: 400 !important; font-style: normal !important; letter-spacing: .02em !important; }
-html[data-bdk="damask"] .header .title { font-size: clamp(1.6rem, 7.4vw, 2.2rem); line-height: 1.1; }
-html[data-bdk="damask"] .sectionTitle { font-size: 1.85rem; }
-html[data-bdk="damask"] :is(.title, .sectionTitle) { padding-block: .2em .24em; margin-block: -.2em -.24em; }
+/* v644 (osamu: "change the gothic font to this"): every bit of Gothic romance lettering is English Gothic, 17th c.
+   (fonts/english-gothic.woff2, Flight of the Dragon, freeware), a blackletter. It has letters, digits and space only (its
+   y-diaeresis is the maker's logo, so it is left out by unicode-range); punctuation falls back to IM Fell English. Its tall
+   capitals and long flourishes need room above and below; the line box centres the lowercase in the pills. */
+@font-face { font-family: 'English Gothic'; src: url(fonts/english-gothic.woff2) format("woff2"); font-display: swap; ascent-override: 105%; descent-override: 30%; line-gap-override: 0%;
+  unicode-range: U+0020, U+0030-0039, U+0041-005A, U+0061-007A; }
+html[data-bdk="damask"] { --uFont: 'English Gothic', 'IM Fell English', Georgia, serif; --uSmallFont: 'English Gothic', 'IM Fell English', Georgia, serif;
+  --uW: 400; --uFs: 1rem; --uLs: 0; --uSmallW: 400; --uSmallFs: 1rem; --uSmallStyle: normal; }
+html[data-bdk="damask"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'English Gothic', 'IM Fell English', Georgia, serif !important;
+  font-weight: 400 !important; font-style: normal !important; letter-spacing: 0 !important; }
+html[data-bdk="damask"] .header .title { font-size: clamp(2rem, 9.4vw, 2.8rem); line-height: 1.2; }
+html[data-bdk="damask"] .sectionTitle { font-size: 1.7rem; }
+html[data-bdk="damask"] :is(.title, .sectionTitle) { padding-block: .3em .34em; margin-block: -.3em -.34em; }
 html[data-bdk="damask"] .searchBox .input { font-weight: 400; font-style: normal; }
 /* osamu: the bright gold with a black outline didn't suit; letters now take the curtain rope's antique gold (sampled from
    the backdrop), no outline, only a soft dark shadow so they lift off the velvet */
@@ -3751,7 +3752,10 @@ html[data-bdk="cabinNight"] .searchBox .input { font-weight: 400; }
 @font-face { font-family: 'MH Cleo'; src: url(fonts/mh-cleo.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: 'MH Lagoona'; src: url(fonts/mh-lagoona.woff2?v=2) format("woff2"); font-display: swap; }
 @font-face { font-family: 'MH Lagoona Plain'; src: url(fonts/mh-lagoona-plain.woff2) format("woff2"); font-display: swap; }
-@font-face { font-family: 'MH Ghoulia'; src: url(fonts/mh-ghoulia.woff2) format("woff2"); font-display: swap; unicode-range: U+0020-002F, U+003A-007E, U+00A0-017F, U+2010-2027; }
+/* v643 (osamu): Ghoulia is now Zombified (Chad Savage, freeware; the old demo font put a "personal use only" badge on & % . ,).
+   Its punctuation is mostly little skulls, so only letters, digits, space and ' , . : ; come from it; the rest uses Rubik Wet Paint. */
+@font-face { font-family: 'MH Ghoulia'; src: url(fonts/mh-ghoulia.woff2?v=2) format("woff2"); font-display: swap; ascent-override: 100%; descent-override: 24%; line-gap-override: 0%;
+  unicode-range: U+0020, U+0027, U+002C, U+002E, U+0030-003B, U+0041-005A, U+0061-007A; }
 @font-face { font-family: 'MH Abbey'; src: url(fonts/mh-abbey.woff2) format("woff2"); font-display: swap; }
 /* v615 (osamu: "way too zoomed in" next to the cabin): Monster High lettering scaled so its letter heights match the other
    rooms (titles ~25px capitals on a 390px phone, pills ~9px) */
@@ -3760,7 +3764,10 @@ html[data-bdk="mhDraculaura"] { --mhFont: 'MH Draculaura'; --mhNum: 'Pirata One'
 html[data-bdk="mhClawdeen"] { --mhFont: 'MH Clawdeen'; --mhTs: .69; --mhUs: .8; }
 html[data-bdk="mhCleo"] { --mhFont: 'MH Cleo'; --mhTs: .73; --mhUs: .8; }
 html[data-bdk="mhLagoona"] { --mhFont: 'MH Lagoona'; --mhTs: .92; --mhUs: .85; --mhSmFam: 'MH Lagoona Plain', 'Fredoka', system-ui, sans-serif; }
-html[data-bdk="mhGhoulia"] { --mhFont: 'MH Ghoulia'; --mhNum: 'Rubik Wet Paint'; --mhTs: .77; --mhUs: .8; }
+html[data-bdk="mhGhoulia"] { --mhFont: 'MH Ghoulia'; --mhNum: 'Rubik Wet Paint'; --mhTs: .64; --mhUs: .7; --uCase: uppercase; }
+/* Zombified's lowercase is tiny next to its tall capitals, so Ghoulia's room is set in capitals (like the old font) */
+html[data-bdk="mhGhoulia"] :is(.title, .sectionTitle, .searchBox .input, .searchBox input::placeholder, .subtitle, .sectionHead .linkBtn, .statusTabs .tab, .tab:not([data-look]), .fabShelf),
+html[data-mh] .tab[data-look="mhGhoulia"] { text-transform: uppercase; }
 html[data-bdk="mhAbbey"] { --mhFont: 'MH Abbey'; --mhTs: .79; --mhUs: .85; --mhSmFam: 'Fredoka', system-ui, sans-serif; }
 html[data-mh][data-ui] {
   --mhFam: var(--mhFont), var(--mhNum, 'Fredoka'), 'Fredoka', system-ui, sans-serif;

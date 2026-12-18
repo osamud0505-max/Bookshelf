@@ -7,5 +7,5 @@ mh-cleo.woff2        Cleopatra, P. A. Vannucci / Alphabet & Type - fontspace.com
 mh-clawdeen.woff2    Cry Wolf, Joanna Vu - fontspace.com/cry-wolf-font-f119895
 mh-abbey.woff2       Plymouth Rock 'Snow Dusted' - fontspace.com/plymouth-rock-snow-dusted-font-f4820
 mh-lagoona.woff2     Sandy Toes Star Fish, Putracetol Studio - fontspace.com/sandy-toes-font-f109293
-mh-ghoulia.woff2     Zombie City, Kong Font - fontspace.com/zombie-city-font-f82991
+mh-ghoulia.woff2     Zombified, Chad Savage / Sinister Visions (freeware) - fontspace.com/zombified-font-f9413 (replaced Zombie City, a demo with badge glyphs)
 mh-lagoona-plain.woff2 Sandy Toes (regular), Putracetol Studio - small labels in Lagoona's room

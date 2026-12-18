@@ -1,0 +1,1 @@
+English Gothic, 17th c. font (fonts/english-gothic.woff2, from EnglishGothic17ThC-Da9E.ttf, Flight of the Dragon). Licence: Freeware (fontspace.com/english-gothic-17th-c-font-f7869). Its y-diaeresis is the maker's logo, so the site only uses its letters, digits and space.
