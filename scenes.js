@@ -1239,7 +1239,8 @@ void main(){
       W = cv.clientWidth; H = cv.clientHeight; if (!W || !H) return;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       wet.width = cv.width; wet.height = cv.height; wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const n = Math.min(260, Math.round(W * H / 850));
+      // v669 (osamu: "add more rain outside"): about twice as many streaks
+      const n = Math.min(560, Math.round(W * H / 380));
       streaks = Array.from({ length: n }, () => streak({}, false));
       beads = []; runners = []; for (let i = 0, m = Math.round(W * H / 600); i < m; i++) { bead(rand(0, W), rand(0, H)); beads[i].a = 1; }
     };
@@ -1267,7 +1268,7 @@ void main(){
           ctx.moveTo(s.x, s.y); ctx.lineTo(s.x - s.len * wind, s.y - s.len);
         }
         ctx.lineWidth = [0.55, 0.8, 1.15][band] * Math.max(1, W / 300);
-        ctx.strokeStyle = ["rgba(150,170,205,.18)", "rgba(170,190,222,.28)", "rgba(200,214,238,.42)"][band];
+        ctx.strokeStyle = ["rgba(150,170,205,.22)", "rgba(170,190,222,.34)", "rgba(200,214,238,.48)"][band];
         ctx.stroke();
       }
       // water on the glass: wet trails fade slowly
