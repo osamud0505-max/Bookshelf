@@ -3758,9 +3758,9 @@ html[data-bdk="cabinNight"] .searchBox .input { font-weight: 400; }
 @font-face { font-family: 'MH Cleo'; src: url(fonts/mh-cleo.woff2) format("woff2"); font-display: swap; }
 @font-face { font-family: 'MH Lagoona'; src: url(fonts/mh-lagoona.woff2?v=2) format("woff2"); font-display: swap; }
 @font-face { font-family: 'MH Lagoona Plain'; src: url(fonts/mh-lagoona-plain.woff2) format("woff2"); font-display: swap; }
-/* v645 (osamu): Ghoulia is now Dead Font Walking (fontspace, public domain): a rough stencil with small-capital lowercase
-   and its own clean punctuation and digits (the old demo font put a "personal use only" badge on & % . ,). */
-@font-face { font-family: 'MH Ghoulia'; src: url(fonts/mh-ghoulia.woff2?v=3) format("woff2"); font-display: swap; ascent-override: 84%; descent-override: 20%; line-gap-override: 0%; }
+/* v649 (osamu): Ghoulia is now Bony Bones (BK Free Fonts, freeware): letters built from little bones, with its own digits
+   and punctuation (the old demo font put a "personal use only" badge on & % . ,). */
+@font-face { font-family: 'MH Ghoulia'; src: url(fonts/mh-ghoulia.woff2?v=4) format("woff2"); font-display: swap; ascent-override: 95%; descent-override: 20%; line-gap-override: 0%; }
 @font-face { font-family: 'MH Abbey'; src: url(fonts/mh-abbey.woff2) format("woff2"); font-display: swap; }
 /* v615 (osamu: "way too zoomed in" next to the cabin): Monster High lettering scaled so its letter heights match the other
    rooms (titles ~25px capitals on a 390px phone, pills ~9px) */
@@ -3769,7 +3769,7 @@ html[data-bdk="mhDraculaura"] { --mhFont: 'MH Draculaura'; --mhNum: 'Pirata One'
 html[data-bdk="mhClawdeen"] { --mhFont: 'MH Clawdeen'; --mhTs: .69; --mhUs: .8; }
 html[data-bdk="mhCleo"] { --mhFont: 'MH Cleo'; --mhTs: .73; --mhUs: .8; }
 html[data-bdk="mhLagoona"] { --mhFont: 'MH Lagoona'; --mhTs: .92; --mhUs: .85; --mhSmFam: 'MH Lagoona Plain', 'Fredoka', system-ui, sans-serif; }
-html[data-bdk="mhGhoulia"] { --mhFont: 'MH Ghoulia'; --mhTs: .8; --mhUs: .85; }
+html[data-bdk="mhGhoulia"] { --mhFont: 'MH Ghoulia'; --mhTs: .7; --mhUs: .84; }
 html[data-bdk="mhAbbey"] { --mhFont: 'MH Abbey'; --mhTs: .79; --mhUs: .85; --mhSmFam: 'Fredoka', system-ui, sans-serif; }
 html[data-mh][data-ui] {
   --mhFam: var(--mhFont), var(--mhNum, 'Fredoka'), 'Fredoka', system-ui, sans-serif;
