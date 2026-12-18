@@ -3618,6 +3618,33 @@ html[data-bdk="closet"] .searchBox .input::placeholder { text-indent: .25em; }
 .prHeartsLit { position: absolute; left: 0; top: 0; z-index: 2; pointer-events: none; }
 .prHeartHits { position: absolute; left: 0; top: 0; right: 0; height: 0; z-index: 4; }
 .prHeartHit { position: absolute; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; border-radius: 40%; -webkit-tap-highlight-color: transparent; }
+/* v640 (osamu: "Gothic romance"): every bit of Gothic romance lettering is Gothic Alarm Clock (fonts/gothic-alarm-clock.woff2,
+   freeware, fontspace), a worn old-press roman with small-capital lowercase. The file has no P at all, so this copy adds P/p
+   cut from its own R/r without the leg (project files bookshelf/gothic-font/add-p.py). It has no 6, 9, $ or accented
+   letters: those fall back to IM Fell English. Line box rebalanced so the capitals centre in the pills. Title colour unchanged. */
+@font-face { font-family: 'Gothic Alarm Clock'; src: url(fonts/gothic-alarm-clock.woff2) format("woff2"); font-display: swap; ascent-override: 86%; descent-override: 18%; line-gap-override: 0%; }
+html[data-bdk="damask"] { --uFont: 'Gothic Alarm Clock', 'IM Fell English', Georgia, serif; --uSmallFont: 'Gothic Alarm Clock', 'IM Fell English', Georgia, serif;
+  --uW: 400; --uFs: .82rem; --uLs: .02em; --uSmallW: 400; --uSmallFs: .86rem; --uSmallStyle: normal; }
+html[data-bdk="damask"] :is(.title, .sectionTitle, .sectionTitle .count) { font-family: 'Gothic Alarm Clock', 'IM Fell English', Georgia, serif !important;
+  font-weight: 400 !important; font-style: normal !important; letter-spacing: .02em !important; }
+html[data-bdk="damask"] .header .title { font-size: clamp(1.6rem, 7.4vw, 2.2rem); line-height: 1.1; }
+html[data-bdk="damask"] .sectionTitle { font-size: 1.85rem; }
+html[data-bdk="damask"] :is(.title, .sectionTitle) { padding-block: .2em .24em; margin-block: -.2em -.24em; }
+html[data-bdk="damask"] .searchBox .input { font-weight: 400; font-style: normal; }
+/* osamu: the bright gold with a black outline didn't suit; letters now take the curtain rope's antique gold (sampled from
+   the backdrop), no outline, only a soft dark shadow so they lift off the velvet */
+html[data-bdk="damask"] { --uTitle: linear-gradient(180deg, #f0d08c 0%, #d2ae6e 55%, #a9844a 100%); --uInk: #e8c98e; --uSmall: #dcbd84;
+  --tRim: transparent; --tStroke: 0px; --tSh: 0 2px 5px rgba(0,0,0,.7), 0 0 12px rgba(0,0,0,.35); }
+/* osamu: the gold title blended into the gold rope, so it sits below the rope on plain velvet; then "add shine": a soft
+   light glides across the gold letters every 6s (they are plain gold the rest of the time, so they stay easy to read) */
+html[data-bdk="damask"] .header .title { margin-top: 46px !important; }
+html[data-bdk="damask"] :is(.title, .sectionTitle) {
+  background-image: linear-gradient(105deg, transparent 36%, rgba(255,244,205,.85) 46%, #fffdf4 50%, rgba(255,244,205,.85) 54%, transparent 64%), var(--uTitle) !important;
+  background-size: 260% 100%, 100% 100% !important; background-repeat: no-repeat !important;
+  background-position: 150% 0, 0 0; animation: gothShine 6s ease-in-out infinite; }
+html[data-bdk="damask"] .sectionTitle { animation-delay: 1.2s; }
+@keyframes gothShine { 0%, 60% { background-position: 150% 0, 0 0; } 100% { background-position: -50% 0, 0 0; } }
+@media (prefers-reduced-motion: reduce) { html[data-bdk="damask"] :is(.title, .sectionTitle) { animation: none; } }
 /* v632 (osamu: "tea house"): every bit of Tea house lettering is Manglo (fonts/manglo.woff2, Footnote Fonts 2000, freeware),
    a brush-stroke "oriental" display face. It has capitals only (lowercase are the same capitals) and no digits or
    punctuation, so those fall back to DM Serif Display. Its letters sit high in the em box, so the line box is rebalanced

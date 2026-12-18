@@ -1,0 +1,1 @@
+Gothic Alarm Clock font (fonts/gothic-alarm-clock.woff2, from GothicAlarmClock-KVEl.ttf). Licence: Freeware (fontspace.com/gothic-alarm-clock-font-f27946). The original has no P: this copy adds P/p made from its own R/r.
