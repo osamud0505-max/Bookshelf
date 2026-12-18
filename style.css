@@ -3670,6 +3670,17 @@ html[data-bdk="greenDamask"] :is(.title, .sectionTitle) {
   background-position: 150% 0, 0 0; animation: gothShine 6s ease-in-out infinite; }
 html[data-bdk="greenDamask"] .sectionTitle { animation-delay: 1.2s; }
 @media (prefers-reduced-motion: reduce) { html[data-bdk="greenDamask"] :is(.title, .sectionTitle) { animation: none; } }
+/* v660 (osamu: "Tecna"): Tecna's lettering is Recombo NBP Square (fonts/recombo-nbp-square.woff2, freeware), a square
+   pixel-cut computer face, all capitals. Missing symbols ($ % & etc.) fall back to Fredoka. Colours unchanged. */
+@font-face { font-family: 'Recombo Square'; src: url(fonts/recombo-nbp-square.woff2) format("woff2"); font-display: swap; ascent-override: 72%; descent-override: 12%; line-gap-override: 0%;
+  unicode-range: U+0020-0023, U+0027-002F, U+0030-003B, U+003D, U+003F-005D, U+005F, U+0061-007A, U+007C, U+2018-2019, U+201C-201D; }
+html[data-bdk="winxTecna"] :is(.title, .sectionTitle, .sectionTitle .count, .iconBtn, .tab, .searchBox .input, .subtitle, .sectionHead .linkBtn, .fabShelf) {
+  font-family: 'Recombo Square', 'Fredoka', system-ui, sans-serif !important; font-weight: 400 !important; letter-spacing: .04em !important; }
+html[data-bdk="winxTecna"] .header .title { font-size: clamp(2.5rem, 11.5vw, 3.3rem); line-height: 1.15; }
+html[data-bdk="winxTecna"] .sectionTitle { font-size: 2.1rem; }
+html[data-bdk="winxTecna"] :is(.tab, .sectionHead .linkBtn) { font-size: 1rem; letter-spacing: .02em !important; }
+html[data-bdk="winxTecna"] .searchBox .input { font-size: 1.05rem; }
+html[data-bdk="winxTecna"] :is(.title, .sectionTitle) { padding-block: .16em .24em; margin-block: -.16em -.24em; }
 /* v657 (osamu: "Old library"): Old library lettering is ConcaveTuscan Beveled (fonts/concave-tuscan-beveled.woff2,
    freeware), an old wood-type Tuscan with a carved bevel. It has letters only (lowercase are small capitals), so
    unicode-range keeps A-Z a-z and spaces, digits and punctuation stay Cinzel.
